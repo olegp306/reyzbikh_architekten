@@ -471,6 +471,53 @@ describe("CRM API", () => {
     expect(dueToday.body.items.map((task: { id: string }) => task.id)).toEqual(["TASK-2026-001"]);
   });
 
+  it("sorts tasks by due date and priority", async () => {
+    const isolatedApp = createApp();
+
+    await request(isolatedApp)
+      .post("/api/tasks")
+      .send({
+        id: "TASK-2026-901",
+        createdAt: "2026-05-19T09:00:00.000Z",
+        dueDate: "2026-05-19",
+        owner: "Katya",
+        relatedEntityType: "lead",
+        relatedEntityId: "L-2026-014",
+        clientId: "C-2026-009",
+        leadId: "L-2026-014",
+        taskType: "manual_review",
+        priority: "medium",
+        title: "Review imported lead",
+        description: "Check imported JSON fields.",
+        sourceWorkflow: "import",
+        status: "open"
+      });
+    await request(isolatedApp)
+      .post("/api/tasks")
+      .send({
+        id: "TASK-2026-902",
+        createdAt: "2026-05-19T09:30:00.000Z",
+        dueDate: "2026-05-22",
+        owner: "Katya",
+        relatedEntityType: "lead",
+        relatedEntityId: "L-2026-014",
+        clientId: "C-2026-009",
+        leadId: "L-2026-014",
+        taskType: "manual_review",
+        priority: "urgent",
+        title: "Escalate imported lead",
+        description: "Escalate urgent imported lead.",
+        sourceWorkflow: "import",
+        status: "open"
+      });
+
+    const byDueDate = await request(isolatedApp).get("/api/tasks?status=open&sort=dueDate");
+    const byPriority = await request(isolatedApp).get("/api/tasks?status=open&sort=priority");
+
+    expect(byDueDate.body.items.map((task: { id: string }) => task.id)).toEqual(["TASK-2026-901", "TASK-2026-001", "TASK-2026-902"]);
+    expect(byPriority.body.items.map((task: { id: string }) => task.id)).toEqual(["TASK-2026-902", "TASK-2026-001", "TASK-2026-901"]);
+  });
+
   it("creates a draft project when a lead is marked won", async () => {
     const isolatedApp = createApp();
 

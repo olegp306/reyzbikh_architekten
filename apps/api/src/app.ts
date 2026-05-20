@@ -82,6 +82,7 @@ function applyTaskListQuery(items: CrmRecord[], query: express.Request["query"])
   const status = queryValue(query.status);
   const dueDate = queryValue(query.dueDate);
   const owner = queryValue(query.owner);
+  const sort = queryValue(query.sort);
   let result = items;
 
   if (status) {
@@ -94,6 +95,13 @@ function applyTaskListQuery(items: CrmRecord[], query: express.Request["query"])
 
   if (owner) {
     result = result.filter((task) => task.owner === owner);
+  }
+
+  if (sort === "dueDate") {
+    result = [...result].sort((left, right) => String(left.dueDate ?? "").localeCompare(String(right.dueDate ?? "")));
+  } else if (sort === "priority") {
+    const priorityRank: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
+    result = [...result].sort((left, right) => (priorityRank[String(left.priority)] ?? 99) - (priorityRank[String(right.priority)] ?? 99));
   }
 
   return result;
