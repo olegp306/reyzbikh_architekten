@@ -265,6 +265,20 @@ describe("CRM API", () => {
     );
   });
 
+  it("does not duplicate projects when a lead is already won", async () => {
+    const isolatedApp = createApp();
+
+    const updated = await request(isolatedApp).patch("/api/leads/L-2026-014").send({ status: "won" });
+    const related = await request(isolatedApp).get("/api/leads/L-2026-014/related");
+
+    expect(updated.status).toBe(200);
+    expect(updated.body.item).toMatchObject({
+      id: "L-2026-014",
+      projectId: "P-2026-004"
+    });
+    expect(related.body.projects.map((project: { id: string }) => project.id)).toEqual(["P-2026-004"]);
+  });
+
   it("returns 404 for missing records", async () => {
     const response = await request(app).get("/api/projects/P-2026-404");
 

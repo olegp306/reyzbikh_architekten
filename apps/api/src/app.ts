@@ -144,9 +144,11 @@ function createLeadKpSentWorkflowRecords(store: CrmStore, lead: CrmRecord): CrmR
 function createLeadWonProjectWorkflowRecords(store: CrmStore, lead: CrmRecord): CrmRecord {
   const leadWithClient = withClientName(store, lead);
   const clientName = typeof leadWithClient.clientName === "string" ? leadWithClient.clientName : "Unknown client";
-  const projectId = typeof lead.projectId === "string" && lead.projectId ? lead.projectId : `P-${lead.id}`;
+  const existingProject = store.list("projects").find((project) => project.leadId === lead.id);
+  const projectId =
+    typeof lead.projectId === "string" && lead.projectId ? lead.projectId : existingProject?.id ?? `P-${lead.id}`;
 
-  if (!store.has("projects", projectId)) {
+  if (!existingProject && !store.has("projects", projectId)) {
     store.create("projects", {
       id: projectId,
       clientId: lead.clientId,
