@@ -203,6 +203,42 @@ describe("CRM API", () => {
     });
   });
 
+  it("creates a draft playbook from a natural language prompt", async () => {
+    const isolatedApp = createApp({
+      now: () => new Date("2026-05-20T20:00:00.000Z")
+    });
+
+    const response = await request(isolatedApp)
+      .post("/api/playbooks/from-prompt")
+      .send({
+        prompt:
+          "Every 10 days check a provided LinkedIn URL for a new client post, draft a relevant follow-up, and create a review task before sending."
+      });
+
+    expect(response.status).toBe(201);
+    expect(response.body.item).toMatchObject({
+      id: "PB-PROMPT-20260520200000",
+      name: "Prompt workflow draft",
+      objective: expect.stringContaining("Every 10 days check"),
+      trigger: "Manual prompt-created workflow draft",
+      status: "draft",
+      safetyMode: "review_required"
+    });
+    expect(response.body.item.steps).toContain("Parse prompt");
+    expect(response.body.item.templates).toContain("Draft message");
+    expect(response.body.item.generatedOutputs).toContain("review task");
+
+    const list = await request(isolatedApp).get("/api/playbooks");
+    expect(list.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "PB-PROMPT-20260520200000",
+          status: "draft"
+        })
+      ])
+    );
+  });
+
   it("lists editable message templates", async () => {
     const response = await request(app).get("/api/message-templates");
 

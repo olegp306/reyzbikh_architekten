@@ -58,6 +58,10 @@ function createResearchNoteId(leadId: string, date: Date): string {
   return `RN-${leadId}-${createTimestampId(date)}`;
 }
 
+function createPromptPlaybookId(date: Date): string {
+  return `PB-PROMPT-${createTimestampId(date)}`;
+}
+
 function createDefaultActionPlanParserClient(): OpenAiActionPlanParserClient {
   const apiKey = process.env.OPENAI_API_KEY;
 
@@ -107,6 +111,28 @@ function createAssistedResearchNote(lead: CrmRecord, input: Record<string, unkno
       : "Use existing CRM context and operator notes; no external browsing was performed.",
     suggestedHook: "Use this context carefully and mention it only after human review.",
     status: "draft"
+  };
+}
+
+function createPlaybookDraftFromPrompt(input: Record<string, unknown>, now: Date): CrmRecord | HttpError {
+  const prompt = typeof input.prompt === "string" ? input.prompt.trim() : "";
+
+  if (!prompt) {
+    return createHttpError(400, "invalid_body", "prompt must be a non-empty string");
+  }
+
+  return {
+    id: createPromptPlaybookId(now),
+    name: "Prompt workflow draft",
+    objective: prompt,
+    trigger: "Manual prompt-created workflow draft",
+    steps:
+      "Parse prompt; Identify trigger and stop conditions; Draft message or task template; Create review task; Require human approval before sending",
+    templates: "Draft message; Review checklist; Stop-condition note",
+    requiredData: "prompt, target entity, preferred language, public source URL when applicable",
+    generatedOutputs: "draft playbook, draft message, review task, visible activity log",
+    status: "draft",
+    safetyMode: "review_required"
   };
 }
 
@@ -929,6 +955,36 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
       }
 
       return response.json(result);
+    });
+  }
+
+  if (definition.name === "playbooks") {
+    app.post(`/api/${definition.path}/from-prompt`, (request, response) => {
+      const input = requestBodyToObject(request.body);
+
+      if (isHttpError(input)) {
+        return sendHttpError(response, input);
+      }
+
+      const draft = createPlaybookDraftFromPrompt(input, options.now());
+
+      if (isHttpError(draft)) {
+        return sendHttpError(response, draft);
+      }
+
+      const validationError = validateResourceInput(definition, store, draft);
+
+      if (validationError) {
+        return sendHttpError(response, validationError);
+      }
+
+      const item = store.create("playbooks", draft);
+
+      if (isHttpError(item)) {
+        return sendHttpError(response, item);
+      }
+
+      return response.status(201).json({ item });
     });
   }
 
