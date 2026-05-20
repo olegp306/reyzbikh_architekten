@@ -239,6 +239,37 @@ describe("CRM API", () => {
     vi.useRealTimers();
   });
 
+  it("completes the publication task when a scheduled content case is published", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-20T15:00:00.000Z"));
+    const isolatedApp = createApp();
+
+    await request(isolatedApp).post("/api/content/CASE-2026-001/submit-review").send();
+    await request(isolatedApp).post("/api/content/CASE-2026-001/schedule").send({
+      scheduledFor: "2026-05-24",
+      channel: "linkedin_de"
+    });
+    const response = await request(isolatedApp).post("/api/content/CASE-2026-001/publish").send({ channel: "linkedin_de" });
+    const tasks = await request(isolatedApp).get("/api/tasks?caseId=CASE-2026-001&limit=100");
+
+    expect(response.status).toBe(200);
+    expect(response.body.task).toMatchObject({
+      id: "TASK-CONTENT-PUBLISH-CASE-2026-001",
+      status: "done",
+      completedAt: "2026-05-20T15:00:00.000Z"
+    });
+    expect(tasks.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "TASK-CONTENT-PUBLISH-CASE-2026-001",
+          status: "done"
+        })
+      ])
+    );
+
+    vi.useRealTimers();
+  });
+
   it("lists projects with workspace checklist progress", async () => {
     const isolatedApp = createApp();
 
@@ -1445,6 +1476,40 @@ describe("CRM API", () => {
     );
   });
 
+  it("returns project workspace readiness with required links, team roles, and setup tasks", async () => {
+    const isolatedApp = createApp();
+
+    await request(isolatedApp).patch("/api/leads/L-2026-016").send({ status: "won" });
+    await request(isolatedApp).post("/api/projects/P-L-2026-016/workspace-links").send({
+      driveLink: "https://drive.example/project",
+      telegramLink: "https://t.me/project",
+      hubstaffLink: "https://hubstaff.example/project"
+    });
+    await request(isolatedApp).post("/api/projects/P-L-2026-016/team-members").send({
+      personName: "Katya Reyzbikh",
+      role: "main_architect",
+      email: "katya@example.com"
+    });
+
+    const response = await request(isolatedApp).get("/api/projects/P-L-2026-016/workspace-readiness");
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      projectId: "P-L-2026-016",
+      ready: false,
+      requiredLinks: [
+        { field: "driveLink", complete: true },
+        { field: "telegramLink", complete: true },
+        { field: "whatsappLink", complete: false },
+        { field: "hubstaffLink", complete: true },
+        { field: "analysisLink", complete: false }
+      ],
+      teamRoles: [{ role: "main_architect", assigned: true }],
+      openSetupTasks: 0,
+      checklist: "3 of 5 links, 1 roles, 0 open setup tasks"
+    });
+  });
+
   it("assigns a project team role and records the onboarding activity", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-05-20T12:00:00.000Z"));
@@ -1615,6 +1680,24 @@ describe("CRM API", () => {
         })
       ])
     );
+
+    vi.useRealTimers();
+  });
+
+  it("filters cold targets by due cadence date", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-20T10:00:00.000Z"));
+    const isolatedApp = createApp();
+
+    await request(isolatedApp).post("/api/cold-targets/T-2026-002/touch").send({
+      channel: "email",
+      summary: "First outreach email sent."
+    });
+
+    const response = await request(isolatedApp).get("/api/cold-targets?dueBefore=2026-05-28");
+
+    expect(response.status).toBe(200);
+    expect(response.body.items.map((target: { id: string }) => target.id)).toEqual(["T-2026-002"]);
 
     vi.useRealTimers();
   });

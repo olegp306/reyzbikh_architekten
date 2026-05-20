@@ -49,6 +49,7 @@ import {
   assignProjectTeamMember,
   convertColdTarget,
   loadEntityWorkspaceViewModel,
+  loadProjectWorkspaceReadiness,
   logColdTargetTouch,
   recordColdTargetResponse,
   saveProjectWorkspaceLinks,
@@ -296,6 +297,7 @@ export function App() {
   const [scheduledActionState, setScheduledActionState] = useState<SyncState>("loading");
   const [entityWorkspace, setEntityWorkspace] = useState<EntityWorkspaceViewModel>(fallbackEntityWorkspace);
   const [entityWorkspaceState, setEntityWorkspaceState] = useState<SyncState>("loading");
+  const [coldTargetsDueOnly, setColdTargetsDueOnly] = useState(false);
   const [targetConversionState, setTargetConversionState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [targetConversionMessage, setTargetConversionMessage] = useState("");
   const [feedbackInbox, setFeedbackInbox] = useState<FeedbackInboxViewModel>(fallbackFeedbackInbox);
@@ -413,6 +415,16 @@ export function App() {
     };
   }
 
+  function createColdTargetDueBefore() {
+    const dueBefore = new Date();
+    dueBefore.setDate(dueBefore.getDate() + 8);
+    return dueBefore.toISOString().slice(0, 10);
+  }
+
+  function createEntityWorkspaceQuery(kind: EntityWorkspaceName) {
+    return kind === "cold-targets" && coldTargetsDueOnly ? { dueBefore: createColdTargetDueBefore() } : undefined;
+  }
+
   function refreshTaskQueue() {
     setTaskQueueState("loading");
 
@@ -429,7 +441,7 @@ export function App() {
   function refreshEntityWorkspace(kind: EntityWorkspaceName) {
     setEntityWorkspaceState("loading");
 
-    return loadEntityWorkspaceViewModel(kind)
+    return loadEntityWorkspaceViewModel(kind, createEntityWorkspaceQuery(kind))
       .then((nextEntityWorkspace) => {
         setEntityWorkspace(nextEntityWorkspace);
         setEntityWorkspaceState("loaded");
@@ -663,7 +675,7 @@ export function App() {
     let active = true;
     setEntityWorkspaceState("loading");
 
-    loadEntityWorkspaceViewModel(entityWorkspaceName)
+    loadEntityWorkspaceViewModel(entityWorkspaceName, createEntityWorkspaceQuery(entityWorkspaceName))
       .then((nextEntityWorkspace) => {
         if (active) {
           setEntityWorkspace(nextEntityWorkspace);
@@ -679,7 +691,7 @@ export function App() {
     return () => {
       active = false;
     };
-  }, [entityWorkspaceName]);
+  }, [entityWorkspaceName, coldTargetsDueOnly]);
 
   useEffect(() => {
     let active = true;
@@ -798,6 +810,20 @@ export function App() {
     } catch (error) {
       setTargetConversionState("error");
       setTargetConversionMessage(error instanceof Error ? error.message : "Could not assign project role");
+    }
+  }
+
+  async function handleCheckProjectWorkspace(projectId: string) {
+    setTargetConversionState("saving");
+    setTargetConversionMessage("");
+
+    try {
+      const result = await loadProjectWorkspaceReadiness(projectId);
+      setTargetConversionState(result.ready ? "saved" : "idle");
+      setTargetConversionMessage(`${projectId}: ${result.checklist}`);
+    } catch (error) {
+      setTargetConversionState("error");
+      setTargetConversionMessage(error instanceof Error ? error.message : "Could not load project workspace checklist");
     }
   }
 
@@ -1610,6 +1636,15 @@ export function App() {
                     <span className="table-summary">{entityWorkspace.total} records</span>
                   </div>
                   <div className="table-tools">
+                    {entityWorkspaceName === "cold-targets" ? (
+                      <button
+                        className={coldTargetsDueOnly ? "primary" : "ghost"}
+                        onClick={() => setColdTargetsDueOnly((current) => !current)}
+                        type="button"
+                      >
+                        {coldTargetsDueOnly ? "Due cadence" : "All cadence"}
+                      </button>
+                    ) : null}
                     <span className={`sync-state ${entityWorkspaceState}`}>{syncStateLabel(entityWorkspaceState)}</span>
                   </div>
                 </div>
@@ -1643,6 +1678,9 @@ export function App() {
                             </button>
                             <button disabled={targetConversionState === "saving"} onClick={() => handleAssignProjectLead(row.id)} type="button">
                               {targetConversionState === "saving" ? "Assigning..." : "Assign Lead"}
+                            </button>
+                            <button disabled={targetConversionState === "saving"} onClick={() => handleCheckProjectWorkspace(row.id)} type="button">
+                              {targetConversionState === "saving" ? "Checking..." : "Checklist"}
                             </button>
                           </td>
                         ) : entityWorkspaceName === "cold-targets" ? (

@@ -5,6 +5,7 @@ import {
   convertColdTarget,
   createEntityWorkspaceViewModelFromApi,
   loadEntityWorkspaceViewModel,
+  loadProjectWorkspaceReadiness,
   logColdTargetTouch,
   recordColdTargetResponse,
   saveProjectWorkspaceLinks
@@ -138,6 +139,18 @@ describe("entity workspace view models", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/projects");
   });
 
+  it("loads due cold targets through the cadence query", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ items: [], meta: { total: 0, limit: 0, offset: 0 } })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    await loadEntityWorkspaceViewModel("cold-targets", { dueBefore: "2026-05-21" });
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/cold-targets?dueBefore=2026-05-21");
+  });
+
   it("converts cold targets through the CRM API workflow", async () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
@@ -228,6 +241,26 @@ describe("entity workspace view models", () => {
       method: "POST"
     });
     expect(result.item.workspaceChecklist).toBe("0 open setup tasks");
+  });
+
+  it("loads project workspace readiness through the CRM API workflow", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        projectId: "P-L-2026-016",
+        ready: false,
+        checklist: "3 of 5 links, 1 roles, 0 open setup tasks",
+        openSetupTasks: 0,
+        requiredLinks: [{ field: "driveLink", complete: true }],
+        teamRoles: [{ role: "main_architect", assigned: true }]
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await loadProjectWorkspaceReadiness("P-L-2026-016");
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/projects/P-L-2026-016/workspace-readiness");
+    expect(result.checklist).toBe("3 of 5 links, 1 roles, 0 open setup tasks");
   });
 
   it("assigns project team members through the CRM API workflow", async () => {

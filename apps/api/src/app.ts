@@ -321,6 +321,17 @@ function applyContentListQuery(items: CrmRecord[], query: express.Request["query
   return result;
 }
 
+function applyColdTargetListQuery(items: CrmRecord[], query: express.Request["query"]) {
+  const dueBefore = queryValue(query.dueBefore);
+  let result = items;
+
+  if (dueBefore) {
+    result = result.filter((target) => typeof target.nextTouchDate === "string" && target.nextTouchDate < dueBefore);
+  }
+
+  return result;
+}
+
 function applyProjectTeamListQuery(items: CrmRecord[], query: express.Request["query"]) {
   const projectId = queryValue(query.projectId);
   let result = items;
@@ -391,6 +402,10 @@ function listResourceItems(store: CrmStore, definition: CrmResourceDefinition, q
 
   if (definition.name === "price-table") {
     return applyPriceTableQuery(store.list("price-table"), query);
+  }
+
+  if (definition.name === "cold-targets") {
+    return applyColdTargetListQuery(store.list("cold-targets"), query);
   }
 
   return store.list(definition.name);
@@ -1055,7 +1070,51 @@ function publishContentCase(store: CrmStore, contentCase: CrmRecord, input: CrmR
     return activity;
   }
 
-  return { item, activity };
+  const publishTask = store.get("tasks", `TASK-CONTENT-PUBLISH-${contentCase.id}`);
+  const task =
+    publishTask && publishTask.status !== "done"
+      ? store.update("tasks", String(publishTask.id), {
+          ...publishTask,
+          status: "done",
+          completedAt: publishedAt,
+          completionSummary: `Published to ${channel}.`
+        })
+      : publishTask;
+
+  if (isHttpError(task)) {
+    return task;
+  }
+
+  return { item, activity, task };
+}
+
+function createProjectWorkspaceReadiness(store: CrmStore, project: CrmRecord) {
+  const linkFields = ["driveLink", "telegramLink", "whatsappLink", "hubstaffLink", "analysisLink"];
+  const requiredLinks = linkFields.map((field) => ({
+    field,
+    complete: typeof project[field] === "string" && String(project[field]).trim().length > 0
+  }));
+  const projectTeam = store.list("project-team-members").filter((member) => member.projectId === project.id);
+  const teamRoles = [
+    {
+      role: "main_architect",
+      assigned: projectTeam.some((member) => member.role === "main_architect")
+    }
+  ];
+  const openSetupTasks = store
+    .list("tasks")
+    .filter((task) => task.projectId === project.id && task.taskType === "create_project_workspace" && task.status !== "done" && task.status !== "cancelled").length;
+  const completeLinks = requiredLinks.filter((link) => link.complete).length;
+  const assignedRoles = teamRoles.filter((role) => role.assigned).length;
+
+  return {
+    projectId: project.id,
+    ready: completeLinks === requiredLinks.length && assignedRoles === teamRoles.length && openSetupTasks === 0,
+    requiredLinks,
+    teamRoles,
+    openSetupTasks,
+    checklist: `${completeLinks} of ${requiredLinks.length} links, ${assignedRoles} roles, ${openSetupTasks} open setup tasks`
+  };
 }
 
 function saveProjectWorkspaceLinks(store: CrmStore, project: CrmRecord, input: CrmRecord, now: Date) {
@@ -1709,6 +1768,16 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
   }
 
   if (definition.name === "projects") {
+    app.get(`/api/${definition.path}/:id/workspace-readiness`, (request, response) => {
+      const project = store.get("projects", request.params.id);
+
+      if (!project) {
+        return sendHttpError(response, createHttpError(404, "not_found", `projects record ${request.params.id} was not found`));
+      }
+
+      return response.json(createProjectWorkspaceReadiness(store, project));
+    });
+
     app.post(`/api/${definition.path}/:id/workspace-links`, (request, response) => {
       const input = requestBodyToRecord(request.body);
 

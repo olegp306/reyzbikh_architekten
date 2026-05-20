@@ -116,7 +116,10 @@ describe("API content list view model", () => {
   it("publishes content cases through the CRM API workflow", async () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
-      json: async () => ({ item: { id: "CASE-2026-001", status: "published" } })
+      json: async () => ({
+        item: { id: "CASE-2026-001", status: "published" },
+        task: { id: "TASK-CONTENT-PUBLISH-CASE-2026-001", status: "done" }
+      })
     }));
     globalThis.fetch = fetchMock as unknown as typeof fetch;
 
@@ -128,6 +131,7 @@ describe("API content list view model", () => {
       method: "POST"
     });
     expect(result.item.status).toBe("published");
+    expect(result.task?.status).toBe("done");
   });
 
   it("submits content cases for review through the CRM API workflow", async () => {

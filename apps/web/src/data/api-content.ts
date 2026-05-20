@@ -41,6 +41,10 @@ type CreateContentCaseResponse = {
 
 type PublishContentCaseResponse = {
   item: ApiContentCase;
+  task?: {
+    id: string;
+    status: string;
+  };
 };
 
 type SubmitContentCaseForReviewResponse = {

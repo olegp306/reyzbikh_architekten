@@ -31,6 +31,10 @@ export type EntityWorkspaceViewModel = {
   kpis: EntityWorkspaceKpi[];
 };
 
+export type EntityWorkspaceQuery = {
+  dueBefore?: string;
+};
+
 export type ConvertColdTargetResult = {
   created: boolean;
   client: {
@@ -100,6 +104,21 @@ export type AssignProjectTeamMemberResult = {
     id: string;
     currentPhase?: string;
   };
+};
+
+export type ProjectWorkspaceReadiness = {
+  projectId: string;
+  ready: boolean;
+  checklist: string;
+  openSetupTasks: number;
+  requiredLinks: Array<{
+    field: string;
+    complete: boolean;
+  }>;
+  teamRoles: Array<{
+    role: string;
+    assigned: boolean;
+  }>;
 };
 
 export const coldTouchActions = [
@@ -238,14 +257,35 @@ export function createEntityWorkspaceViewModelFromApi(
   };
 }
 
-export async function loadEntityWorkspaceViewModel(kind: EntityWorkspaceName): Promise<EntityWorkspaceViewModel> {
-  const response = await fetch(`/api/${kind}`);
+function createEntityWorkspacePath(kind: EntityWorkspaceName, query: EntityWorkspaceQuery = {}) {
+  const params = new URLSearchParams();
+
+  if (kind === "cold-targets" && query.dueBefore) {
+    params.set("dueBefore", query.dueBefore);
+  }
+
+  const queryString = params.toString();
+  return queryString ? `/api/${kind}?${queryString}` : `/api/${kind}`;
+}
+
+export async function loadEntityWorkspaceViewModel(kind: EntityWorkspaceName, query?: EntityWorkspaceQuery): Promise<EntityWorkspaceViewModel> {
+  const response = await fetch(createEntityWorkspacePath(kind, query));
 
   if (!response.ok) {
     throw new Error(`CRM API request failed: ${response.status} ${response.statusText}`);
   }
 
   return createEntityWorkspaceViewModelFromApi(kind, (await response.json()) as ApiEntityListResponse);
+}
+
+export async function loadProjectWorkspaceReadiness(id: string): Promise<ProjectWorkspaceReadiness> {
+  const response = await fetch(`/api/projects/${id}/workspace-readiness`);
+
+  if (!response.ok) {
+    throw new Error(`CRM API request failed: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json() as Promise<ProjectWorkspaceReadiness>;
 }
 
 export async function convertColdTarget(id: string): Promise<ConvertColdTargetResult> {
