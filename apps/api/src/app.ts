@@ -78,6 +78,39 @@ function applyLeadListQuery(items: CrmRecord[], query: express.Request["query"])
   return result;
 }
 
+function applyTaskListQuery(items: CrmRecord[], query: express.Request["query"]) {
+  const status = queryValue(query.status);
+  const dueDate = queryValue(query.dueDate);
+  const owner = queryValue(query.owner);
+  let result = items;
+
+  if (status) {
+    result = result.filter((task) => task.status === status);
+  }
+
+  if (dueDate) {
+    result = result.filter((task) => task.dueDate === dueDate);
+  }
+
+  if (owner) {
+    result = result.filter((task) => task.owner === owner);
+  }
+
+  return result;
+}
+
+function listResourceItems(store: CrmStore, definition: CrmResourceDefinition, query: express.Request["query"]) {
+  if (definition.name === "leads") {
+    return applyLeadListQuery(withClientNames(store), query);
+  }
+
+  if (definition.name === "tasks") {
+    return applyTaskListQuery(store.list("tasks"), query);
+  }
+
+  return store.list(definition.name);
+}
+
 function paginateList(items: CrmRecord[], query: express.Request["query"]) {
   const total = items.length;
   const offset = queryInteger(query.offset, 0);
@@ -463,7 +496,7 @@ function completeTask(store: CrmStore, task: CrmRecord, input: CrmRecord) {
 
 function registerResourceRoutes(app: express.Express, store: CrmStore, definition: CrmResourceDefinition) {
   app.get(`/api/${definition.path}`, (request, response) => {
-    const items = definition.name === "leads" ? applyLeadListQuery(withClientNames(store), request.query) : store.list(definition.name);
+    const items = listResourceItems(store, definition, request.query);
     response.json(paginateList(items, request.query));
   });
 

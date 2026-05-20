@@ -440,6 +440,37 @@ describe("CRM API", () => {
     );
   });
 
+  it("filters tasks by status and due date", async () => {
+    const isolatedApp = createApp();
+
+    await request(isolatedApp)
+      .post("/api/tasks")
+      .send({
+        id: "TASK-2026-900",
+        createdAt: "2026-05-19T09:00:00.000Z",
+        dueDate: "2026-05-21",
+        owner: "Katya",
+        relatedEntityType: "lead",
+        relatedEntityId: "L-2026-014",
+        clientId: "C-2026-009",
+        leadId: "L-2026-014",
+        taskType: "manual_review",
+        priority: "medium",
+        title: "Review imported lead",
+        description: "Check imported JSON fields.",
+        sourceWorkflow: "import",
+        status: "done"
+      });
+
+    const open = await request(isolatedApp).get("/api/tasks?status=open");
+    const dueToday = await request(isolatedApp).get("/api/tasks?dueDate=2026-05-20");
+
+    expect(open.status).toBe(200);
+    expect(open.body.items.map((task: { id: string }) => task.id)).toEqual(["TASK-2026-001"]);
+    expect(open.body.meta.total).toBe(1);
+    expect(dueToday.body.items.map((task: { id: string }) => task.id)).toEqual(["TASK-2026-001"]);
+  });
+
   it("creates a draft project when a lead is marked won", async () => {
     const isolatedApp = createApp();
 
