@@ -26,6 +26,8 @@ export type LeadField = {
 
 export type LeadEvent = {
   type: "activity" | "task" | "document" | "project";
+  id?: string;
+  status?: string;
   title: string;
   description: string;
 };

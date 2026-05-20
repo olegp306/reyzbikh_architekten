@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createCrmViewModelFromApi, createLead, createLeadExportPath, importCrmJson, loadCrmViewModelForLead, updateLead } from "./api-crm";
+import { completeTask, createCrmViewModelFromApi, createLead, createLeadExportPath, importCrmJson, loadCrmViewModelForLead, updateLead } from "./api-crm";
 
 const originalFetch = globalThis.fetch;
 
@@ -503,7 +503,8 @@ describe("API CRM view model", () => {
                 id: "TASK-2026-001",
                 title: "Follow up Fam. Mueller",
                 description: "Check whether they want to proceed after KP.",
-                dueDate: "2026-05-20"
+                dueDate: "2026-05-20",
+                status: "open"
               }
             ],
             documents: [
@@ -553,6 +554,8 @@ describe("API CRM view model", () => {
       },
       {
         type: "task",
+        id: "TASK-2026-001",
+        status: "open",
         title: "Task: Follow up Fam. Mueller",
         description: "Due 20.05 · Check whether they want to proceed after KP."
       },
@@ -664,5 +667,37 @@ describe("API CRM view model", () => {
         body: "{\"resources\":{\"clients\":[]},\"dryRun\":false}"
       })
     );
+  });
+
+  it("completes tasks through the CRM API", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        task: {
+          id: "TASK-2026-001",
+          status: "done"
+        },
+        lead: {
+          id: "L-2026-014",
+          outcome: "thinking"
+        }
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await completeTask("TASK-2026-001", {
+      outcome: "thinking",
+      summary: "Client needs the weekend."
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/tasks/TASK-2026-001/complete",
+      expect.objectContaining({
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{\"outcome\":\"thinking\",\"summary\":\"Client needs the weekend.\"}"
+      })
+    );
+    expect(result.task.status).toBe("done");
   });
 });

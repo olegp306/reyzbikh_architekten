@@ -60,6 +60,23 @@ export type ImportCrmResult = {
   >;
 };
 
+export type CompleteTaskInput = {
+  outcome?: string;
+  summary?: string;
+};
+
+export type CompleteTaskResult = {
+  task: {
+    id: string;
+    status: string;
+  };
+  lead?: {
+    id: string;
+    outcome?: string;
+    status?: string;
+  };
+};
+
 type ApiDashboardResponse = {
   metrics: ApiMetric[];
 };
@@ -88,6 +105,7 @@ type ApiTask = {
   title: string;
   description: string;
   dueDate?: string;
+  status?: string;
 };
 
 type ApiDocument = {
@@ -233,6 +251,8 @@ function createSelectedLeadEvents(related: ApiLeadRelatedResponse | undefined): 
     })) ?? []),
     ...(related?.tasks?.map((task) => ({
       type: "task" as const,
+      id: task.id,
+      status: task.status,
       title: `Task: ${task.title}`,
       description: `${task.dueDate ? `Due ${formatDate(task.dueDate)} · ` : ""}${task.description}`
     })) ?? []),
@@ -406,4 +426,18 @@ export async function importCrmJson(input: ImportCrmPayload, dryRun: boolean): P
   }
 
   return response.json() as Promise<ImportCrmResult>;
+}
+
+export async function completeTask(id: string, input: CompleteTaskInput): Promise<CompleteTaskResult> {
+  const response = await fetch(`/api/tasks/${id}/complete`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input)
+  });
+
+  if (!response.ok) {
+    throw await createApiError(response);
+  }
+
+  return response.json() as Promise<CompleteTaskResult>;
 }
