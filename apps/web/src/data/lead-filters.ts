@@ -137,8 +137,15 @@ export function createVisibleLeadRows(rows: LeadRow[], selectedLeadId: string, o
   return markSelectedLeadRows(sortLeadRows(searchedRows, options.sort), selectedLeadId);
 }
 
-export function createLeadTableSummary(totalRows: number, visibleRows: number): string {
+export function createLeadTableSummary(totalRows: number, visibleRows: number, offset?: number): string {
   const label = totalRows === 1 ? "lead" : "leads";
+
+  if (offset !== undefined && totalRows > 0 && visibleRows > 0) {
+    const firstRow = offset + 1;
+    const lastRow = Math.min(totalRows, offset + visibleRows);
+    return `Showing ${firstRow}-${lastRow} of ${totalRows} ${label}`;
+  }
+
   return `Showing ${visibleRows} of ${totalRows} ${label}`;
 }
 

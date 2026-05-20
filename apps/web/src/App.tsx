@@ -77,7 +77,7 @@ export function App() {
     searchText: leadSearch,
     sort: activeSort
   });
-  const leadTableSummary = createLeadTableSummary(viewModel.leadTotal, visibleLeadRows.length);
+  const leadTableSummary = createLeadTableSummary(viewModel.leadTotal, visibleLeadRows.length, viewModel.leadOffset);
   const leadPagination = createLeadPagination(viewModel.leadTotal, viewModel.leadLimit, viewModel.leadOffset);
 
   function refreshCrmViewModel() {

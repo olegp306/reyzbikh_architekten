@@ -242,6 +242,10 @@ describe("lead filters", () => {
     expect(createLeadTableSummary(3, 1)).toBe("Showing 1 of 3 leads");
   });
 
+  it("summarizes the current paged lead range", () => {
+    expect(createLeadTableSummary(52, 10, 25)).toBe("Showing 26-35 of 52 leads");
+  });
+
   it("uses a singular label for one total lead", () => {
     expect(createLeadTableSummary(1, 1)).toBe("Showing 1 of 1 lead");
   });
