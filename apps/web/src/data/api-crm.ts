@@ -29,6 +29,14 @@ export type CreateLeadInput = Omit<ApiLead, "clientName"> & {
 
 export type UpdateLeadInput = Partial<Pick<ApiLead, "status" | "outcome" | "temperature" | "urgency" | "missingData" | "followupDate">>;
 
+export type LeadListQuery = {
+  search?: string;
+  status?: string;
+  sort?: "newest" | "client" | "status";
+  limit?: number;
+  offset?: number;
+};
+
 type ApiDashboardResponse = {
   metrics: ApiMetric[];
 };
@@ -198,19 +206,46 @@ async function createApiError(response: Response): Promise<Error> {
   return new Error(`CRM API request failed: ${response.status} ${response.statusText}`);
 }
 
-export async function loadCrmViewModel(): Promise<CrmViewModel> {
+function createLeadListPath(query: LeadListQuery = {}): string {
+  const params = new URLSearchParams();
+
+  if (query.search) {
+    params.set("search", query.search);
+  }
+
+  if (query.status) {
+    params.set("status", query.status);
+  }
+
+  if (query.sort) {
+    params.set("sort", query.sort);
+  }
+
+  if (query.limit !== undefined) {
+    params.set("limit", String(query.limit));
+  }
+
+  if (query.offset !== undefined) {
+    params.set("offset", String(query.offset));
+  }
+
+  const queryString = params.toString();
+  return queryString ? `/api/leads?${queryString}` : "/api/leads";
+}
+
+export async function loadCrmViewModel(query?: LeadListQuery): Promise<CrmViewModel> {
   const [dashboard, leads] = await Promise.all([
     fetchJson<ApiDashboardResponse>("/api/dashboard"),
-    fetchJson<ApiLeadListResponse>("/api/leads")
+    fetchJson<ApiLeadListResponse>(createLeadListPath(query))
   ]);
 
   return createCrmViewModelFromApi({ dashboard, leads });
 }
 
-export async function loadCrmViewModelForLead(selectedLeadId: string): Promise<CrmViewModel> {
+export async function loadCrmViewModelForLead(selectedLeadId: string, query?: LeadListQuery): Promise<CrmViewModel> {
   const [dashboard, leads] = await Promise.all([
     fetchJson<ApiDashboardResponse>("/api/dashboard"),
-    fetchJson<ApiLeadListResponse>("/api/leads")
+    fetchJson<ApiLeadListResponse>(createLeadListPath(query))
   ]);
 
   return createCrmViewModelFromApi({ dashboard, leads }, selectedLeadId);

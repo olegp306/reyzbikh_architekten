@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createCrmViewModelFromApi, createLead, updateLead } from "./api-crm";
+import { createCrmViewModelFromApi, createLead, loadCrmViewModelForLead, updateLead } from "./api-crm";
 
 const originalFetch = globalThis.fetch;
 
@@ -322,6 +322,43 @@ describe("API CRM view model", () => {
         outcome: "unknown"
       })
     ).rejects.toThrow("clientId must reference an existing clients record");
+  });
+
+  it("loads the CRM view model with lead list query parameters", async () => {
+    const fetchMock = vi.fn(async (path: string) => ({
+      ok: true,
+      json: async () =>
+        path === "/api/dashboard"
+          ? { metrics: [] }
+          : {
+              items: [
+                {
+                  id: "L-2026-016",
+                  clientName: "Fam. Ivanov",
+                  createdDate: "2026-05-20",
+                  temperature: "warm",
+                  requestType: "efh_bauvoranfrage",
+                  urgency: "medium",
+                  isStandard: false,
+                  status: "needs_info",
+                  outcome: "unknown"
+                }
+              ],
+              meta: { total: 1, limit: 10, offset: 0 }
+            }
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    await loadCrmViewModelForLead("L-2026-016", {
+      search: "ivanov",
+      status: "needs_info",
+      sort: "client",
+      limit: 10,
+      offset: 0
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/dashboard");
+    expect(fetchMock).toHaveBeenCalledWith("/api/leads?search=ivanov&status=needs_info&sort=client&limit=10&offset=0");
   });
 
   it("patches a lead through the CRM API", async () => {
