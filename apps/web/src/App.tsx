@@ -24,7 +24,7 @@ import {
   type LeadSort
 } from "./data/lead-filters";
 import { createLeadDetailTabCounts, filterLeadDetailEvents, leadDetailTabs, type LeadDetailTab } from "./data/lead-detail-tabs";
-import { loadContentListViewModel, type ContentListQuery, type ContentListViewModel } from "./data/api-content";
+import { createContentExportPath, loadContentListViewModel, type ContentListQuery, type ContentListViewModel } from "./data/api-content";
 import { createDocumentExportPath, loadDocumentListViewModel, type DocumentListQuery, type DocumentListViewModel } from "./data/api-documents";
 import { createTaskExportPath, loadTaskQueueViewModel, type TaskQueueQuery, type TaskQueueViewModel } from "./data/api-tasks";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
@@ -409,6 +409,10 @@ export function App() {
 
   function handleExportDocuments() {
     window.location.assign(createDocumentExportPath(createDocumentListQuery()));
+  }
+
+  function handleExportContent() {
+    window.location.assign(createContentExportPath(createContentListQuery()));
   }
 
   async function handleCreateLead(event: FormEvent<HTMLFormElement>) {
@@ -958,6 +962,9 @@ export function App() {
                       type="button"
                     >
                       Reset
+                    </button>
+                    <button onClick={handleExportContent} type="button">
+                      Export Content
                     </button>
                     <span className={`sync-state ${contentListState}`}>{syncStateLabel(contentListState)}</span>
                   </div>
