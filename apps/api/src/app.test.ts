@@ -112,6 +112,40 @@ describe("CRM API", () => {
     ]);
   });
 
+  it("exports filtered and sorted tasks as CSV", async () => {
+    const isolatedApp = createApp();
+
+    await request(isolatedApp)
+      .post("/api/tasks")
+      .send({
+        id: "TASK-2026-903",
+        createdAt: "2026-05-19T09:00:00.000Z",
+        dueDate: "2026-05-21",
+        owner: "Katya",
+        relatedEntityType: "lead",
+        relatedEntityId: "L-2026-014",
+        clientId: "C-2026-009",
+        leadId: "L-2026-014",
+        taskType: "manual_review",
+        priority: "urgent",
+        title: "Review imported lead",
+        description: "Check imported JSON fields.",
+        sourceWorkflow: "import",
+        status: "open"
+      });
+
+    const response = await request(isolatedApp).get("/api/tasks/export.csv?status=open&sort=priority");
+
+    expect(response.status).toBe(200);
+    expect(response.headers["content-type"]).toContain("text/csv");
+    expect(response.headers["content-disposition"]).toContain("reyzbikh-tasks.csv");
+    expect(response.text.split("\n")).toEqual([
+      "id,title,status,dueDate,priority,owner,leadId,projectId,targetId",
+      "TASK-2026-903,Review imported lead,open,2026-05-21,urgent,Katya,L-2026-014,,",
+      "TASK-2026-001,Follow up Fam. Mueller,open,2026-05-20,high,Katya,L-2026-014,,"
+    ]);
+  });
+
   it("previews JSON imports without mutating CRM records", async () => {
     const response = await request(app)
       .post("/api/import")
