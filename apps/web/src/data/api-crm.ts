@@ -227,18 +227,22 @@ function createSelectedLead(lead: ApiLead | undefined) {
 function createSelectedLeadEvents(related: ApiLeadRelatedResponse | undefined): LeadEvent[] {
   const events = [
     ...(related?.activities?.map((activity) => ({
+      type: "activity" as const,
       title: activity.subject,
       description: activity.summary
     })) ?? []),
     ...(related?.tasks?.map((task) => ({
+      type: "task" as const,
       title: `Task: ${task.title}`,
       description: `${task.dueDate ? `Due ${formatDate(task.dueDate)} · ` : ""}${task.description}`
     })) ?? []),
     ...(related?.documents?.map((document) => ({
+      type: "document" as const,
       title: `Document: ${document.title}`,
       description: `Status: ${document.documentStatus}`
     })) ?? []),
     ...(related?.projects?.map((project) => ({
+      type: "project" as const,
       title: `Project: ${project.projectName}`,
       description: `Status: ${project.status}`
     })) ?? [])
@@ -248,6 +252,7 @@ function createSelectedLeadEvents(related: ApiLeadRelatedResponse | undefined): 
     ? events
     : [
         {
+          type: "activity" as const,
           title: "API data loaded",
           description: "Dashboard metrics and lead rows are synced from the CRM API."
         }

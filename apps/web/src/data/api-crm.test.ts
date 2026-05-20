@@ -547,18 +547,22 @@ describe("API CRM view model", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/leads/L-2026-014/related");
     expect(viewModel.selectedLeadEvents).toEqual([
       {
+        type: "activity",
         title: "KP sent via WhatsApp",
         description: "Marked by Katya. Follow-up task created for 7 days later."
       },
       {
+        type: "task",
         title: "Task: Follow up Fam. Mueller",
         description: "Due 20.05 · Check whether they want to proceed after KP."
       },
       {
+        type: "document",
         title: "Document: Angebot LP1-4 Fam. Mueller",
         description: "Status: sent"
       },
       {
+        type: "project",
         title: "Project: Fam. Mueller project",
         description: "Status: draft"
       }

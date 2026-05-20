@@ -25,6 +25,7 @@ export type LeadField = {
 };
 
 export type LeadEvent = {
+  type: "activity" | "task" | "document" | "project";
   title: string;
   description: string;
 };
@@ -107,14 +108,17 @@ export const selectedLead = {
 
 export const selectedLeadEvents: LeadEvent[] = [
   {
+    type: "document",
     title: "KP generated from Price Table",
     description: "Document DOC-2026-018 created from Angebot template. Human review required before send."
   },
   {
+    type: "activity",
     title: "KP sent via WhatsApp",
     description: "Marked by Katya. Follow-up task created for 7 days later."
   },
   {
+    type: "task",
     title: "Follow-up due today",
     description: "Draft response prepared in German. Outcome choices: contract, declined, thinking."
   }
