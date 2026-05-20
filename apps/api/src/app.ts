@@ -3,6 +3,16 @@ import express from "express";
 import { crmResources, validateResourceInput, type CrmResourceDefinition } from "./crm-resources";
 import { createCrmStore, type CrmRecord, type CrmStore, type ResourceName } from "./crm-store";
 import { createHttpError, sendHttpError, type HttpError } from "./http-errors";
+import {
+  createActionPlanDraftFromPrompt,
+  createOpenAiActionPlanParserClient,
+  type OpenAiActionPlanParserClient
+} from "./integrations/openai-action-plan-parser";
+
+type AppOptions = {
+  actionPlanParserClient?: OpenAiActionPlanParserClient;
+  now?: () => Date;
+};
 
 function isHttpError(result: unknown): result is HttpError {
   return Boolean(result && typeof result === "object" && "code" in result && "message" in result && typeof (result as HttpError).status === "number");
@@ -34,6 +44,36 @@ function requestBodyToObject(body: unknown): Record<string, unknown> | HttpError
   }
 
   return body as Record<string, unknown>;
+}
+
+function createTimestampId(date: Date): string {
+  return date.toISOString().replace(/\D/g, "").slice(0, 14);
+}
+
+function createActionPlanId(leadId: string, date: Date): string {
+  return `AP-${leadId}-${createTimestampId(date)}`;
+}
+
+function createDefaultActionPlanParserClient(): OpenAiActionPlanParserClient {
+  const apiKey = process.env.OPENAI_API_KEY;
+
+  if (apiKey) {
+    return createOpenAiActionPlanParserClient({
+      apiKey,
+      model: process.env.OPENAI_ACTION_PLAN_MODEL ?? "gpt-4.1-mini"
+    });
+  }
+
+  return {
+    async parseActionPlan(input) {
+      return {
+        objective: "Review-first custom outreach plan",
+        steps: ["Turn the prompt into a tailored draft", "Schedule a human review", "Create a follow-up checkpoint"],
+        schedule: "Manual review before any send; follow up in 3 days",
+        draftMessage: input.prompt
+      };
+    }
+  };
 }
 
 function withClientNames(store: CrmStore) {
@@ -604,7 +644,7 @@ function completeTask(store: CrmStore, task: CrmRecord, input: CrmRecord) {
   return { task: completedTask, lead };
 }
 
-function registerResourceRoutes(app: express.Express, store: CrmStore, definition: CrmResourceDefinition) {
+function registerResourceRoutes(app: express.Express, store: CrmStore, definition: CrmResourceDefinition, options: Required<AppOptions>) {
   app.get(`/api/${definition.path}`, (request, response) => {
     const items = listResourceItems(store, definition, request.query);
     response.json(paginateList(items, request.query));
@@ -632,6 +672,62 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
         researchNotes: recordsByLeadId(store, "research-notes", request.params.id),
         actionPlans: recordsByLeadId(store, "action-plans", request.params.id)
       });
+    });
+
+    app.post(`/api/${definition.path}/:id/action-plans/from-prompt`, async (request, response) => {
+      const input = requestBodyToObject(request.body);
+
+      if (isHttpError(input)) {
+        return sendHttpError(response, input);
+      }
+
+      const prompt = typeof input.prompt === "string" ? input.prompt.trim() : "";
+
+      if (!prompt) {
+        return sendHttpError(response, createHttpError(400, "invalid_body", "prompt must be a non-empty string"));
+      }
+
+      const lead = store.get("leads", request.params.id);
+
+      if (!lead) {
+        return sendHttpError(response, createHttpError(404, "not_found", `leads record ${request.params.id} was not found`));
+      }
+
+      if (typeof lead.clientId !== "string") {
+        return sendHttpError(response, createHttpError(422, "missing_relationship", `lead ${lead.id} does not have a clientId`));
+      }
+
+      const createdAt = options.now().toISOString();
+
+      try {
+        const draft = await createActionPlanDraftFromPrompt(
+          {
+            id: createActionPlanId(String(lead.id), new Date(createdAt)),
+            createdAt,
+            leadId: String(lead.id),
+            clientId: lead.clientId,
+            prompt
+          },
+          options.actionPlanParserClient
+        );
+        const actionPlanDefinition = crmResources.find((resource) => resource.name === "action-plans");
+        const validationError = actionPlanDefinition ? validateResourceInput(actionPlanDefinition, store, draft) : undefined;
+
+        if (validationError) {
+          return sendHttpError(response, validationError);
+        }
+
+        const item = store.create("action-plans", draft);
+
+        if (isHttpError(item)) {
+          return sendHttpError(response, item);
+        }
+
+        return response.status(201).json({ item });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Action plan generation failed";
+        return sendHttpError(response, createHttpError(502, "action_plan_generation_failed", message));
+      }
     });
   }
 
@@ -767,9 +863,13 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
   });
 }
 
-export function createApp() {
+export function createApp(options: AppOptions = {}) {
   const app = express();
   const store = createCrmStore();
+  const resolvedOptions: Required<AppOptions> = {
+    actionPlanParserClient: options.actionPlanParserClient ?? createDefaultActionPlanParserClient(),
+    now: options.now ?? (() => new Date())
+  };
 
   app.use(cors());
   app.use(express.json());
@@ -806,7 +906,7 @@ export function createApp() {
   });
 
   for (const resource of crmResources) {
-    registerResourceRoutes(app, store, resource);
+    registerResourceRoutes(app, store, resource, resolvedOptions);
   }
 
   return app;

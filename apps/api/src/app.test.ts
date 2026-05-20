@@ -236,6 +236,55 @@ describe("CRM API", () => {
     );
   });
 
+  it("creates an AI action plan draft from a lead prompt", async () => {
+    const parser = {
+      parseActionPlan: vi.fn(async () => ({
+        objective: "Win a timber-informed reply",
+        steps: ["Mention the timber signal", "Draft a concise German reply", "Schedule a human review"],
+        schedule: "Review today, follow up in 3 days",
+        draftMessage: "Danke fuer Ihre Anfrage. Wir greifen den Holzbau-Kontext direkt auf."
+      }))
+    };
+    const isolatedApp = createApp({
+      actionPlanParserClient: parser,
+      now: () => new Date("2026-05-20T18:00:00.000Z")
+    });
+
+    const response = await request(isolatedApp)
+      .post("/api/leads/L-2026-014/action-plans/from-prompt")
+      .send({ prompt: "Use the client's sustainable timber posts as the opening hook." });
+
+    expect(response.status).toBe(201);
+    expect(parser.parseActionPlan).toHaveBeenCalledWith({
+      prompt: "Use the client's sustainable timber posts as the opening hook.",
+      leadId: "L-2026-014",
+      clientId: "C-2026-009",
+      createdAt: "2026-05-20T18:00:00.000Z"
+    });
+    expect(response.body.item).toMatchObject({
+      id: "AP-L-2026-014-20260520180000",
+      leadId: "L-2026-014",
+      clientId: "C-2026-009",
+      prompt: "Use the client's sustainable timber posts as the opening hook.",
+      objective: "Win a timber-informed reply",
+      steps: "Mention the timber signal; Draft a concise German reply; Schedule a human review",
+      schedule: "Review today, follow up in 3 days",
+      draftMessage: "Danke fuer Ihre Anfrage. Wir greifen den Holzbau-Kontext direkt auf.",
+      status: "draft",
+      safetyMode: "review_required"
+    });
+
+    const related = await request(isolatedApp).get("/api/leads/L-2026-014/related");
+    expect(related.body.actionPlans).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "AP-L-2026-014-20260520180000",
+          objective: "Win a timber-informed reply"
+        })
+      ])
+    );
+  });
+
   it("validates playbook safety mode", async () => {
     const response = await request(app)
       .post("/api/playbooks")
