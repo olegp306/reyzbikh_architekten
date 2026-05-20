@@ -285,6 +285,57 @@ describe("CRM API", () => {
     );
   });
 
+  it("approves an AI action plan and creates visible review work", async () => {
+    const isolatedApp = createApp({
+      now: () => new Date("2026-05-20T18:30:00.000Z")
+    });
+
+    const response = await request(isolatedApp).post("/api/action-plans/AP-2026-001/approve").send({
+      dueDate: "2026-05-21"
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.item).toMatchObject({
+      id: "AP-2026-001",
+      status: "approved"
+    });
+    expect(response.body.task).toMatchObject({
+      id: "TASK-ACTION-PLAN-AP-2026-001",
+      leadId: "L-2026-014",
+      clientId: "C-2026-009",
+      taskType: "manual_review",
+      priority: "high",
+      dueDate: "2026-05-21",
+      title: "Review approved action plan",
+      status: "open"
+    });
+    expect(response.body.activity).toMatchObject({
+      id: "ACT-ACTION-PLAN-AP-2026-001",
+      leadId: "L-2026-014",
+      clientId: "C-2026-009",
+      activityType: "system_note",
+      subject: "Action plan approved"
+    });
+
+    const related = await request(isolatedApp).get("/api/leads/L-2026-014/related");
+    expect(related.body.tasks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "TASK-ACTION-PLAN-AP-2026-001",
+          description: expect.stringContaining("Personalized follow-up")
+        })
+      ])
+    );
+    expect(related.body.actionPlans).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "AP-2026-001",
+          status: "approved"
+        })
+      ])
+    );
+  });
+
   it("validates playbook safety mode", async () => {
     const response = await request(app)
       .post("/api/playbooks")

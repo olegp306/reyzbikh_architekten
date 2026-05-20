@@ -644,6 +644,64 @@ function completeTask(store: CrmStore, task: CrmRecord, input: CrmRecord) {
   return { task: completedTask, lead };
 }
 
+function approveActionPlan(store: CrmStore, plan: CrmRecord, input: CrmRecord, now: Date) {
+  const createdAt = now.toISOString();
+  const today = createdAt.slice(0, 10);
+  const dueDate = typeof input.dueDate === "string" && input.dueDate.trim() ? input.dueDate.trim() : today;
+  const approvedPlan = store.update("action-plans", String(plan.id), {
+    ...plan,
+    status: "approved",
+    approvedAt: createdAt
+  });
+
+  if (isHttpError(approvedPlan)) {
+    return approvedPlan;
+  }
+
+  const task = store.create("tasks", {
+    id: `TASK-ACTION-PLAN-${plan.id}`,
+    createdAt,
+    dueDate,
+    owner: "Katya",
+    relatedEntityType: "action-plan",
+    relatedEntityId: plan.id,
+    clientId: plan.clientId,
+    leadId: plan.leadId,
+    taskType: "manual_review",
+    priority: "high",
+    title: "Review approved action plan",
+    description: `${plan.objective ?? "Approved action plan"}: ${plan.draftMessage ?? ""}`,
+    sourceWorkflow: "AI_ACTION_PLAN",
+    status: "open"
+  });
+
+  if (isHttpError(task)) {
+    return task;
+  }
+
+  const activity = store.create("activities", {
+    id: `ACT-ACTION-PLAN-${plan.id}`,
+    createdAt,
+    activityDate: today,
+    relatedEntityType: "action-plan",
+    relatedEntityId: plan.id,
+    clientId: plan.clientId,
+    leadId: plan.leadId,
+    activityType: "system_note",
+    direction: "system",
+    channel: "system",
+    subject: "Action plan approved",
+    summary: `Approved ${plan.id}; review task ${task.id} created before any client communication.`,
+    owner: "Katya"
+  });
+
+  if (isHttpError(activity)) {
+    return activity;
+  }
+
+  return { item: approvedPlan, task, activity };
+}
+
 function registerResourceRoutes(app: express.Express, store: CrmStore, definition: CrmResourceDefinition, options: Required<AppOptions>) {
   app.get(`/api/${definition.path}`, (request, response) => {
     const items = listResourceItems(store, definition, request.query);
@@ -778,6 +836,30 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
         .type("text/csv")
         .setHeader("Content-Disposition", 'attachment; filename="reyzbikh-documents.csv"')
         .send(createDocumentCsv(items));
+    });
+  }
+
+  if (definition.name === "action-plans") {
+    app.post(`/api/${definition.path}/:id/approve`, (request, response) => {
+      const input = requestBodyToRecord(request.body);
+
+      if (isHttpError(input)) {
+        return sendHttpError(response, input);
+      }
+
+      const plan = store.get("action-plans", request.params.id);
+
+      if (!plan) {
+        return sendHttpError(response, createHttpError(404, "not_found", `action-plans record ${request.params.id} was not found`));
+      }
+
+      const result = approveActionPlan(store, plan, input, options.now());
+
+      if (isHttpError(result)) {
+        return sendHttpError(response, result);
+      }
+
+      return response.json(result);
     });
   }
 
