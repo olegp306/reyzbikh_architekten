@@ -93,6 +93,10 @@ export function createLeadPagination(total: number, limit: number, offset: numbe
   };
 }
 
+export function hasActiveLeadControls(searchText: string, filter: LeadFilter, sort: LeadSort, pageSize: LeadPageSize): boolean {
+  return searchText.trim() !== "" || filter !== "All" || sort !== "Newest" || pageSize !== 25;
+}
+
 export function filterLeadRows(rows: LeadRow[], filter: LeadFilter): LeadRow[] {
   if (filter === "All") {
     return rows;

@@ -5,6 +5,7 @@ import {
   createLeadPagination,
   createLeadTableSummary,
   createVisibleLeadRows,
+  hasActiveLeadControls,
   leadFilterOptions,
   leadPageSizeOptions,
   leadSortOptions,
@@ -79,6 +80,7 @@ export function App() {
   });
   const leadTableSummary = createLeadTableSummary(viewModel.leadTotal, visibleLeadRows.length, viewModel.leadOffset);
   const leadPagination = createLeadPagination(viewModel.leadTotal, viewModel.leadLimit, viewModel.leadOffset);
+  const hasActiveTableControls = hasActiveLeadControls(leadSearch, activeFilter, activeSort, leadPageSize);
 
   function refreshCrmViewModel() {
     setSyncState("loading");
@@ -145,6 +147,14 @@ export function App() {
 
   function handlePageSizeChange(pageSize: LeadPageSize) {
     setLeadPageSize(pageSize);
+    setLeadOffset(0);
+  }
+
+  function resetLeadTableView() {
+    setLeadSearch("");
+    setActiveFilter("All");
+    setActiveSort("Newest");
+    setLeadPageSize(25);
     setLeadOffset(0);
   }
 
@@ -357,6 +367,9 @@ export function App() {
                       </option>
                     ))}
                   </select>
+                  <button className="ghost" disabled={!hasActiveTableControls || syncState === "loading"} onClick={resetLeadTableView} type="button">
+                    Reset view
+                  </button>
                   <div className="filters">
                     {leadFilterOptions.map((filter) => (
                       <button

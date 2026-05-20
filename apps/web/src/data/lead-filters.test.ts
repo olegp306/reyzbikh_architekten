@@ -6,6 +6,7 @@ import {
   createLeadTableSummary,
   createVisibleLeadRows,
   filterLeadRows,
+  hasActiveLeadControls,
   leadFilterToApiStatus,
   leadFilterOptions,
   leadPageSizeOptions,
@@ -161,6 +162,14 @@ describe("lead filters", () => {
       limit: 25,
       offset: 50
     });
+  });
+
+  it("detects active lead table controls", () => {
+    expect(hasActiveLeadControls("", "All", "Newest", 25)).toBe(false);
+    expect(hasActiveLeadControls("ivanov", "All", "Newest", 25)).toBe(true);
+    expect(hasActiveLeadControls("", "Needs info", "Newest", 25)).toBe(true);
+    expect(hasActiveLeadControls("", "All", "Client", 25)).toBe(true);
+    expect(hasActiveLeadControls("", "All", "Newest", 10)).toBe(true);
   });
 
   it("describes the current lead page", () => {
