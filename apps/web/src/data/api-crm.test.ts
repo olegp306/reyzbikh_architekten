@@ -11,6 +11,7 @@ import {
   createTaskPlanFromPrompt,
   importCrmJson,
   loadCrmViewModelForLead,
+  previewLeadPrice,
   sendKp,
   updateLead
 } from "./api-crm";
@@ -833,6 +834,26 @@ describe("API CRM view model", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/leads/L-2026-014/generate-kp", { method: "POST" });
     expect(result.item.documentStatus).toBe("draft");
     expect(result.lead.status).toBe("kp_draft_created");
+  });
+
+  it("previews lead price table matches through the CRM API workflow", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        leadId: "L-2026-014",
+        priceRowId: "PRICE-2026-010",
+        amountNetEur: 8380,
+        amountGrossEur: 9970,
+        canGenerateKp: true
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await previewLeadPrice("L-2026-014");
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/leads/L-2026-014/price-preview");
+    expect(result.canGenerateKp).toBe(true);
+    expect(result.amountGrossEur).toBe(9970);
   });
 
   it("marks KP documents as sent through the CRM API workflow", async () => {

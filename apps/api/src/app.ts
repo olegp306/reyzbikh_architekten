@@ -691,6 +691,31 @@ function generateLeadKpDraft(store: CrmStore, lead: CrmRecord, now: Date) {
   return { item, lead: withClientName(store, updatedLead) };
 }
 
+function createLeadPricePreview(store: CrmStore, lead: CrmRecord) {
+  const bgfM2 = typeof lead.bgfM2 === "number" ? lead.bgfM2 : undefined;
+  const priceRow = bgfM2
+    ? store.list("price-table").find((row) => typeof row.bgfFrom === "number" && typeof row.bgfTo === "number" && row.bgfFrom <= bgfM2 && bgfM2 <= row.bgfTo)
+    : undefined;
+
+  if (!priceRow) {
+    return {
+      leadId: lead.id,
+      bgfM2,
+      canGenerateKp: false,
+      reason: "No matching price-table row"
+    };
+  }
+
+  return {
+    leadId: lead.id,
+    priceRowId: priceRow.id,
+    bgfM2,
+    amountNetEur: priceRow.totalNetEur,
+    amountGrossEur: priceRow.totalGrossEur,
+    canGenerateKp: true
+  };
+}
+
 function markLeadKpSent(store: CrmStore, lead: CrmRecord, input: CrmRecord, now: Date) {
   if (lead.status === "kp_sent") {
     const existingDocument = store
@@ -910,6 +935,45 @@ function logColdTargetTouch(store: CrmStore, target: CrmRecord, input: CrmRecord
   };
 }
 
+function recordColdTargetResponse(store: CrmStore, target: CrmRecord, input: CrmRecord, now: Date) {
+  const targetId = String(target.id);
+  const outcome = typeof input.outcome === "string" && input.outcome.trim() ? input.outcome.trim() : "responded_later";
+  const summary = typeof input.summary === "string" && input.summary.trim() ? input.summary.trim() : `Recorded cold response: ${outcome}.`;
+  const nextTouchDate = outcome === "responded_later" ? datePlusDays(now, 90) : target.nextTouchDate;
+  const updatedTarget = store.update("cold-targets", targetId, {
+    ...target,
+    outcome,
+    lastResponseDate: now.toISOString().slice(0, 10),
+    nextTouchDate
+  });
+
+  if (isHttpError(updatedTarget)) {
+    return updatedTarget;
+  }
+
+  const activity = store.create("activities", {
+    id: `ACT-COLD-RESPONSE-${targetId}-${now.toISOString().slice(0, 10)}`,
+    createdAt: now.toISOString(),
+    activityDate: now.toISOString().slice(0, 10),
+    relatedEntityType: "cold-target",
+    relatedEntityId: targetId,
+    targetId,
+    activityType: "system_note",
+    direction: "inbound",
+    channel: "system",
+    subject: "Cold outreach response",
+    summary,
+    sourceWorkflow: "L02",
+    owner: "Katya"
+  });
+
+  if (isHttpError(activity)) {
+    return activity;
+  }
+
+  return { target: updatedTarget, activity };
+}
+
 function publishContentCase(store: CrmStore, contentCase: CrmRecord, input: CrmRecord, now: Date) {
   const channel = typeof input.channel === "string" && input.channel.trim() ? input.channel.trim() : contentCase.recommendedChannels ?? "manual";
   const publishedAt = now.toISOString();
@@ -1083,6 +1147,45 @@ function submitContentCaseForReview(store: CrmStore, contentCase: CrmRecord, now
   }
 
   return { item, task };
+}
+
+function draftContentCase(store: CrmStore, contentCase: CrmRecord, input: CrmRecord, now: Date) {
+  const item = store.update("content", String(contentCase.id), {
+    ...contentCase,
+    status: "drafted",
+    transcript: typeof input.transcript === "string" ? input.transcript : contentCase.transcript,
+    missingMaterials: typeof input.missingMaterials === "string" ? input.missingMaterials : contentCase.missingMaterials,
+    draftedAt: now.toISOString()
+  });
+
+  if (isHttpError(item)) {
+    return item;
+  }
+
+  const activity = store.create("activities", {
+    id: `ACT-CONTENT-DRAFT-${contentCase.id}-${now.toISOString().slice(0, 10)}`,
+    createdAt: now.toISOString(),
+    activityDate: now.toISOString().slice(0, 10),
+    relatedEntityType: "content",
+    relatedEntityId: contentCase.id,
+    clientId: contentCase.clientId,
+    leadId: contentCase.leadId,
+    projectId: contentCase.projectId,
+    caseId: contentCase.id,
+    activityType: "system_note",
+    direction: "internal",
+    channel: "system",
+    subject: "Content drafted",
+    summary: `Drafted content case ${contentCase.id}.`,
+    sourceWorkflow: "L04",
+    owner: contentCase.owner ?? "Katya"
+  });
+
+  if (isHttpError(activity)) {
+    return activity;
+  }
+
+  return { item, activity };
 }
 
 function scheduleContentCase(store: CrmStore, contentCase: CrmRecord, input: CrmRecord, now: Date) {
@@ -1261,6 +1364,16 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
         actionPlans: recordsByLeadId(store, "action-plans", request.params.id),
         scheduledActions: recordsByLeadId(store, "scheduled-actions", request.params.id)
       });
+    });
+
+    app.get(`/api/${definition.path}/:id/price-preview`, (request, response) => {
+      const lead = store.get("leads", request.params.id);
+
+      if (!lead) {
+        return sendHttpError(response, createHttpError(404, "not_found", `leads record ${request.params.id} was not found`));
+      }
+
+      return response.json(createLeadPricePreview(store, lead));
     });
 
     app.post(`/api/${definition.path}/:id/generate-kp`, (request, response) => {
@@ -1457,6 +1570,28 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
       return response.json(logColdTargetTouch(store, target, input, options.now()));
     });
 
+    app.post(`/api/${definition.path}/:id/response`, (request, response) => {
+      const target = store.get("cold-targets", request.params.id);
+
+      if (!target) {
+        return sendHttpError(response, createHttpError(404, "not_found", `cold-targets record ${request.params.id} was not found`));
+      }
+
+      const input = requestBodyToRecord(request.body);
+
+      if (isHttpError(input)) {
+        return sendHttpError(response, input);
+      }
+
+      const result = recordColdTargetResponse(store, target, input, options.now());
+
+      if (isHttpError(result)) {
+        return sendHttpError(response, result);
+      }
+
+      return response.json(result);
+    });
+
     app.post(`/api/${definition.path}/:id/convert`, (request, response) => {
       const target = store.get("cold-targets", request.params.id);
 
@@ -1629,6 +1764,28 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
       }
 
       const result = publishContentCase(store, contentCase, input, options.now());
+
+      if (isHttpError(result)) {
+        return sendHttpError(response, result);
+      }
+
+      return response.json(result);
+    });
+
+    app.post(`/api/${definition.path}/:id/draft`, (request, response) => {
+      const input = requestBodyToRecord(request.body);
+
+      if (isHttpError(input)) {
+        return sendHttpError(response, input);
+      }
+
+      const contentCase = store.get("content", request.params.id);
+
+      if (!contentCase) {
+        return sendHttpError(response, createHttpError(404, "not_found", `content record ${request.params.id} was not found`));
+      }
+
+      const result = draftContentCase(store, contentCase, input, options.now());
 
       if (isHttpError(result)) {
         return sendHttpError(response, result);

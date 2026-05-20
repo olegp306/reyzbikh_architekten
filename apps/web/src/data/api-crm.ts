@@ -116,6 +116,16 @@ export type SendKpResult = {
   };
 };
 
+export type LeadPricePreviewResult = {
+  leadId: string;
+  priceRowId?: string;
+  bgfM2?: number;
+  amountNetEur?: number;
+  amountGrossEur?: number;
+  canGenerateKp: boolean;
+  reason?: string;
+};
+
 export type ApproveActionPlanInput = {
   dueDate?: string;
 };
@@ -592,6 +602,16 @@ export async function generateKpDraft(id: string): Promise<GenerateKpDraftResult
   }
 
   return response.json() as Promise<GenerateKpDraftResult>;
+}
+
+export async function previewLeadPrice(id: string): Promise<LeadPricePreviewResult> {
+  const response = await fetch(`/api/leads/${id}/price-preview`);
+
+  if (!response.ok) {
+    throw await createApiError(response);
+  }
+
+  return response.json() as Promise<LeadPricePreviewResult>;
 }
 
 export async function sendKp(id: string, channel = "system"): Promise<SendKpResult> {

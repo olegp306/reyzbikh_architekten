@@ -176,6 +176,32 @@ describe("CRM API", () => {
     vi.useRealTimers();
   });
 
+  it("drafts a content case with transcript and missing material notes", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-20T16:30:00.000Z"));
+    const isolatedApp = createApp();
+
+    const response = await request(isolatedApp).post("/api/content/CASE-2026-001/draft").send({
+      transcript: "Client explained why early BGF clarity saved two offer revisions.",
+      missingMaterials: "Before/after plan screenshot"
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.item).toMatchObject({
+      id: "CASE-2026-001",
+      status: "drafted",
+      transcript: "Client explained why early BGF clarity saved two offer revisions.",
+      missingMaterials: "Before/after plan screenshot",
+      draftedAt: "2026-05-20T16:30:00.000Z"
+    });
+    expect(response.body.activity).toMatchObject({
+      subject: "Content drafted",
+      sourceWorkflow: "L04"
+    });
+
+    vi.useRealTimers();
+  });
+
   it("schedules a reviewed content case and creates a publication task", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-05-20T17:00:00.000Z"));
@@ -1090,6 +1116,22 @@ describe("CRM API", () => {
     vi.useRealTimers();
   });
 
+  it("previews standard lead pricing before KP generation", async () => {
+    const isolatedApp = createApp();
+
+    const response = await request(isolatedApp).get("/api/leads/L-2026-014/price-preview");
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      leadId: "L-2026-014",
+      priceRowId: "PRICE-2026-010",
+      bgfM2: 145,
+      amountNetEur: 8380,
+      amountGrossEur: 9970,
+      canGenerateKp: true
+    });
+  });
+
   it("marks a generated KP draft as sent through the lead workflow action", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-05-20T11:00:00.000Z"));
@@ -1531,6 +1573,37 @@ describe("CRM API", () => {
         })
       ])
     );
+
+    vi.useRealTimers();
+  });
+
+  it("records a cold target response outcome without creating another cadence task", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-20T13:00:00.000Z"));
+    const isolatedApp = createApp();
+
+    const response = await request(isolatedApp).post("/api/cold-targets/T-2026-002/response").send({
+      outcome: "responded_later",
+      summary: "Asked to reconnect after summer."
+    });
+    const target = await request(isolatedApp).get("/api/cold-targets/T-2026-002");
+    const tasks = await request(isolatedApp).get("/api/tasks?targetId=T-2026-002&limit=100");
+
+    expect(response.status).toBe(200);
+    expect(response.body.target).toMatchObject({
+      id: "T-2026-002",
+      outcome: "responded_later",
+      nextTouchDate: "2026-08-18"
+    });
+    expect(target.body.item).toMatchObject({
+      outcome: "responded_later"
+    });
+    expect(response.body.activity).toMatchObject({
+      id: "ACT-COLD-RESPONSE-T-2026-002-2026-05-20",
+      subject: "Cold outreach response",
+      sourceWorkflow: "L02"
+    });
+    expect(tasks.body.items.filter((task: { id: string }) => task.id.startsWith("TASK-COLD-NEXT-T-2026-002"))).toHaveLength(0);
 
     vi.useRealTimers();
   });

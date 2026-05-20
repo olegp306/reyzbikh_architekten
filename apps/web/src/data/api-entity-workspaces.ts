@@ -54,6 +54,17 @@ export type LogColdTargetTouchResult = {
   nextTaskId: string;
 };
 
+export type RecordColdTargetResponseResult = {
+  target: {
+    id: string;
+    outcome?: string;
+    nextTouchDate?: string;
+  };
+  activity: {
+    id: string;
+  };
+};
+
 export type ProjectWorkspaceLinksInput = {
   driveLink?: string;
   telegramLink?: string;
@@ -242,6 +253,24 @@ export async function logColdTargetTouch(id: string, channel: string, summary: s
   }
 
   return response.json() as Promise<LogColdTargetTouchResult>;
+}
+
+export async function recordColdTargetResponse(
+  id: string,
+  outcome: string,
+  summary: string
+): Promise<RecordColdTargetResponseResult> {
+  const response = await fetch(`/api/cold-targets/${id}/response`, {
+    body: JSON.stringify({ outcome, summary }),
+    headers: { "Content-Type": "application/json" },
+    method: "POST"
+  });
+
+  if (!response.ok) {
+    throw new Error(`CRM API request failed: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json() as Promise<RecordColdTargetResponseResult>;
 }
 
 export async function saveProjectWorkspaceLinks(

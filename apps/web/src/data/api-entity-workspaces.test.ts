@@ -6,6 +6,7 @@ import {
   createEntityWorkspaceViewModelFromApi,
   loadEntityWorkspaceViewModel,
   logColdTargetTouch,
+  recordColdTargetResponse,
   saveProjectWorkspaceLinks
 } from "./api-entity-workspaces";
 
@@ -173,6 +174,26 @@ describe("entity workspace view models", () => {
       method: "POST"
     });
     expect(result.nextTaskId).toBe("TASK-COLD-NEXT-T-2026-002-1");
+  });
+
+  it("records cold target response outcomes through the CRM API workflow", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        target: { id: "T-2026-002", outcome: "responded_later", nextTouchDate: "2026-08-18" },
+        activity: { id: "ACT-COLD-RESPONSE-T-2026-002-2026-05-20" }
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await recordColdTargetResponse("T-2026-002", "responded_later", "Asked to reconnect after summer.");
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/cold-targets/T-2026-002/response", {
+      body: JSON.stringify({ outcome: "responded_later", summary: "Asked to reconnect after summer." }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST"
+    });
+    expect(result.target.outcome).toBe("responded_later");
   });
 
   it("saves project workspace links through the CRM API workflow", async () => {

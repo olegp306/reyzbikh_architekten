@@ -3,6 +3,7 @@ import {
   createContentCase,
   createContentExportPath,
   createContentListViewModelFromApi,
+  draftContentCase,
   loadContentListViewModel,
   publishContentCase,
   scheduleContentCase,
@@ -142,6 +143,29 @@ describe("API content list view model", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/content/CASE-2026-001/submit-review", { method: "POST" });
     expect(result.item.status).toBe("review");
     expect(result.task.status).toBe("open");
+  });
+
+  it("drafts content cases through the CRM API workflow", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        item: { id: "CASE-2026-001", status: "drafted", transcript: "Transcript", missingMaterials: "Screenshot" },
+        activity: { id: "ACT-CONTENT-DRAFT-CASE-2026-001-2026-05-20" }
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await draftContentCase("CASE-2026-001", {
+      transcript: "Transcript",
+      missingMaterials: "Screenshot"
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/content/CASE-2026-001/draft", {
+      body: JSON.stringify({ transcript: "Transcript", missingMaterials: "Screenshot" }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST"
+    });
+    expect(result.item.status).toBe("drafted");
   });
 
   it("schedules content cases through the CRM API workflow", async () => {

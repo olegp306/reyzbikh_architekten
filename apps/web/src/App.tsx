@@ -10,6 +10,7 @@ import {
   completeTask,
   importCrmJson,
   loadCrmViewModelForLead,
+  previewLeadPrice,
   sendKp,
   updateLead,
   type CreateLeadInput,
@@ -33,6 +34,7 @@ import { createLeadDetailTabCounts, filterLeadDetailEvents, leadDetailTabs, type
 import {
   createContentCase,
   createContentExportPath,
+  draftContentCase,
   loadContentListViewModel,
   publishContentCase,
   scheduleContentCase,
@@ -47,6 +49,7 @@ import {
   convertColdTarget,
   loadEntityWorkspaceViewModel,
   logColdTargetTouch,
+  recordColdTargetResponse,
   saveProjectWorkspaceLinks,
   type EntityWorkspaceName,
   type EntityWorkspaceViewModel
@@ -737,6 +740,25 @@ export function App() {
     }
   }
 
+  async function handleRecordColdTargetLater(targetId: string) {
+    if (!entityWorkspaceName) {
+      return;
+    }
+
+    setTargetConversionState("saving");
+    setTargetConversionMessage("");
+
+    try {
+      const result = await recordColdTargetResponse(targetId, "responded_later", "Asked to reconnect later.");
+      await refreshEntityWorkspace(entityWorkspaceName);
+      setTargetConversionState("saved");
+      setTargetConversionMessage(`${result.target.id} marked ${result.target.outcome}`);
+    } catch (error) {
+      setTargetConversionState("error");
+      setTargetConversionMessage(error instanceof Error ? error.message : "Could not record cold target response");
+    }
+  }
+
   async function handleSaveProjectWorkspaceLinks(projectId: string) {
     setTargetConversionState("saving");
     setTargetConversionMessage("");
@@ -917,6 +939,24 @@ export function App() {
     }
   }
 
+  async function handleDraftContentCase(contentCaseId: string) {
+    setContentSaveState("saving");
+    setContentSaveMessage("");
+
+    try {
+      const result = await draftContentCase(contentCaseId, {
+        transcript: "Drafted from captured project/client observation.",
+        missingMaterials: "Confirm visual material before publication."
+      });
+      await refreshContentList();
+      setContentSaveState("saved");
+      setContentSaveMessage(`${result.item.id} drafted`);
+    } catch (error) {
+      setContentSaveState("error");
+      setContentSaveMessage(error instanceof Error ? error.message : "Could not draft content case");
+    }
+  }
+
   async function handleScheduleContentCase(contentCaseId: string) {
     setContentSaveState("saving");
     setContentSaveMessage("");
@@ -985,6 +1025,24 @@ export function App() {
     } catch (error) {
       setStatusSaveState("error");
       setStatusMessage(error instanceof Error ? error.message : "Could not generate KP draft");
+    }
+  }
+
+  async function handlePreviewLeadPrice() {
+    setStatusSaveState("saving");
+    setStatusMessage("");
+
+    try {
+      const result = await previewLeadPrice(viewModel.selectedLead.id);
+      setStatusSaveState(result.canGenerateKp ? "saved" : "error");
+      setStatusMessage(
+        result.canGenerateKp
+          ? `Price match: ${result.amountNetEur} EUR net / ${result.amountGrossEur} EUR gross`
+          : result.reason ?? "No price table match"
+      );
+    } catch (error) {
+      setStatusSaveState("error");
+      setStatusMessage(error instanceof Error ? error.message : "Could not preview lead price");
     }
   }
 
@@ -1583,6 +1641,9 @@ export function App() {
                             >
                               {targetConversionState === "saving" ? "Converting..." : "Convert"}
                             </button>
+                            <button disabled={targetConversionState === "saving"} onClick={() => handleRecordColdTargetLater(row.id)} type="button">
+                              {targetConversionState === "saving" ? "Saving..." : "Respond Later"}
+                            </button>
                           </td>
                         ) : null}
                       </tr>
@@ -1974,6 +2035,13 @@ export function App() {
                         </td>
                         <td>{contentCase.owner}</td>
                         <td className="row-actions">
+                          <button
+                            disabled={contentSaveState === "saving" || contentCase.status === "drafted" || contentCase.status === "published"}
+                            onClick={() => handleDraftContentCase(contentCase.id)}
+                            type="button"
+                          >
+                            {contentSaveState === "saving" ? "Drafting..." : "Draft"}
+                          </button>
                           <button
                             disabled={contentSaveState === "saving" || contentCase.status === "review" || contentCase.status === "published"}
                             onClick={() => handleSubmitContentCaseForReview(contentCase.id)}
@@ -2517,6 +2585,9 @@ export function App() {
                   </select>
                   <button disabled={statusSaveState === "saving" || statusDraft === viewModel.selectedLead.statusValue} onClick={handleSaveLeadStatus}>
                     {statusSaveState === "saving" ? "Saving..." : "Save Status"}
+                  </button>
+                  <button disabled={statusSaveState === "saving"} onClick={handlePreviewLeadPrice} type="button">
+                    {statusSaveState === "saving" ? "Checking..." : "Preview Price"}
                   </button>
                   <button disabled={statusSaveState === "saving"} onClick={handleGenerateKpDraft} type="button">
                     {statusSaveState === "saving" ? "Drafting..." : "Generate KP Draft"}

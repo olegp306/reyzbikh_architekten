@@ -60,6 +60,18 @@ type ScheduleContentCaseResponse = {
   };
 };
 
+export type DraftContentCaseInput = {
+  transcript?: string;
+  missingMaterials?: string;
+};
+
+type DraftContentCaseResponse = {
+  item: ApiContentCase & DraftContentCaseInput;
+  activity: {
+    id: string;
+  };
+};
+
 export type ContentListRow = {
   id: string;
   coreIdea: string;
@@ -192,6 +204,20 @@ export async function submitContentCaseForReview(id: string): Promise<SubmitCont
   }
 
   return response.json() as Promise<SubmitContentCaseForReviewResponse>;
+}
+
+export async function draftContentCase(id: string, input: DraftContentCaseInput): Promise<DraftContentCaseResponse> {
+  const response = await fetch(`/api/content/${id}/draft`, {
+    body: JSON.stringify(input),
+    headers: { "Content-Type": "application/json" },
+    method: "POST"
+  });
+
+  if (!response.ok) {
+    throw new Error(`CRM API request failed: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json() as Promise<DraftContentCaseResponse>;
 }
 
 export async function scheduleContentCase(id: string, scheduledFor: string, channel: string): Promise<ScheduleContentCaseResponse> {
