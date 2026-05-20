@@ -357,6 +357,10 @@ button.primary {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.schedule-kpis {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .entity-workspace-kpis {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -590,6 +594,10 @@ tr.selected {
   min-width: 940px;
 }
 
+.scheduled-actions-panel table {
+  min-width: 920px;
+}
+
 .playbook-prompt-form {
   display: grid;
   gap: 12px;
@@ -746,6 +754,10 @@ tr.selected {
 
 .col-document-date {
   width: 116px;
+}
+
+.col-schedule-date {
+  width: 136px;
 }
 
 .col-document-amount {

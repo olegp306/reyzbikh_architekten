@@ -47,12 +47,13 @@ import {
   type PlaybookLibraryViewModel
 } from "./data/api-playbooks";
 import { loadPriceTableViewModel, type PriceTableQuery, type PriceTableViewModel } from "./data/api-price-table";
+import { loadScheduledActionViewModel, type ScheduledActionViewModel } from "./data/api-scheduled-actions";
 import { createTaskExportPath, loadTaskQueueViewModel, type TaskQueueQuery, type TaskQueueViewModel } from "./data/api-tasks";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
 import { createLeadLoadingLabel, createRequestSequencer, leadSearchDebounceMs, loadingLeadRowsLabel } from "./data/request-state";
 import { syncStateLabel, type SyncState } from "./data/sync-state";
 
-const navigation = ["Leads", "Clients", "Projects", "Cold Targets", "Activities", "Tasks", "Documents", "Content", "Price Table", "Playbooks", "Feedback"] as const;
+const navigation = ["Leads", "Clients", "Projects", "Cold Targets", "Activities", "Tasks", "Documents", "Content", "Price Table", "Playbooks", "Schedule", "Feedback"] as const;
 type NavigationItem = (typeof navigation)[number];
 
 const editableLeadStatuses = [
@@ -123,6 +124,14 @@ const fallbackMessageTemplateLibrary: MessageTemplateLibraryViewModel = {
 };
 
 type MessageTemplateDraft = Pick<MessageTemplateRow, "subject" | "body" | "status">;
+
+const fallbackScheduledActions: ScheduledActionViewModel = {
+  rows: [],
+  total: 0,
+  scheduledTotal: 0,
+  draftTotal: 0,
+  reviewRequiredTotal: 0
+};
 
 const fallbackEntityWorkspace: EntityWorkspaceViewModel = {
   title: "Clients",
@@ -253,6 +262,8 @@ export function App() {
   const [messageTemplateDraft, setMessageTemplateDraft] = useState<MessageTemplateDraft>(createMessageTemplateDraft(undefined));
   const [messageTemplateSaveState, setMessageTemplateSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [messageTemplateMessage, setMessageTemplateMessage] = useState("");
+  const [scheduledActions, setScheduledActions] = useState<ScheduledActionViewModel>(fallbackScheduledActions);
+  const [scheduledActionState, setScheduledActionState] = useState<SyncState>("loading");
   const [entityWorkspace, setEntityWorkspace] = useState<EntityWorkspaceViewModel>(fallbackEntityWorkspace);
   const [entityWorkspaceState, setEntityWorkspaceState] = useState<SyncState>("loading");
   const [targetConversionState, setTargetConversionState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -322,11 +333,13 @@ export function App() {
             ? priceTableState
             : activeNavigation === "Playbooks"
               ? playbookLibraryState
-              : activeNavigation === "Feedback"
-                ? feedbackState
-                : entityWorkspaceName
-                  ? entityWorkspaceState
-                  : syncState;
+              : activeNavigation === "Schedule"
+                ? scheduledActionState
+                : activeNavigation === "Feedback"
+                  ? feedbackState
+                  : entityWorkspaceName
+                    ? entityWorkspaceState
+                    : syncState;
 
   function createTaskQueueQuery(): TaskQueueQuery {
     return {
@@ -559,6 +572,28 @@ export function App() {
       .catch(() => {
         if (active) {
           setPlaybookLibraryState("error");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setScheduledActionState("loading");
+
+    loadScheduledActionViewModel()
+      .then((nextScheduledActions) => {
+        if (active) {
+          setScheduledActions(nextScheduledActions);
+          setScheduledActionState("loaded");
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setScheduledActionState("error");
         }
       });
 
@@ -1023,6 +1058,7 @@ export function App() {
             activeNavigation === "Content" ||
             activeNavigation === "Price Table" ||
             activeNavigation === "Playbooks" ||
+            activeNavigation === "Schedule" ||
             activeNavigation === "Feedback" ||
             entityWorkspaceName ? (
               <span className={`sync-state ${sectionSyncState}`}>{syncStateLabel(sectionSyncState)}</span>
@@ -1746,6 +1782,84 @@ export function App() {
                       <tr>
                         <td className="empty-row" colSpan={6}>
                           {priceTableState === "loading" ? "Loading price rows..." : "No price rows match this view."}
+                        </td>
+                      </tr>
+                    ) : null}
+                  </tbody>
+                </table>
+              </section>
+            </>
+          ) : activeNavigation === "Schedule" ? (
+            <>
+              <div className="kpis schedule-kpis">
+                <div className="kpi">
+                  <div className="label">Scheduled Actions</div>
+                  <div className="value">{scheduledActions.total}</div>
+                  <div className="hint">Visible automation queue</div>
+                </div>
+                <div className="kpi">
+                  <div className="label">Scheduled</div>
+                  <div className="value">{scheduledActions.scheduledTotal}</div>
+                  <div className="hint">Waiting for review time</div>
+                </div>
+                <div className="kpi">
+                  <div className="label">Review gates</div>
+                  <div className="value">{scheduledActions.reviewRequiredTotal}</div>
+                  <div className="hint">Approval before any client send</div>
+                </div>
+                <div className="kpi">
+                  <div className="label">Draft</div>
+                  <div className="value">{scheduledActions.draftTotal}</div>
+                  <div className="hint">Needs confirmation</div>
+                </div>
+              </div>
+
+              <section className="panel scheduled-actions-panel">
+                <div className="panel-head">
+                  <div>
+                    <h2>Scheduled Actions</h2>
+                    <span className="table-summary">Review-first follow-ups, research checks, and draft messages</span>
+                  </div>
+                  <span className={`sync-state ${scheduledActionState}`}>{syncStateLabel(scheduledActionState)}</span>
+                </div>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Action</th>
+                      <th className="col-schedule-date">Scheduled</th>
+                      <th>Lead</th>
+                      <th className="col-status">Status</th>
+                      <th>Prompt and safety</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {scheduledActions.rows.map((action) => (
+                      <tr key={action.id}>
+                        <td>
+                          {action.title}
+                          <br />
+                          <span className="muted">{action.id} - {action.actionType} - {action.channel}</span>
+                        </td>
+                        <td>{action.scheduleLabel}</td>
+                        <td>
+                          {action.leadId}
+                          <br />
+                          <span className="muted">{action.clientId}</span>
+                        </td>
+                        <td>
+                          <span className={action.status === "scheduled" ? "status active" : "status project"}>{action.status}</span>
+                        </td>
+                        <td>
+                          {action.prompt}
+                          <br />
+                          <span className="muted">{action.safetyLabel}</span>
+                        </td>
+                      </tr>
+                    ))}
+                    {scheduledActions.rows.length === 0 ? (
+                      <tr>
+                        <td className="empty-row" colSpan={5}>
+                          {scheduledActionState === "loading" ? "Loading scheduled actions..." : "No scheduled actions yet."}
                         </td>
                       </tr>
                     ) : null}
