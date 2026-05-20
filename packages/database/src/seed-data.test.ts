@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { feedbackPriorities, feedbackRequestTypes, feedbackSources, feedbackStatuses, leadStatuses, projectStatuses } from "./enums";
-import { sampleClients, sampleFeedbackItems, sampleLeads, sampleProjects } from "./seed-data";
+import {
+  feedbackPriorities,
+  feedbackRequestTypes,
+  feedbackSources,
+  feedbackStatuses,
+  leadStatuses,
+  playbookSafetyModes,
+  playbookStatuses,
+  projectStatuses
+} from "./enums";
+import { sampleClients, sampleFeedbackItems, sampleLeads, samplePlaybooks, sampleProjects } from "./seed-data";
 
 describe("seed data", () => {
   it("links every sample lead to an existing client", () => {
@@ -19,5 +28,12 @@ describe("seed data", () => {
     expect(sampleFeedbackItems.every((item) => feedbackRequestTypes.includes(item.requestType))).toBe(true);
     expect(sampleFeedbackItems.every((item) => feedbackPriorities.includes(item.priority))).toBe(true);
     expect(sampleFeedbackItems.every((item) => feedbackStatuses.includes(item.status))).toBe(true);
+  });
+
+  it("uses normalized playbook values and complete workflow descriptions", () => {
+    expect(samplePlaybooks).toHaveLength(6);
+    expect(samplePlaybooks.every((playbook) => playbookStatuses.includes(playbook.status))).toBe(true);
+    expect(samplePlaybooks.every((playbook) => playbookSafetyModes.includes(playbook.safetyMode))).toBe(true);
+    expect(samplePlaybooks.every((playbook) => playbook.steps.length > 0 && playbook.templates.length > 0)).toBe(true);
   });
 });

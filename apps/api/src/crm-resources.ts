@@ -13,6 +13,8 @@ import {
   leadOutcomes,
   leadStatuses,
   leadTemperatures,
+  playbookSafetyModes,
+  playbookStatuses,
   priorities,
   projectPhases,
   projectStatuses,
@@ -158,6 +160,15 @@ export const crmResources: CrmResourceDefinition[] = [
       { field: "requestType", values: feedbackRequestTypes },
       { field: "priority", values: feedbackPriorities },
       { field: "status", values: feedbackStatuses }
+    ],
+    relationshipRules: []
+  },
+  {
+    name: "playbooks",
+    path: "playbooks",
+    enumRules: [
+      { field: "status", values: playbookStatuses },
+      { field: "safetyMode", values: playbookSafetyModes }
     ],
     relationshipRules: []
   }

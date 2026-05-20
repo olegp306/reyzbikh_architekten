@@ -16,6 +16,8 @@ import type {
   LeadStatus,
   LeadTemperature,
   MilestoneStatus,
+  PlaybookSafetyMode,
+  PlaybookStatus,
   Priority,
   ProjectPhase,
   ProjectRole,
@@ -217,6 +219,19 @@ export type SampleFeedbackItem = {
   status: FeedbackStatus;
   lastUserActions: string;
   relatedFeedbackIds: string;
+};
+
+export type SamplePlaybook = {
+  id: string;
+  name: string;
+  objective: string;
+  trigger: string;
+  steps: string;
+  templates: string;
+  requiredData: string;
+  generatedOutputs: string;
+  status: PlaybookStatus;
+  safetyMode: PlaybookSafetyMode;
 };
 
 export const sampleClients: SampleClient[] = [
@@ -524,5 +539,80 @@ export const sampleFeedbackItems: SampleFeedbackItem[] = [
     status: "triaged",
     lastUserActions: "Discussed strategy prompt and workflow studio concept.",
     relatedFeedbackIds: "FB-2026-001"
+  }
+];
+
+export const samplePlaybooks: SamplePlaybook[] = [
+  {
+    id: "PB-LEAD-INTAKE",
+    name: "Lead Intake",
+    objective: "Turn unstructured inbound interest into a structured lead, missing-info list, and next task.",
+    trigger: "Manual lead creation or future Telegram/email intake.",
+    steps: "Capture raw input; detect language; extract client/request facts; classify request type; create missing-info checklist; create review task.",
+    templates: "First response; missing information request; internal review note.",
+    requiredData: "rawInput, clientId, preferredLanguage, requestType, bgfM2, projectAddress",
+    generatedOutputs: "Lead draft, AI summary, missing information, follow-up task",
+    status: "active",
+    safetyMode: "review_required"
+  },
+  {
+    id: "PB-KP-FOLLOW-UP",
+    name: "KP Follow-up",
+    objective: "Keep sent offers from going cold by creating review-first follow-up tasks and draft messages.",
+    trigger: "Lead status changes to kp_sent or followupDate becomes due.",
+    steps: "Log KP sent; create follow-up task; draft language-matched message; update lead outcome after response.",
+    templates: "7-day follow-up; 14-day soft check-in; close-loop note.",
+    requiredData: "leadId, clientName, kpSentDate, followupDate, replyLanguage",
+    generatedOutputs: "Task, activity, draft reply",
+    status: "active",
+    safetyMode: "review_required"
+  },
+  {
+    id: "PB-COLD-OUTREACH",
+    name: "Cold Outreach",
+    objective: "Run a controlled Bautraeger outreach cadence and convert interested targets into clients and leads.",
+    trigger: "Cold target is selected for cadence or marked interested.",
+    steps: "Review target; draft first touch; schedule next touch; log response; convert interested target.",
+    templates: "Initial email; LinkedIn touch; response follow-up.",
+    requiredData: "companyName, region, contactPerson, fitScore, priority, notesResearch",
+    generatedOutputs: "Cadence task, activity log, converted client and lead",
+    status: "active",
+    safetyMode: "review_required"
+  },
+  {
+    id: "PB-LEAD-RESEARCH",
+    name: "Lead Research",
+    objective: "Collect public context and personalization hooks for a lead without autonomous outreach.",
+    trigger: "User clicks Research Lead or provided URLs are available.",
+    steps: "Build research questions; inspect provided public links; summarize context; propose personalization hooks; flag uncertainty.",
+    templates: "Research summary; personalized reply hook; risk note.",
+    requiredData: "clientName, companyName, website, linkedInUrl, rawInput",
+    generatedOutputs: "Research summary, source links, draft reply hook",
+    status: "draft",
+    safetyMode: "task_only"
+  },
+  {
+    id: "PB-CLIENT-STRATEGY",
+    name: "Client Strategy",
+    objective: "Convert a human-described approach into a task plan and draft client message.",
+    trigger: "User enters or dictates a strategy prompt on a client or lead.",
+    steps: "Parse objective; choose channel; choose language; suggest timing; draft message; create review task.",
+    templates: "Client-specific email; Telegram reply; internal strategy note.",
+    requiredData: "strategyPrompt, clientProfile, leadSummary, replyLanguage, researchHooks",
+    generatedOutputs: "Strategy draft, task, message draft",
+    status: "draft",
+    safetyMode: "review_required"
+  },
+  {
+    id: "PB-FEEDBACK-INTAKE",
+    name: "Product Feedback Intake",
+    objective: "Capture user improvement ideas with screen context and turn them into product signals.",
+    trigger: "User submits in-app feedback or future support/Telegram feedback arrives.",
+    steps: "Capture raw feedback; attach screen context; classify request type; assign priority; group with related signals.",
+    templates: "Feedback acknowledgement; implementation brief; support follow-up question.",
+    requiredData: "rawText, appSection, userName, lastUserActions",
+    generatedOutputs: "Feedback item, triage summary, implementation brief draft",
+    status: "active",
+    safetyMode: "review_required"
   }
 ];

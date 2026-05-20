@@ -182,6 +182,46 @@ describe("CRM API", () => {
     });
   });
 
+  it("lists playbooks as visible workflow mechanics", async () => {
+    const response = await request(app).get("/api/playbooks");
+
+    expect(response.status).toBe(200);
+    expect(response.body.items.map((playbook: { name: string }) => playbook.name)).toEqual([
+      "Lead Intake",
+      "KP Follow-up",
+      "Cold Outreach",
+      "Lead Research",
+      "Client Strategy",
+      "Product Feedback Intake"
+    ]);
+    expect(response.body.items[0]).toMatchObject({
+      id: "PB-LEAD-INTAKE",
+      status: "active",
+      safetyMode: "review_required"
+    });
+  });
+
+  it("validates playbook safety mode", async () => {
+    const response = await request(app)
+      .post("/api/playbooks")
+      .send({
+        id: "PB-INVALID",
+        name: "Invalid Playbook",
+        objective: "Should fail validation.",
+        trigger: "Manual",
+        steps: "One step",
+        templates: "One template",
+        status: "draft",
+        safetyMode: "auto_send_everything"
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toMatchObject({
+      code: "invalid_enum",
+      message: expect.stringContaining("safetyMode must be one of")
+    });
+  });
+
   it("returns related lead activities, tasks, and documents", async () => {
     const response = await request(app).get("/api/leads/L-2026-014/related");
 

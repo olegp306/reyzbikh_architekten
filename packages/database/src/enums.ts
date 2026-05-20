@@ -190,3 +190,9 @@ export type FeedbackPriority = (typeof feedbackPriorities)[number];
 
 export const feedbackStatuses = ["new", "triaged", "planned", "implemented", "declined"] as const;
 export type FeedbackStatus = (typeof feedbackStatuses)[number];
+
+export const playbookStatuses = ["draft", "active", "paused", "archived"] as const;
+export type PlaybookStatus = (typeof playbookStatuses)[number];
+
+export const playbookSafetyModes = ["review_required", "task_only", "manual_send", "auto_allowed_later"] as const;
+export type PlaybookSafetyMode = (typeof playbookSafetyModes)[number];
