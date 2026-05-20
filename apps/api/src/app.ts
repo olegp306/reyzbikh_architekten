@@ -128,6 +128,27 @@ function applyDocumentListQuery(items: CrmRecord[], query: express.Request["quer
   return result;
 }
 
+function applyContentListQuery(items: CrmRecord[], query: express.Request["query"]) {
+  const status = queryValue(query.status);
+  const contentType = queryValue(query.contentType);
+  const owner = queryValue(query.owner);
+  let result = items;
+
+  if (status) {
+    result = result.filter((contentCase) => contentCase.status === status);
+  }
+
+  if (contentType) {
+    result = result.filter((contentCase) => contentCase.contentType === contentType);
+  }
+
+  if (owner) {
+    result = result.filter((contentCase) => contentCase.owner === owner);
+  }
+
+  return result;
+}
+
 function listResourceItems(store: CrmStore, definition: CrmResourceDefinition, query: express.Request["query"]) {
   if (definition.name === "leads") {
     return applyLeadListQuery(withClientNames(store), query);
@@ -139,6 +160,10 @@ function listResourceItems(store: CrmStore, definition: CrmResourceDefinition, q
 
   if (definition.name === "documents") {
     return applyDocumentListQuery(store.list("documents"), query);
+  }
+
+  if (definition.name === "content") {
+    return applyContentListQuery(store.list("content"), query);
   }
 
   return store.list(definition.name);

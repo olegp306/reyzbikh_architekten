@@ -77,6 +77,34 @@ describe("CRM API", () => {
     expect(byLead.body.items.map((document: { id: string }) => document.id)).toEqual(["DOC-2026-901"]);
   });
 
+  it("filters content cases by status, type, and owner", async () => {
+    const isolatedApp = createApp();
+
+    await request(isolatedApp)
+      .post("/api/content")
+      .send({
+        id: "CASE-2026-902",
+        createdAt: "2026-05-20T08:00:00.000Z",
+        caseDate: "2026-05-20",
+        sourceType: "client_call",
+        leadId: "L-2026-014",
+        contentType: "case_study",
+        coreIdea: "How a client call becomes a case study.",
+        languageSource: "DE",
+        recommendedChannels: "linkedin_de",
+        status: "review",
+        owner: "Assistant"
+      });
+
+    const byStatus = await request(isolatedApp).get("/api/content?status=review");
+    const byType = await request(isolatedApp).get("/api/content?contentType=case_study");
+    const byOwner = await request(isolatedApp).get("/api/content?owner=Assistant");
+
+    expect(byStatus.body.items.map((contentCase: { id: string }) => contentCase.id)).toEqual(["CASE-2026-902"]);
+    expect(byType.body.items.map((contentCase: { id: string }) => contentCase.id)).toEqual(["CASE-2026-902"]);
+    expect(byOwner.body.items.map((contentCase: { id: string }) => contentCase.id)).toEqual(["CASE-2026-902"]);
+  });
+
   it("returns related lead activities, tasks, and documents", async () => {
     const response = await request(app).get("/api/leads/L-2026-014/related");
 
