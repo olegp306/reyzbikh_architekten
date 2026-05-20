@@ -549,6 +549,17 @@ describe("API CRM view model", () => {
                 suggestedHook: "Mention early LP1-2 decisions protecting the timber budget.",
                 status: "reviewed"
               }
+            ],
+            actionPlans: [
+              {
+                id: "AP-2026-001",
+                objective: "Personalized follow-up for Fam. Mueller without auto-sending.",
+                steps: "Draft German follow-up; Schedule human review",
+                schedule: "Review on 2026-05-23; research check every 10 days",
+                draftMessage: "Guten Tag Familie Mueller...",
+                status: "draft",
+                safetyMode: "review_required"
+              }
             ]
           };
         }
@@ -602,6 +613,11 @@ describe("API CRM view model", () => {
         type: "research",
         title: "Research: linkedin",
         description: "Client shared interest in sustainable timber construction. Hook: Mention early LP1-2 decisions protecting the timber budget."
+      },
+      {
+        type: "plan",
+        title: "Plan: Personalized follow-up for Fam. Mueller without auto-sending.",
+        description: "Review on 2026-05-23; research check every 10 days. Draft: Guten Tag Familie Mueller..."
       }
     ]);
   });

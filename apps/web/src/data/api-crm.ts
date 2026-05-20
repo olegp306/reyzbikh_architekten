@@ -130,12 +130,23 @@ type ApiResearchNote = {
   status: string;
 };
 
+type ApiActionPlan = {
+  id: string;
+  objective: string;
+  steps: string;
+  schedule: string;
+  draftMessage: string;
+  status: string;
+  safetyMode: string;
+};
+
 type ApiLeadRelatedResponse = {
   activities: ApiActivity[];
   tasks: ApiTask[];
   documents: ApiDocument[];
   projects?: ApiProject[];
   researchNotes?: ApiResearchNote[];
+  actionPlans?: ApiActionPlan[];
 };
 
 export type ApiCrmPayload = {
@@ -305,6 +316,11 @@ function createSelectedLeadEvents(related: ApiLeadRelatedResponse | undefined): 
       type: "research" as const,
       title: `Research: ${note.source}`,
       description: `${note.signal} Hook: ${note.suggestedHook}`
+    })) ?? []),
+    ...(related?.actionPlans?.map((plan) => ({
+      type: "plan" as const,
+      title: `Plan: ${plan.objective}`,
+      description: `${plan.schedule}. Draft: ${plan.draftMessage}`
     })) ?? [])
   ];
 

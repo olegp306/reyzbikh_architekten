@@ -272,6 +272,14 @@ describe("CRM API", () => {
         })
       ])
     );
+    expect(response.body.actionPlans).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "AP-2026-001",
+          schedule: expect.stringContaining("research check every 10 days")
+        })
+      ])
+    );
   });
 
   it("filters leads by status query", async () => {

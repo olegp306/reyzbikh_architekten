@@ -367,7 +367,7 @@ function runImport(store: CrmStore, body: unknown) {
   };
 }
 
-function recordsByLeadId(store: CrmStore, resourceName: "activities" | "tasks" | "documents" | "projects" | "research-notes", leadId: string) {
+function recordsByLeadId(store: CrmStore, resourceName: "activities" | "tasks" | "documents" | "projects" | "research-notes" | "action-plans", leadId: string) {
   return store.list(resourceName).filter((record) => record.leadId === leadId || record.relatedEntityId === leadId);
 }
 
@@ -629,7 +629,8 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
         tasks: recordsByLeadId(store, "tasks", request.params.id),
         documents: recordsByLeadId(store, "documents", request.params.id),
         projects: recordsByLeadId(store, "projects", request.params.id),
-        researchNotes: recordsByLeadId(store, "research-notes", request.params.id)
+        researchNotes: recordsByLeadId(store, "research-notes", request.params.id),
+        actionPlans: recordsByLeadId(store, "action-plans", request.params.id)
       });
     });
   }
