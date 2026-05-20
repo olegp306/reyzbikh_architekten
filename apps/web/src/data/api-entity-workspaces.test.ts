@@ -105,6 +105,7 @@ describe("entity workspace view models", () => {
           fitScore: 5,
           priority: "high",
           currentTouch: 0,
+          nextTouchDate: "2026-05-20",
           outcome: "not_started",
           notesResearch: "Good fit for LP1-4 planning capacity."
         }
@@ -120,8 +121,8 @@ describe("entity workspace view models", () => {
       title: "Projektbau Chiemgau GmbH",
       detail: "Chiemgau - Philipp Buerstlinger",
       status: "not_started",
-      meta: "Touch 0 - fit 5",
-      note: "Good fit for LP1-4 planning capacity."
+      meta: "Touch 0 - fit 5 - due 20.05",
+      note: "Due 20.05 - Good fit for LP1-4 planning capacity."
     });
   });
 

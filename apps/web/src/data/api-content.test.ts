@@ -100,11 +100,13 @@ describe("API content list view model", () => {
       coreIdea: "Turn a site observation into a LinkedIn case post.",
       contentType: "case_study",
       recommendedChannels: "linkedin_de",
-      owner: "Katya"
+      owner: "Katya",
+      transcript: "Client described why the offer was easy to approve.",
+      missingMaterials: "Before/after plan screenshot"
     });
 
     expect(fetchMock).toHaveBeenCalledWith("/api/content", {
-      body: expect.stringContaining("Turn a site observation"),
+      body: expect.stringContaining("Before/after plan screenshot"),
       headers: { "Content-Type": "application/json" },
       method: "POST"
     });

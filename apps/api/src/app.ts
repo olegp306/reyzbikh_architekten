@@ -716,6 +716,51 @@ function createLeadPricePreview(store: CrmStore, lead: CrmRecord) {
   };
 }
 
+function registerLeadKpDocument(store: CrmStore, lead: CrmRecord, input: CrmRecord, now: Date) {
+  const leadWithClient = withClientName(store, lead);
+  const clientName = typeof leadWithClient.clientName === "string" ? leadWithClient.clientName : "Unknown client";
+  const date = now.toISOString().slice(0, 10);
+  const documentId = `DOC-KP-REGISTERED-${lead.id}-${date}`;
+  const title = typeof input.title === "string" && input.title.trim() ? input.title.trim() : `Angebot LP1-4 ${clientName}`;
+  const fileLink = typeof input.fileLink === "string" && input.fileLink.trim() ? input.fileLink.trim() : `docs://offers/${documentId}`;
+  const language =
+    typeof input.language === "string" && input.language.trim()
+      ? input.language.trim()
+      : lead.replyLanguage ?? lead.preferredLanguage ?? "DE";
+
+  const item =
+    store.get("documents", documentId) ??
+    store.create("documents", {
+      id: documentId,
+      createdAt: now.toISOString(),
+      documentDate: date,
+      documentType: "honorarangebot",
+      documentStatus: "draft",
+      title,
+      clientId: lead.clientId,
+      leadId: lead.id,
+      templateSource: "manual_upload",
+      fileLink,
+      version: "registered",
+      language,
+      amountNetEur: input.amountNetEur,
+      amountGrossEur: input.amountGrossEur,
+      owner: "Katya"
+    });
+
+  if (isHttpError(item)) {
+    return item;
+  }
+
+  const updatedLead = store.update("leads", String(lead.id), { ...lead, status: "kp_draft_created" });
+
+  if (isHttpError(updatedLead)) {
+    return updatedLead;
+  }
+
+  return { item, lead: withClientName(store, updatedLead) };
+}
+
 function markLeadKpSent(store: CrmStore, lead: CrmRecord, input: CrmRecord, now: Date) {
   if (lead.status === "kp_sent") {
     const existingDocument = store
@@ -1384,6 +1429,28 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
       }
 
       const result = generateLeadKpDraft(store, lead, options.now());
+
+      if (isHttpError(result)) {
+        return sendHttpError(response, result);
+      }
+
+      return response.status(201).json(result);
+    });
+
+    app.post(`/api/${definition.path}/:id/register-kp`, (request, response) => {
+      const input = requestBodyToRecord(request.body);
+
+      if (isHttpError(input)) {
+        return sendHttpError(response, input);
+      }
+
+      const lead = store.get("leads", request.params.id);
+
+      if (!lead) {
+        return sendHttpError(response, createHttpError(404, "not_found", `leads record ${request.params.id} was not found`));
+      }
+
+      const result = registerLeadKpDocument(store, lead, input, options.now());
 
       if (isHttpError(result)) {
         return sendHttpError(response, result);

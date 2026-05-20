@@ -12,6 +12,7 @@ import {
   importCrmJson,
   loadCrmViewModelForLead,
   previewLeadPrice,
+  registerKpDocument,
   sendKp,
   updateLead
 } from "./api-crm";
@@ -854,6 +855,40 @@ describe("API CRM view model", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/leads/L-2026-014/price-preview");
     expect(result.canGenerateKp).toBe(true);
     expect(result.amountGrossEur).toBe(9970);
+  });
+
+  it("registers existing KP documents through the CRM API workflow", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 201,
+      json: async () => ({
+        item: { id: "DOC-KP-REGISTERED-L-2026-016-2026-05-20", documentStatus: "draft" },
+        lead: { id: "L-2026-016", status: "kp_draft_created" }
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await registerKpDocument("L-2026-016", {
+      title: "Manual KP Fam. Ivanov",
+      fileLink: "drive://offers/manual-ivanov.pdf",
+      amountNetEur: 9100,
+      amountGrossEur: 10829,
+      language: "RU"
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/leads/L-2026-016/register-kp", {
+      body: JSON.stringify({
+        title: "Manual KP Fam. Ivanov",
+        fileLink: "drive://offers/manual-ivanov.pdf",
+        amountNetEur: 9100,
+        amountGrossEur: 10829,
+        language: "RU"
+      }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST"
+    });
+    expect(result.item.documentStatus).toBe("draft");
+    expect(result.lead.status).toBe("kp_draft_created");
   });
 
   it("marks KP documents as sent through the CRM API workflow", async () => {

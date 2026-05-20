@@ -116,6 +116,25 @@ export type SendKpResult = {
   };
 };
 
+export type RegisterKpDocumentInput = {
+  title?: string;
+  fileLink?: string;
+  amountNetEur?: number;
+  amountGrossEur?: number;
+  language?: string;
+};
+
+export type RegisterKpDocumentResult = {
+  item: {
+    id: string;
+    documentStatus: string;
+  };
+  lead: {
+    id: string;
+    status: string;
+  };
+};
+
 export type LeadPricePreviewResult = {
   leadId: string;
   priceRowId?: string;
@@ -612,6 +631,20 @@ export async function previewLeadPrice(id: string): Promise<LeadPricePreviewResu
   }
 
   return response.json() as Promise<LeadPricePreviewResult>;
+}
+
+export async function registerKpDocument(id: string, input: RegisterKpDocumentInput): Promise<RegisterKpDocumentResult> {
+  const response = await fetch(`/api/leads/${id}/register-kp`, {
+    body: JSON.stringify(input),
+    headers: { "Content-Type": "application/json" },
+    method: "POST"
+  });
+
+  if (!response.ok) {
+    throw await createApiError(response);
+  }
+
+  return response.json() as Promise<RegisterKpDocumentResult>;
 }
 
 export async function sendKp(id: string, channel = "system"): Promise<SendKpResult> {

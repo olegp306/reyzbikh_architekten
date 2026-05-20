@@ -12,6 +12,8 @@ export type CreateContentCaseInput = {
   projectId?: string;
   leadId?: string;
   languageSource?: string;
+  transcript?: string;
+  missingMaterials?: string;
 };
 
 type ApiContentCase = {
@@ -168,6 +170,8 @@ export async function createContentCase(input: CreateContentCaseInput): Promise<
       coreIdea: input.coreIdea,
       languageSource: input.languageSource ?? "EN",
       recommendedChannels: input.recommendedChannels,
+      transcript: input.transcript || undefined,
+      missingMaterials: input.missingMaterials || undefined,
       status: "idea",
       owner: input.owner
     }),

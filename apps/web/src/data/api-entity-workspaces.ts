@@ -131,6 +131,20 @@ function formatCurrency(value: number): string {
   return `${currencyFormatter.format(value)} EUR`;
 }
 
+function formatDate(value?: unknown): string {
+  if (typeof value !== "string" || !value.trim()) {
+    return "";
+  }
+
+  const [year, month, day] = value.split("-");
+
+  if (!year || !month || !day) {
+    return value;
+  }
+
+  return `${day}.${month}`;
+}
+
 function createClientRow(client: Record<string, unknown>): EntityWorkspaceRow {
   return {
     id: text(client.id),
@@ -158,13 +172,16 @@ function createProjectRow(project: Record<string, unknown>): EntityWorkspaceRow 
 }
 
 function createColdTargetRow(target: Record<string, unknown>): EntityWorkspaceRow {
+  const dueDate = formatDate(target.nextTouchDate);
+  const note = text(target.notesResearch);
+
   return {
     id: text(target.id),
     title: text(target.companyName, "Unknown target"),
     detail: `${text(target.region)} - ${text(target.contactPerson, "contact open")}`,
     status: text(target.outcome, "not_started"),
-    meta: `Touch ${numberValue(target.currentTouch)} - fit ${numberValue(target.fitScore)}`,
-    note: text(target.notesResearch)
+    meta: `Touch ${numberValue(target.currentTouch)} - fit ${numberValue(target.fitScore)}${dueDate ? ` - due ${dueDate}` : ""}`,
+    note: dueDate ? `Due ${dueDate} - ${note}` : note
   };
 }
 

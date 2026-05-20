@@ -1373,7 +1373,7 @@ tr.selected {
 
 .content-create-form {
   display: grid;
-  grid-template-columns: minmax(280px, 2fr) minmax(140px, 0.8fr) minmax(180px, 1fr) minmax(120px, 0.7fr);
+  grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr) minmax(180px, 0.8fr) minmax(120px, 0.6fr);
   gap: 12px;
   align-items: end;
 }
@@ -1401,6 +1401,15 @@ tr.selected {
 
 .content-create-form textarea {
   resize: vertical;
+}
+
+.content-idea-field,
+.content-transcript-field {
+  grid-column: span 2;
+}
+
+.content-materials-field {
+  grid-column: span 2;
 }
 
 .content-create-form .form-actions {

@@ -1132,6 +1132,48 @@ describe("CRM API", () => {
     });
   });
 
+  it("registers an existing KP document before sending it", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-20T10:30:00.000Z"));
+    const isolatedApp = createApp();
+
+    const response = await request(isolatedApp).post("/api/leads/L-2026-016/register-kp").send({
+      title: "Manual KP Fam. Ivanov",
+      fileLink: "drive://offers/manual-ivanov.pdf",
+      amountNetEur: 9100,
+      amountGrossEur: 10829,
+      language: "RU"
+    });
+    const related = await request(isolatedApp).get("/api/leads/L-2026-016/related");
+
+    expect(response.status).toBe(201);
+    expect(response.body.item).toMatchObject({
+      id: "DOC-KP-REGISTERED-L-2026-016-2026-05-20",
+      documentStatus: "draft",
+      documentType: "honorarangebot",
+      leadId: "L-2026-016",
+      title: "Manual KP Fam. Ivanov",
+      fileLink: "drive://offers/manual-ivanov.pdf",
+      amountNetEur: 9100,
+      amountGrossEur: 10829,
+      language: "RU"
+    });
+    expect(response.body.lead).toMatchObject({
+      id: "L-2026-016",
+      status: "kp_draft_created"
+    });
+    expect(related.body.documents).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "DOC-KP-REGISTERED-L-2026-016-2026-05-20",
+          documentStatus: "draft"
+        })
+      ])
+    );
+
+    vi.useRealTimers();
+  });
+
   it("marks a generated KP draft as sent through the lead workflow action", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-05-20T11:00:00.000Z"));

@@ -11,6 +11,7 @@ import {
   importCrmJson,
   loadCrmViewModelForLead,
   previewLeadPrice,
+  registerKpDocument,
   sendKp,
   updateLead,
   type CreateLeadInput,
@@ -271,7 +272,9 @@ export function App() {
     coreIdea: "",
     contentType: "case_study",
     recommendedChannels: "linkedin_de",
-    owner: "Katya"
+    owner: "Katya",
+    transcript: "",
+    missingMaterials: ""
   });
   const [contentSaveState, setContentSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [contentSaveMessage, setContentSaveMessage] = useState("");
@@ -899,7 +902,7 @@ export function App() {
     try {
       const result = await createContentCase(contentDraft);
       await refreshContentList();
-      setContentDraft((current) => ({ ...current, coreIdea: "" }));
+      setContentDraft((current) => ({ ...current, coreIdea: "", transcript: "", missingMaterials: "" }));
       setContentSaveState("saved");
       setContentSaveMessage(`${result.item.id} created`);
     } catch (error) {
@@ -1043,6 +1046,26 @@ export function App() {
     } catch (error) {
       setStatusSaveState("error");
       setStatusMessage(error instanceof Error ? error.message : "Could not preview lead price");
+    }
+  }
+
+  async function handleRegisterKpDocument() {
+    setStatusSaveState("saving");
+    setStatusMessage("");
+
+    try {
+      const result = await registerKpDocument(viewModel.selectedLead.id, {
+        title: `Registered KP ${viewModel.selectedLead.title}`,
+        fileLink: `docs://offers/manual-${viewModel.selectedLead.id}`,
+        language: "DE"
+      });
+      await refreshCrmViewModel();
+      setActiveDetailTab("Documents");
+      setStatusSaveState("saved");
+      setStatusMessage(`${result.item.id} registered`);
+    } catch (error) {
+      setStatusSaveState("error");
+      setStatusMessage(error instanceof Error ? error.message : "Could not register KP document");
     }
   }
 
@@ -1924,6 +1947,26 @@ export function App() {
                       value={contentDraft.coreIdea}
                     />
                   </label>
+                  <label className="content-transcript-field">
+                    Transcript
+                    <textarea
+                      aria-label="Content transcript"
+                      onChange={(event) => updateContentDraft("transcript", event.target.value)}
+                      placeholder="Paste the call fragment, site note, or rough voice transcript..."
+                      rows={3}
+                      value={contentDraft.transcript}
+                    />
+                  </label>
+                  <label className="content-materials-field">
+                    Missing materials
+                    <textarea
+                      aria-label="Content missing materials"
+                      onChange={(event) => updateContentDraft("missingMaterials", event.target.value)}
+                      placeholder="Plans, screenshots, photo approvals, client quote..."
+                      rows={3}
+                      value={contentDraft.missingMaterials}
+                    />
+                  </label>
                   <label>
                     Type
                     <select value={contentDraft.contentType} onChange={(event) => updateContentDraft("contentType", event.target.value)}>
@@ -2591,6 +2634,9 @@ export function App() {
                   </button>
                   <button disabled={statusSaveState === "saving"} onClick={handleGenerateKpDraft} type="button">
                     {statusSaveState === "saving" ? "Drafting..." : "Generate KP Draft"}
+                  </button>
+                  <button disabled={statusSaveState === "saving"} onClick={handleRegisterKpDocument} type="button">
+                    {statusSaveState === "saving" ? "Registering..." : "Register KP"}
                   </button>
                   <button disabled={statusSaveState === "saving" || viewModel.selectedLead.statusValue === "kp_sent"} onClick={handleSendKp} type="button">
                     {statusSaveState === "saving" ? "Sending..." : "Mark KP Sent"}
