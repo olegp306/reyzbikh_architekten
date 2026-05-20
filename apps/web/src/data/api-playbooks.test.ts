@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createPlaybookLibraryViewModelFromApi, loadPlaybookLibraryViewModel } from "./api-playbooks";
+import {
+  createMessageTemplateLibraryViewModelFromApi,
+  createPlaybookLibraryViewModelFromApi,
+  loadMessageTemplateLibraryViewModel,
+  loadPlaybookLibraryViewModel,
+  updateMessageTemplate
+} from "./api-playbooks";
 
 const originalFetch = globalThis.fetch;
 
@@ -69,5 +75,80 @@ describe("playbook API view model", () => {
     await loadPlaybookLibraryViewModel();
 
     expect(fetchMock).toHaveBeenCalledWith("/api/playbooks");
+  });
+
+  it("maps message template API items into editable rows", () => {
+    const viewModel = createMessageTemplateLibraryViewModelFromApi({
+      items: [
+        {
+          id: "MT-KP-FOLLOW-UP-DE",
+          name: "KP follow-up German",
+          playbookId: "PB-KP-FOLLOW-UP",
+          channel: "email",
+          language: "DE",
+          subject: "Kurze Nachfrage",
+          body: "Guten Tag {{clientName}}...",
+          variables: "clientName,kpLink",
+          status: "active",
+          safetyMode: "review_required"
+        }
+      ],
+      meta: { total: 1, limit: 1, offset: 0 }
+    });
+
+    expect(viewModel).toMatchObject({
+      total: 1,
+      activeTotal: 1,
+      draftTotal: 0
+    });
+    expect(viewModel.rows[0]).toMatchObject({
+      id: "MT-KP-FOLLOW-UP-DE",
+      label: "KP follow-up German",
+      meta: "DE - email - PB-KP-FOLLOW-UP",
+      subject: "Kurze Nachfrage",
+      variables: ["clientName", "kpLink"],
+      status: "active"
+    });
+  });
+
+  it("loads and updates message templates through the CRM API", async () => {
+    const fetchMock = vi.fn(async (path: string) => ({
+      ok: true,
+      json: async () =>
+        path === "/api/message-templates"
+          ? { items: [], meta: { total: 0, limit: 0, offset: 0 } }
+          : {
+              item: {
+                id: "MT-KP-FOLLOW-UP-DE",
+                name: "KP follow-up German",
+                playbookId: "PB-KP-FOLLOW-UP",
+                channel: "email",
+                language: "DE",
+                subject: "Kurze Nachfrage",
+                body: "Guten Tag {{clientName}}...",
+                variables: "clientName",
+                status: "active",
+                safetyMode: "review_required"
+              }
+            }
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    await loadMessageTemplateLibraryViewModel();
+    await updateMessageTemplate("MT-KP-FOLLOW-UP-DE", {
+      subject: "Kurze Nachfrage",
+      body: "Guten Tag {{clientName}}...",
+      status: "active"
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/message-templates");
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/message-templates/MT-KP-FOLLOW-UP-DE",
+      expect.objectContaining({
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: "{\"subject\":\"Kurze Nachfrage\",\"body\":\"Guten Tag {{clientName}}...\",\"status\":\"active\"}"
+      })
+    );
   });
 });

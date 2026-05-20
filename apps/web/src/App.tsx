@@ -36,7 +36,14 @@ import {
   type EntityWorkspaceViewModel
 } from "./data/api-entity-workspaces";
 import { createFeedback, loadFeedbackInboxViewModel, type FeedbackInboxViewModel } from "./data/api-feedback";
-import { loadPlaybookLibraryViewModel, type PlaybookLibraryViewModel } from "./data/api-playbooks";
+import {
+  loadMessageTemplateLibraryViewModel,
+  loadPlaybookLibraryViewModel,
+  updateMessageTemplate,
+  type MessageTemplateLibraryViewModel,
+  type MessageTemplateRow,
+  type PlaybookLibraryViewModel
+} from "./data/api-playbooks";
 import { loadPriceTableViewModel, type PriceTableQuery, type PriceTableViewModel } from "./data/api-price-table";
 import { createTaskExportPath, loadTaskQueueViewModel, type TaskQueueQuery, type TaskQueueViewModel } from "./data/api-tasks";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
@@ -105,6 +112,15 @@ const fallbackPlaybookLibrary: PlaybookLibraryViewModel = {
   draftTotal: 0,
   reviewRequiredTotal: 0
 };
+
+const fallbackMessageTemplateLibrary: MessageTemplateLibraryViewModel = {
+  rows: [],
+  total: 0,
+  activeTotal: 0,
+  draftTotal: 0
+};
+
+type MessageTemplateDraft = Pick<MessageTemplateRow, "subject" | "body" | "status">;
 
 const fallbackEntityWorkspace: EntityWorkspaceViewModel = {
   title: "Clients",
@@ -177,6 +193,14 @@ function formatImportResult(result: ImportCrmResult): string {
   return `${mode}: ${result.created} created, ${result.skipped} skipped${errorText}`;
 }
 
+function createMessageTemplateDraft(template: MessageTemplateRow | undefined): MessageTemplateDraft {
+  return {
+    subject: template?.subject ?? "",
+    body: template?.body ?? "",
+    status: template?.status ?? "draft"
+  };
+}
+
 function entityWorkspaceNameForNavigation(item: NavigationItem): EntityWorkspaceName | undefined {
   if (item === "Clients") {
     return "clients";
@@ -218,7 +242,12 @@ export function App() {
   const [priceTableYear, setPriceTableYear] = useState("2026");
   const [priceTableBgf, setPriceTableBgf] = useState("");
   const [playbookLibrary, setPlaybookLibrary] = useState<PlaybookLibraryViewModel>(fallbackPlaybookLibrary);
+  const [messageTemplateLibrary, setMessageTemplateLibrary] = useState<MessageTemplateLibraryViewModel>(fallbackMessageTemplateLibrary);
   const [playbookLibraryState, setPlaybookLibraryState] = useState<SyncState>("loading");
+  const [selectedMessageTemplateId, setSelectedMessageTemplateId] = useState("");
+  const [messageTemplateDraft, setMessageTemplateDraft] = useState<MessageTemplateDraft>(createMessageTemplateDraft(undefined));
+  const [messageTemplateSaveState, setMessageTemplateSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [messageTemplateMessage, setMessageTemplateMessage] = useState("");
   const [entityWorkspace, setEntityWorkspace] = useState<EntityWorkspaceViewModel>(fallbackEntityWorkspace);
   const [entityWorkspaceState, setEntityWorkspaceState] = useState<SyncState>("loading");
   const [targetConversionState, setTargetConversionState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -271,6 +300,7 @@ export function App() {
   const leadLoadingLabel = createLeadLoadingLabel(syncState === "loading");
   const detailTabCounts = createLeadDetailTabCounts(viewModel.selectedLeadEvents);
   const visibleDetailEvents = filterLeadDetailEvents(viewModel.selectedLeadEvents, activeDetailTab);
+  const selectedMessageTemplate = messageTemplateLibrary.rows.find((template) => template.id === selectedMessageTemplateId);
   const entityWorkspaceName = entityWorkspaceNameForNavigation(activeNavigation);
   const sectionSyncState =
     activeNavigation === "Tasks"
@@ -506,10 +536,14 @@ export function App() {
     let active = true;
     setPlaybookLibraryState("loading");
 
-    loadPlaybookLibraryViewModel()
-      .then((nextPlaybookLibrary) => {
+    Promise.all([loadPlaybookLibraryViewModel(), loadMessageTemplateLibraryViewModel()])
+      .then(([nextPlaybookLibrary, nextMessageTemplateLibrary]) => {
         if (active) {
           setPlaybookLibrary(nextPlaybookLibrary);
+          setMessageTemplateLibrary(nextMessageTemplateLibrary);
+          const firstTemplate = nextMessageTemplateLibrary.rows[0];
+          setSelectedMessageTemplateId(firstTemplate?.id ?? "");
+          setMessageTemplateDraft(createMessageTemplateDraft(firstTemplate));
           setPlaybookLibraryState("loaded");
         }
       })
@@ -632,6 +666,20 @@ export function App() {
     setLeadOffset(0);
   }
 
+  function handleSelectMessageTemplate(templateId: string) {
+    const nextTemplate = messageTemplateLibrary.rows.find((template) => template.id === templateId);
+    setSelectedMessageTemplateId(templateId);
+    setMessageTemplateDraft(createMessageTemplateDraft(nextTemplate));
+    setMessageTemplateSaveState("idle");
+    setMessageTemplateMessage("");
+  }
+
+  function updateMessageTemplateDraft(field: keyof MessageTemplateDraft, value: string) {
+    setMessageTemplateDraft((current) => ({ ...current, [field]: value }));
+    setMessageTemplateSaveState("idle");
+    setMessageTemplateMessage("");
+  }
+
   function resetLeadTableView() {
     setLeadSearch("");
     setActiveFilter("All");
@@ -751,6 +799,30 @@ export function App() {
     } catch (error) {
       setResearchState("error");
       setResearchMessage(error instanceof Error ? error.message : "Could not create research note");
+    }
+  }
+
+  async function handleSaveMessageTemplate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (!selectedMessageTemplate) {
+      return;
+    }
+
+    setMessageTemplateSaveState("saving");
+    setMessageTemplateMessage("");
+
+    try {
+      await updateMessageTemplate(selectedMessageTemplate.id, messageTemplateDraft);
+      const nextLibrary = await loadMessageTemplateLibraryViewModel();
+      setMessageTemplateLibrary(nextLibrary);
+      const nextTemplate = nextLibrary.rows.find((template) => template.id === selectedMessageTemplate.id);
+      setMessageTemplateDraft(createMessageTemplateDraft(nextTemplate));
+      setMessageTemplateSaveState("saved");
+      setMessageTemplateMessage("Template saved");
+    } catch (error) {
+      setMessageTemplateSaveState("error");
+      setMessageTemplateMessage(error instanceof Error ? error.message : "Could not save template");
     }
   }
 
@@ -1689,6 +1761,75 @@ export function App() {
                     ) : null}
                   </tbody>
                 </table>
+              </section>
+
+              <section className="panel template-editor-panel">
+                <div className="panel-head">
+                  <div>
+                    <h2>Message Templates</h2>
+                    <span className="table-summary">
+                      {messageTemplateLibrary.total} editable templates - {messageTemplateLibrary.activeTotal} active
+                    </span>
+                  </div>
+                  <span className={`sync-state ${playbookLibraryState}`}>{syncStateLabel(playbookLibraryState)}</span>
+                </div>
+                <div className="template-editor-grid">
+                  <div className="template-list">
+                    {messageTemplateLibrary.rows.map((template) => (
+                      <button
+                        className={template.id === selectedMessageTemplateId ? "template-card active" : "template-card"}
+                        key={template.id}
+                        onClick={() => handleSelectMessageTemplate(template.id)}
+                        type="button"
+                      >
+                        <strong>{template.label}</strong>
+                        <span>{template.meta}</span>
+                        <span className={template.status === "active" ? "status active" : "status project"}>{template.status}</span>
+                      </button>
+                    ))}
+                    {messageTemplateLibrary.rows.length === 0 ? (
+                      <div className="empty-row">{playbookLibraryState === "loading" ? "Loading templates..." : "No templates defined yet."}</div>
+                    ) : null}
+                  </div>
+                  <form className="template-editor-form" onSubmit={handleSaveMessageTemplate}>
+                    <div className="template-editor-meta">
+                      <span>{selectedMessageTemplate?.id ?? "No template selected"}</span>
+                      <span>{selectedMessageTemplate?.safetyMode ?? "review_required"}</span>
+                    </div>
+                    <label>
+                      Status
+                      <select value={messageTemplateDraft.status} onChange={(event) => updateMessageTemplateDraft("status", event.target.value)}>
+                        <option value="draft">Draft</option>
+                        <option value="active">Active</option>
+                        <option value="archived">Archived</option>
+                      </select>
+                    </label>
+                    <label>
+                      Subject
+                      <input value={messageTemplateDraft.subject} onChange={(event) => updateMessageTemplateDraft("subject", event.target.value)} />
+                    </label>
+                    <label>
+                      Body
+                      <textarea
+                        aria-label="Template body"
+                        onChange={(event) => updateMessageTemplateDraft("body", event.target.value)}
+                        rows={5}
+                        value={messageTemplateDraft.body}
+                      />
+                    </label>
+                    <div className="fact-list">
+                      {(selectedMessageTemplate?.variables ?? []).map((variable) => (
+                        <span key={variable}>{variable}</span>
+                      ))}
+                    </div>
+                    <div className="form-actions">
+                      {messageTemplateMessage ? <span className={`form-message ${messageTemplateSaveState}`}>{messageTemplateMessage}</span> : null}
+                      <button className="primary" disabled={messageTemplateSaveState === "saving" || !selectedMessageTemplate} type="submit">
+                        {messageTemplateSaveState === "saving" ? "Saving..." : "Save Template"}
+                      </button>
+                    </div>
+                  </form>
+                </div>
               </section>
             </>
           ) : (
