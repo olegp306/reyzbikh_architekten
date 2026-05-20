@@ -1,0 +1,173 @@
+import type { DashboardMetric, LeadEvent, LeadField, LeadRow } from "./sample-crm";
+
+type ApiMetric = {
+  label: string;
+  value: number;
+  hint: string;
+};
+
+type ApiLead = {
+  id: string;
+  clientName?: string;
+  createdDate: string;
+  temperature: string;
+  requestType: string;
+  urgency: string;
+  bgfM2?: number;
+  wohnflaecheM2?: number;
+  projectAddress?: string;
+  isStandard: boolean;
+  status: string;
+  outcome: string;
+  missingData?: string;
+  followupDate?: string;
+};
+
+type ApiDashboardResponse = {
+  metrics: ApiMetric[];
+};
+
+type ApiLeadListResponse = {
+  items: ApiLead[];
+};
+
+export type ApiCrmPayload = {
+  dashboard: ApiDashboardResponse;
+  leads: ApiLeadListResponse;
+};
+
+export type CrmViewModel = {
+  dashboardMetrics: DashboardMetric[];
+  leadRows: LeadRow[];
+  selectedLead: {
+    title: string;
+    subtitle: string;
+    status: string;
+    fields: LeadField[];
+  };
+  selectedLeadEvents: LeadEvent[];
+};
+
+const statusLabels: Record<string, Pick<LeadRow, "status" | "statusTone">> = {
+  kp_sent: { status: "KP sent", statusTone: "sent" },
+  kp_manual: { status: "Manual price", statusTone: "hot" },
+  needs_info: { status: "Needs info", statusTone: "active" },
+  won: { status: "Converted", statusTone: "project" }
+};
+
+function formatRequestType(value: string): string {
+  const labels: Record<string, string> = {
+    efh_standard: "EFH standard",
+    efh_bauvoranfrage: "EFH Bauvoranfrage",
+    bautraeger_mfh: "Bautraeger MFH"
+  };
+
+  return labels[value] ?? value.replaceAll("_", " ");
+}
+
+function formatDate(value?: string): string {
+  if (!value) {
+    return "-";
+  }
+
+  const [year, month, day] = value.split("-");
+
+  if (!year || !month || !day) {
+    return value;
+  }
+
+  return `${day}.${month}`;
+}
+
+function leadStatus(lead: ApiLead): Pick<LeadRow, "status" | "statusTone"> {
+  return statusLabels[lead.status] ?? { status: "Needs info", statusTone: "active" };
+}
+
+function createLeadRow(lead: ApiLead, selected: boolean): LeadRow {
+  const status = leadStatus(lead);
+
+  return {
+    id: lead.id,
+    client: lead.clientName ?? "Unknown client",
+    meta: `${lead.temperature} · ${lead.urgency}`,
+    request: formatRequestType(lead.requestType),
+    bgf: lead.bgfM2 ? `${lead.bgfM2} m2` : "-",
+    status: status.status,
+    statusTone: status.statusTone,
+    nextTask: lead.followupDate ? "Follow-up" : "Review",
+    nextTaskDate: lead.followupDate ? formatDate(lead.followupDate) : "Open",
+    owner: "Katya",
+    selected
+  };
+}
+
+function createSelectedLead(lead: ApiLead | undefined) {
+  const current = lead ?? {
+    id: "-",
+    clientName: "No lead selected",
+    createdDate: "",
+    temperature: "unknown",
+    requestType: "other",
+    urgency: "medium",
+    isStandard: false,
+    status: "needs_info",
+    outcome: "unknown"
+  };
+  const status = leadStatus(current);
+  const fields = [
+    { label: "Client", value: current.clientName ?? "Unknown client" },
+    { label: "Temperature", value: current.temperature },
+    { label: "BGF", value: current.bgfM2 ? `${current.bgfM2} m2` : "-" },
+    { label: "Wohnflaeche", value: current.wohnflaecheM2 ? `${current.wohnflaecheM2} m2` : "-" },
+    { label: "Urgency", value: current.urgency },
+    { label: "Outcome", value: current.outcome },
+    { label: "Project address", value: current.projectAddress ?? "-", full: true },
+    { label: "Missing data", value: current.missingData ?? "-", full: true }
+  ] satisfies LeadField[];
+
+  return {
+    title: `${current.id} · ${current.clientName ?? "Unknown client"}`,
+    subtitle: `${formatRequestType(current.requestType)} · ${current.isStandard ? "standard" : "manual review"}`,
+    status: status.status,
+    fields
+  };
+}
+
+export function createCrmViewModelFromApi(payload: ApiCrmPayload): CrmViewModel {
+  const selected = payload.leads.items.find((lead) => lead.id === "L-2026-014") ?? payload.leads.items[0];
+
+  return {
+    dashboardMetrics: payload.dashboard.metrics.map((metric) => ({
+      label: metric.label,
+      value: String(metric.value),
+      hint: metric.hint
+    })),
+    leadRows: payload.leads.items.map((lead) => createLeadRow(lead, lead.id === selected?.id)),
+    selectedLead: createSelectedLead(selected),
+    selectedLeadEvents: [
+      {
+        title: "API data loaded",
+        description: "Dashboard metrics and lead rows are synced from the CRM API."
+      }
+    ]
+  };
+}
+
+async function fetchJson<T>(path: string): Promise<T> {
+  const response = await fetch(path);
+
+  if (!response.ok) {
+    throw new Error(`CRM API request failed: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json() as Promise<T>;
+}
+
+export async function loadCrmViewModel(): Promise<CrmViewModel> {
+  const [dashboard, leads] = await Promise.all([
+    fetchJson<ApiDashboardResponse>("/api/dashboard"),
+    fetchJson<ApiLeadListResponse>("/api/leads")
+  ]);
+
+  return createCrmViewModelFromApi({ dashboard, leads });
+}

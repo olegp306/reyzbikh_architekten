@@ -1,9 +1,42 @@
+import { useEffect, useState } from "react";
+import { loadCrmViewModel, type CrmViewModel } from "./data/api-crm";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
 
 const navigation = ["Leads", "Clients", "Projects", "Cold Targets", "Activities", "Tasks", "Documents", "Content", "Price Table"];
 const filters = ["All", "KP sent", "Needs info", "Manual price", "Won"];
 
+const fallbackViewModel: CrmViewModel = {
+  dashboardMetrics,
+  leadRows,
+  selectedLead,
+  selectedLeadEvents
+};
+
 export function App() {
+  const [viewModel, setViewModel] = useState<CrmViewModel>(fallbackViewModel);
+  const [syncState, setSyncState] = useState<"fallback" | "loaded" | "error">("fallback");
+
+  useEffect(() => {
+    let active = true;
+
+    loadCrmViewModel()
+      .then((nextViewModel) => {
+        if (active) {
+          setViewModel(nextViewModel);
+          setSyncState("loaded");
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setSyncState("error");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <div className="app">
       <aside className="sidebar">
@@ -31,6 +64,9 @@ export function App() {
             <p>Единая рабочая таблица: входящие заявки, КП, follow-up и переход в проект.</p>
           </div>
           <div className="header-actions">
+            <span className={`sync-state ${syncState}`}>
+              {syncState === "loaded" ? "API synced" : syncState === "error" ? "Fallback data" : "Loading API"}
+            </span>
             <button>Export Excel</button>
             <button>Import</button>
             <button className="primary">New Lead</button>
@@ -39,7 +75,7 @@ export function App() {
 
         <section className="workspace">
           <div className="kpis">
-            {dashboardMetrics.map((metric) => (
+            {viewModel.dashboardMetrics.map((metric) => (
               <div className="kpi" key={metric.label}>
                 <div className="label">{metric.label}</div>
                 <div className="value">{metric.value}</div>
@@ -73,7 +109,7 @@ export function App() {
                   </tr>
                 </thead>
                 <tbody>
-                  {leadRows.map((lead) => (
+                  {viewModel.leadRows.map((lead) => (
                     <tr className={lead.selected ? "selected" : undefined} key={lead.id}>
                       <td>{lead.id}</td>
                       <td>
@@ -102,13 +138,13 @@ export function App() {
               <section className="panel entity-card">
                 <div className="entity-top">
                   <div>
-                    <h2>{selectedLead.title}</h2>
-                    <p>{selectedLead.subtitle}</p>
+                    <h2>{viewModel.selectedLead.title}</h2>
+                    <p>{viewModel.selectedLead.subtitle}</p>
                   </div>
-                  <span className="status sent">{selectedLead.status}</span>
+                  <span className="status sent">{viewModel.selectedLead.status}</span>
                 </div>
                 <div className="fields">
-                  {selectedLead.fields.map((field) => (
+                  {viewModel.selectedLead.fields.map((field) => (
                     <div className={field.full ? "field full" : "field"} key={field.label}>
                       <label>{field.label}</label>
                       <div className="input-like">{field.value}</div>
@@ -124,7 +160,7 @@ export function App() {
                   <div className="tab">Documents</div>
                 </div>
                 <div className="timeline">
-                  {selectedLeadEvents.map((event) => (
+                  {viewModel.selectedLeadEvents.map((event) => (
                     <div className="event" key={event.title}>
                       <strong>{event.title}</strong>
                       <span>{event.description}</span>

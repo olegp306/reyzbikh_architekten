@@ -15,6 +15,7 @@ Web CRM for Reyzbikh Architekten. The database is the source of truth; Excel, Wo
 npm install
 npm run db:generate
 npm test
+npm run dev:api
 npm run dev
 ```
 
