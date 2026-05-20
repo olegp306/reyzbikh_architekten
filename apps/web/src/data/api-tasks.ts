@@ -67,7 +67,7 @@ function relatedEntityLabel(task: ApiTask): string {
   return task.leadId ?? task.projectId ?? task.targetId ?? "unlinked";
 }
 
-function createTaskPath(query: TaskQueueQuery = {}): string {
+function createTaskPath(basePath: string, query: TaskQueueQuery = {}): string {
   const params = new URLSearchParams();
 
   if (query.status) {
@@ -87,7 +87,11 @@ function createTaskPath(query: TaskQueueQuery = {}): string {
   }
 
   const queryString = params.toString();
-  return queryString ? `/api/tasks?${queryString}` : "/api/tasks";
+  return queryString ? `${basePath}?${queryString}` : basePath;
+}
+
+export function createTaskExportPath(query: TaskQueueQuery = {}): string {
+  return createTaskPath("/api/tasks/export.csv", query);
 }
 
 export function createTaskQueueViewModelFromApi(response: ApiTaskListResponse): TaskQueueViewModel {
@@ -110,7 +114,7 @@ export function createTaskQueueViewModelFromApi(response: ApiTaskListResponse): 
 }
 
 export async function loadTaskQueueViewModel(query?: TaskQueueQuery): Promise<TaskQueueViewModel> {
-  const response = await fetch(createTaskPath(query));
+  const response = await fetch(createTaskPath("/api/tasks", query));
 
   if (!response.ok) {
     throw new Error(`CRM API request failed: ${response.status} ${response.statusText}`);

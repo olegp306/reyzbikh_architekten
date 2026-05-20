@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createTaskQueueViewModelFromApi, loadTaskQueueViewModel } from "./api-tasks";
+import { createTaskExportPath, createTaskQueueViewModelFromApi, loadTaskQueueViewModel } from "./api-tasks";
 
 const originalFetch = globalThis.fetch;
 
@@ -73,5 +73,11 @@ describe("API task queue view model", () => {
     await loadTaskQueueViewModel({ status: "open", dueDate: "2026-05-20", owner: "Katya", sort: "priority" });
 
     expect(fetchMock).toHaveBeenCalledWith("/api/tasks?status=open&dueDate=2026-05-20&owner=Katya&sort=priority");
+  });
+
+  it("creates task export paths from queue filters", () => {
+    expect(createTaskExportPath({ status: "open", owner: "Katya", sort: "dueDate" })).toBe(
+      "/api/tasks/export.csv?status=open&owner=Katya&sort=dueDate"
+    );
   });
 });
