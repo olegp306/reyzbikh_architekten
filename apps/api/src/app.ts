@@ -18,10 +18,13 @@ function requestBodyToRecord(body: unknown): CrmRecord | HttpError {
 
 function withClientName(store: CrmStore, lead: CrmRecord): CrmRecord {
   const clientsById = new Map(store.list("clients").map((client) => [client.id, client]));
+  const client = typeof lead.clientId === "string" ? clientsById.get(lead.clientId) : undefined;
 
   return {
     ...lead,
-    clientName: typeof lead.clientId === "string" ? clientsById.get(lead.clientId)?.name ?? "Unknown client" : "Unknown client"
+    clientName: client?.name ?? "Unknown client",
+    clientLanguage: client?.language ?? "unknown",
+    clientNotes: client?.notes ?? ""
   };
 }
 

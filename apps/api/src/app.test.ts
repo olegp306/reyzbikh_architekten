@@ -32,7 +32,9 @@ describe("CRM API", () => {
     expect(response.status).toBe(200);
     expect(response.body.item).toMatchObject({
       id: "L-2026-016",
-      clientName: "Fam. Ivanov"
+      clientName: "Fam. Ivanov",
+      clientLanguage: "RU",
+      clientNotes: "Needs Bauvoranfrage clarification."
     });
   });
 

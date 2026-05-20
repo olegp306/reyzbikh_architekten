@@ -96,6 +96,12 @@ export const selectedLead = {
   title: "L-2026-014 · Fam. Mueller",
   subtitle: "Standard EFH · LP 1-4 · KP already sent",
   status: "KP sent",
+  intelligence: {
+    language: "DE",
+    sourcePrompt: "Answer in DE and keep WhatsApp tone concise.",
+    importantFacts: ["Request: EFH standard", "BGF: 145 m2", "Missing: Cadastral number", "Client note: Standard EFH inquiry, prefers WhatsApp."],
+    suggestedApproach: "Send a concise follow-up in DE asking only for the missing data."
+  },
   fields: [
     { label: "Client", value: "C-2026-009 · Fam. Mueller" },
     { label: "Language", value: "DE" },

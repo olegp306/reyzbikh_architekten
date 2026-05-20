@@ -28,6 +28,8 @@ describe("API CRM view model", () => {
           {
             id: "L-2026-014",
             clientName: "Fam. Mueller",
+            clientLanguage: "DE",
+            clientNotes: "Standard EFH inquiry, prefers WhatsApp.",
             createdDate: "2026-05-10",
             temperature: "hot",
             requestType: "efh_standard",
@@ -63,6 +65,8 @@ describe("API CRM view model", () => {
           {
             id: "L-2026-014",
             clientName: "Fam. Mueller",
+            clientLanguage: "DE",
+            clientNotes: "Standard EFH inquiry, prefers WhatsApp.",
             createdDate: "2026-05-10",
             temperature: "hot",
             requestType: "efh_standard",
@@ -142,6 +146,8 @@ describe("API CRM view model", () => {
           {
             id: "L-2026-014",
             clientName: "Fam. Mueller",
+            clientLanguage: "DE",
+            clientNotes: "Standard EFH inquiry, prefers WhatsApp.",
             createdDate: "2026-05-10",
             temperature: "hot",
             requestType: "efh_standard",
@@ -160,6 +166,19 @@ describe("API CRM view model", () => {
 
     expect(viewModel.selectedLead.title).toBe("L-2026-014 · Fam. Mueller");
     expect(viewModel.selectedLead.fields.find((field) => field.label === "Missing data")?.value).toBe("Cadastral number");
+    expect(viewModel.selectedLead.intelligence).toMatchObject({
+      language: "DE",
+      sourcePrompt: "Answer in DE and keep WhatsApp tone concise.",
+      suggestedApproach: "Send a concise follow-up in DE asking only for the missing data."
+    });
+    expect(viewModel.selectedLead.intelligence.importantFacts).toEqual(
+      expect.arrayContaining([
+        "Request: EFH standard",
+        "BGF: 145 m2",
+        "Missing: Cadastral number",
+        "Client note: Standard EFH inquiry, prefers WhatsApp."
+      ])
+    );
   });
 
   it("carries the selected lead status tone for the detail badge", () => {

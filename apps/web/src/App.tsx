@@ -1758,6 +1758,22 @@ export function App() {
                     </div>
                   ))}
                 </div>
+                <div className="lead-intelligence">
+                  <div className="lead-intelligence-head">
+                    <div>
+                      <span className="label">Lead intelligence</span>
+                      <strong>{viewModel.selectedLead.intelligence.language} response context</strong>
+                    </div>
+                    <span className="status project">AI ready</span>
+                  </div>
+                  <p>{viewModel.selectedLead.intelligence.suggestedApproach}</p>
+                  <div className="fact-list">
+                    {viewModel.selectedLead.intelligence.importantFacts.map((fact) => (
+                      <span key={fact}>{fact}</span>
+                    ))}
+                  </div>
+                  <div className="prompt-preview">{viewModel.selectedLead.intelligence.sourcePrompt}</div>
+                </div>
               </section>
 
               <section className="panel section-list">

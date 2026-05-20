@@ -9,6 +9,8 @@ type ApiMetric = {
 type ApiLead = {
   id: string;
   clientName?: string;
+  clientLanguage?: string;
+  clientNotes?: string;
   createdDate: string;
   temperature: string;
   requestType: string;
@@ -148,6 +150,12 @@ export type CrmViewModel = {
     statusTone: LeadRow["statusTone"];
     statusValue: string;
     fields: LeadField[];
+    intelligence: {
+      language: string;
+      sourcePrompt: string;
+      importantFacts: string[];
+      suggestedApproach: string;
+    };
   };
   selectedLeadEvents: LeadEvent[];
 };
@@ -220,8 +228,18 @@ function createSelectedLead(lead: ApiLead | undefined) {
     outcome: "unknown"
   };
   const status = leadStatus(current);
+  const language = current.clientLanguage ?? "unknown";
+  const missingData = current.missingData?.split(",")[0]?.trim();
+  const importantFacts = [
+    `Request: ${formatRequestType(current.requestType)}`,
+    current.bgfM2 ? `BGF: ${current.bgfM2} m2` : undefined,
+    missingData ? `Missing: ${missingData}` : undefined,
+    current.clientNotes ? `Client note: ${current.clientNotes}` : undefined,
+    current.projectAddress ? `Location: ${current.projectAddress}` : undefined
+  ].filter((item): item is string => Boolean(item));
   const fields = [
     { label: "Client", value: current.clientName ?? "Unknown client" },
+    { label: "Language", value: language },
     { label: "Temperature", value: current.temperature },
     { label: "BGF", value: current.bgfM2 ? `${current.bgfM2} m2` : "-" },
     { label: "Wohnflaeche", value: current.wohnflaecheM2 ? `${current.wohnflaecheM2} m2` : "-" },
@@ -238,7 +256,15 @@ function createSelectedLead(lead: ApiLead | undefined) {
     status: status.status,
     statusTone: status.statusTone,
     statusValue: current.status,
-    fields
+    fields,
+    intelligence: {
+      language,
+      sourcePrompt: `Answer in ${language} and keep WhatsApp tone concise.`,
+      importantFacts,
+      suggestedApproach: missingData
+        ? `Send a concise follow-up in ${language} asking only for the missing data.`
+        : `Prepare a tailored ${language} reply using the known project facts.`
+    }
   };
 }
 
