@@ -7,9 +7,10 @@ import {
   leadStatuses,
   playbookSafetyModes,
   playbookStatuses,
-  projectStatuses
+  projectStatuses,
+  researchStatuses
 } from "./enums";
-import { sampleClients, sampleFeedbackItems, sampleLeads, samplePlaybooks, sampleProjects } from "./seed-data";
+import { sampleClients, sampleFeedbackItems, sampleLeads, samplePlaybooks, sampleProjects, sampleResearchNotes } from "./seed-data";
 
 describe("seed data", () => {
   it("links every sample lead to an existing client", () => {
@@ -35,5 +36,14 @@ describe("seed data", () => {
     expect(samplePlaybooks.every((playbook) => playbookStatuses.includes(playbook.status))).toBe(true);
     expect(samplePlaybooks.every((playbook) => playbookSafetyModes.includes(playbook.safetyMode))).toBe(true);
     expect(samplePlaybooks.every((playbook) => playbook.steps.length > 0 && playbook.templates.length > 0)).toBe(true);
+  });
+
+  it("links research notes to leads and uses normalized statuses", () => {
+    const leadIds = new Set(sampleLeads.map((lead) => lead.id));
+
+    expect(sampleResearchNotes).toHaveLength(3);
+    expect(sampleResearchNotes.every((note) => leadIds.has(note.leadId))).toBe(true);
+    expect(sampleResearchNotes.every((note) => researchStatuses.includes(note.status))).toBe(true);
+    expect(sampleResearchNotes.every((note) => note.signal.length > 0 && note.suggestedHook.length > 0)).toBe(true);
   });
 });

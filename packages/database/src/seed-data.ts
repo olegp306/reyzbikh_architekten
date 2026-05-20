@@ -22,6 +22,7 @@ import type {
   ProjectPhase,
   ProjectRole,
   ProjectStatus,
+  ResearchStatus,
   RequestType,
   TaskStatus,
   TaskType
@@ -234,6 +235,19 @@ export type SamplePlaybook = {
   safetyMode: PlaybookSafetyMode;
 };
 
+export type SampleResearchNote = {
+  id: string;
+  createdAt: string;
+  leadId: string;
+  clientId: string;
+  source: string;
+  sourceUrl?: string;
+  signal: string;
+  summary: string;
+  suggestedHook: string;
+  status: ResearchStatus;
+};
+
 export const sampleClients: SampleClient[] = [
   {
     id: "C-2026-009",
@@ -315,6 +329,44 @@ export const sampleLeads: SampleLead[] = [
     status: "needs_info",
     outcome: "unknown",
     rawInput: "Referral lead, needs feasibility check."
+  }
+];
+
+export const sampleResearchNotes: SampleResearchNote[] = [
+  {
+    id: "RN-2026-001",
+    createdAt: "2026-05-20T09:30:00.000Z",
+    leadId: "L-2026-014",
+    clientId: "C-2026-009",
+    source: "linkedin",
+    sourceUrl: "https://linkedin.example/fam-mueller",
+    signal: "Client recently shared interest in sustainable timber construction.",
+    summary: "Useful angle for the follow-up: connect LP1-4 planning with material choices and early cost clarity.",
+    suggestedHook: "Mention that early LP1-2 decisions can protect the timber-construction budget before drawings go too far.",
+    status: "reviewed"
+  },
+  {
+    id: "RN-2026-002",
+    createdAt: "2026-05-20T10:10:00.000Z",
+    leadId: "L-2026-015",
+    clientId: "C-2026-010",
+    source: "website",
+    sourceUrl: "https://hausbauhaus.example/projects",
+    signal: "Developer publishes compact MFH references in Upper Bavaria.",
+    summary: "Manual pricing should stress LP1-4 capacity, fast feasibility, and repeatable documentation.",
+    suggestedHook: "Open with a short reference to their compact MFH pattern and offer a quick feasibility review.",
+    status: "draft"
+  },
+  {
+    id: "RN-2026-003",
+    createdAt: "2026-05-20T10:45:00.000Z",
+    leadId: "L-2026-016",
+    clientId: "C-2026-011",
+    source: "manual",
+    signal: "Referral context suggests the family is unsure whether Bauvoranfrage is required.",
+    summary: "Response should be in Russian and reduce uncertainty before requesting documents.",
+    suggestedHook: "Start by explaining the Bauvoranfrage decision in plain Russian, then ask for address and plot details.",
+    status: "reviewed"
   }
 ];
 

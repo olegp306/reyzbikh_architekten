@@ -9,6 +9,7 @@ import {
   samplePlaybooks,
   samplePriceRows,
   sampleProjects,
+  sampleResearchNotes,
   sampleTasks
 } from "@reyzbikh/database";
 import { createHttpError, type HttpError } from "./http-errors";
@@ -29,7 +30,8 @@ export type ResourceName =
   | "documents"
   | "content"
   | "feedback-items"
-  | "playbooks";
+  | "playbooks"
+  | "research-notes";
 
 type ResourceMap = Map<string, CrmRecord>;
 
@@ -44,7 +46,8 @@ const seedData: Record<ResourceName, CrmRecord[]> = {
   documents: sampleDocuments as CrmRecord[],
   content: sampleContentCases as CrmRecord[],
   "feedback-items": sampleFeedbackItems as CrmRecord[],
-  playbooks: samplePlaybooks as CrmRecord[]
+  playbooks: samplePlaybooks as CrmRecord[],
+  "research-notes": sampleResearchNotes as CrmRecord[]
 };
 
 function cloneRecord(record: CrmRecord): CrmRecord {

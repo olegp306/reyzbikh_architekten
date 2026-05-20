@@ -203,6 +203,22 @@ describe("CRM API", () => {
     });
   });
 
+  it("lists research notes for lead context", async () => {
+    const response = await request(app).get("/api/research-notes");
+
+    expect(response.status).toBe(200);
+    expect(response.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "RN-2026-001",
+          leadId: "L-2026-014",
+          source: "linkedin",
+          signal: expect.stringContaining("sustainable timber")
+        })
+      ])
+    );
+  });
+
   it("validates playbook safety mode", async () => {
     const response = await request(app)
       .post("/api/playbooks")

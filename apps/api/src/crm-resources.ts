@@ -18,6 +18,7 @@ import {
   priorities,
   projectPhases,
   projectStatuses,
+  researchStatuses,
   requestTypes,
   taskStatuses,
   taskTypes
@@ -171,6 +172,15 @@ export const crmResources: CrmResourceDefinition[] = [
       { field: "safetyMode", values: playbookSafetyModes }
     ],
     relationshipRules: []
+  },
+  {
+    name: "research-notes",
+    path: "research-notes",
+    enumRules: [{ field: "status", values: researchStatuses }],
+    relationshipRules: [
+      { field: "clientId", resource: "clients" },
+      { field: "leadId", resource: "leads" }
+    ]
   }
 ];
 
