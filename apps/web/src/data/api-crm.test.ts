@@ -6,6 +6,7 @@ import {
   createCrmViewModelFromApi,
   createLead,
   createLeadExportPath,
+  generateKpDraft,
   createResearchNoteFromBrief,
   createTaskPlanFromPrompt,
   importCrmJson,
@@ -813,6 +814,24 @@ describe("API CRM view model", () => {
         body: "{\"status\":\"won\"}"
       })
     );
+  });
+
+  it("generates KP draft documents through the CRM API workflow", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 201,
+      json: async () => ({
+        item: { id: "DOC-KP-DRAFT-L-2026-014-2026-05-20", documentStatus: "draft" },
+        lead: { id: "L-2026-014", status: "kp_draft_created" }
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await generateKpDraft("L-2026-014");
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/leads/L-2026-014/generate-kp", { method: "POST" });
+    expect(result.item.documentStatus).toBe("draft");
+    expect(result.lead.status).toBe("kp_draft_created");
   });
 
   it("throws readable CRM API errors when update fails", async () => {

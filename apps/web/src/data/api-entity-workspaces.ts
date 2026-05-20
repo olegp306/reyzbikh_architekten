@@ -54,6 +54,26 @@ export type LogColdTargetTouchResult = {
   nextTaskId: string;
 };
 
+export type ProjectWorkspaceLinksInput = {
+  driveLink?: string;
+  telegramLink?: string;
+  whatsappLink?: string;
+  hubstaffLink?: string;
+  analysisLink?: string;
+};
+
+export type SaveProjectWorkspaceLinksResult = {
+  item: {
+    id: string;
+    workspaceChecklist?: string;
+    driveLink?: string;
+    telegramLink?: string;
+    whatsappLink?: string;
+    hubstaffLink?: string;
+    analysisLink?: string;
+  };
+};
+
 export const coldTouchActions = [
   { channel: "email", label: "Email" },
   { channel: "linkedin", label: "LinkedIn" },
@@ -205,4 +225,21 @@ export async function logColdTargetTouch(id: string, channel: string, summary: s
   }
 
   return response.json() as Promise<LogColdTargetTouchResult>;
+}
+
+export async function saveProjectWorkspaceLinks(
+  id: string,
+  input: ProjectWorkspaceLinksInput
+): Promise<SaveProjectWorkspaceLinksResult> {
+  const response = await fetch(`/api/projects/${id}/workspace-links`, {
+    body: JSON.stringify(input),
+    headers: { "Content-Type": "application/json" },
+    method: "POST"
+  });
+
+  if (!response.ok) {
+    throw new Error(`CRM API request failed: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json() as Promise<SaveProjectWorkspaceLinksResult>;
 }

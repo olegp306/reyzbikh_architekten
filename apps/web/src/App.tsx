@@ -4,6 +4,7 @@ import {
   createLead,
   createActionPlanFromPrompt,
   createLeadExportPath,
+  generateKpDraft,
   createResearchNoteFromBrief,
   createTaskPlanFromPrompt,
   completeTask,
@@ -33,6 +34,7 @@ import {
   createContentExportPath,
   loadContentListViewModel,
   publishContentCase,
+  submitContentCaseForReview,
   type ContentListQuery,
   type ContentListViewModel
 } from "./data/api-content";
@@ -42,6 +44,7 @@ import {
   convertColdTarget,
   loadEntityWorkspaceViewModel,
   logColdTargetTouch,
+  saveProjectWorkspaceLinks,
   type EntityWorkspaceName,
   type EntityWorkspaceViewModel
 } from "./data/api-entity-workspaces";
@@ -731,6 +734,26 @@ export function App() {
     }
   }
 
+  async function handleSaveProjectWorkspaceLinks(projectId: string) {
+    setTargetConversionState("saving");
+    setTargetConversionMessage("");
+
+    try {
+      const result = await saveProjectWorkspaceLinks(projectId, {
+        driveLink: `https://drive.example/${projectId}`,
+        telegramLink: `https://t.me/${projectId.toLowerCase().replaceAll("-", "")}`,
+        hubstaffLink: `https://hubstaff.example/${projectId}`
+      });
+      await refreshEntityWorkspace("projects");
+      await refreshTaskQueue();
+      setTargetConversionState("saved");
+      setTargetConversionMessage(`${result.item.id} workspace linked`);
+    } catch (error) {
+      setTargetConversionState("error");
+      setTargetConversionMessage(error instanceof Error ? error.message : "Could not save project workspace links");
+    }
+  }
+
   function updateLeadForm(field: keyof CreateLeadInput, value: string | boolean | number | undefined) {
     setLeadForm((current) => ({ ...current, [field]: value }));
   }
@@ -856,6 +879,22 @@ export function App() {
     }
   }
 
+  async function handleSubmitContentCaseForReview(contentCaseId: string) {
+    setContentSaveState("saving");
+    setContentSaveMessage("");
+
+    try {
+      const result = await submitContentCaseForReview(contentCaseId);
+      await refreshContentList();
+      await refreshTaskQueue();
+      setContentSaveState("saved");
+      setContentSaveMessage(`${result.item.id} submitted for review`);
+    } catch (error) {
+      setContentSaveState("error");
+      setContentSaveMessage(error instanceof Error ? error.message : "Could not submit content case");
+    }
+  }
+
   async function handleCreateLead(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormStatus("saving");
@@ -891,6 +930,22 @@ export function App() {
     } catch (error) {
       setStatusSaveState("error");
       setStatusMessage(error instanceof Error ? error.message : "Could not update status");
+    }
+  }
+
+  async function handleGenerateKpDraft() {
+    setStatusSaveState("saving");
+    setStatusMessage("");
+
+    try {
+      const result = await generateKpDraft(viewModel.selectedLead.id);
+      await refreshCrmViewModel();
+      setActiveDetailTab("Documents");
+      setStatusSaveState("saved");
+      setStatusMessage(`${result.item.id} drafted`);
+    } catch (error) {
+      setStatusSaveState("error");
+      setStatusMessage(error instanceof Error ? error.message : "Could not generate KP draft");
     }
   }
 
@@ -1429,7 +1484,7 @@ export function App() {
                       <th className="col-status">Status</th>
                       <th>Context</th>
                       <th>Note</th>
-                      {entityWorkspaceName === "cold-targets" ? <th className="col-actions">Action</th> : null}
+                      {entityWorkspaceName === "cold-targets" || entityWorkspaceName === "projects" ? <th className="col-actions">Action</th> : null}
                     </tr>
                   </thead>
                   <tbody>
@@ -1445,7 +1500,13 @@ export function App() {
                         </td>
                         <td>{row.meta}</td>
                         <td>{row.note}</td>
-                        {entityWorkspaceName === "cold-targets" ? (
+                        {entityWorkspaceName === "projects" ? (
+                          <td className="row-actions">
+                            <button disabled={targetConversionState === "saving"} onClick={() => handleSaveProjectWorkspaceLinks(row.id)} type="button">
+                              {targetConversionState === "saving" ? "Saving..." : "Save Links"}
+                            </button>
+                          </td>
+                        ) : entityWorkspaceName === "cold-targets" ? (
                           <td className="row-actions">
                             {coldTouchActions.map((action) => (
                               <button
@@ -1470,14 +1531,14 @@ export function App() {
                     ))}
                     {entityWorkspace.rows.length === 0 ? (
                       <tr>
-                        <td className="empty-row" colSpan={entityWorkspaceName === "cold-targets" ? 5 : 4}>
+                        <td className="empty-row" colSpan={entityWorkspaceName === "cold-targets" || entityWorkspaceName === "projects" ? 5 : 4}>
                           {entityWorkspaceState === "loading" ? `Loading ${entityWorkspace.title.toLowerCase()}...` : "No records yet."}
                         </td>
                       </tr>
                     ) : null}
                   </tbody>
                 </table>
-                {targetConversionMessage && entityWorkspaceName === "cold-targets" ? (
+                {targetConversionMessage && (entityWorkspaceName === "cold-targets" || entityWorkspaceName === "projects") ? (
                   <div className={`form-message ${targetConversionState}`}>{targetConversionMessage}</div>
                 ) : null}
               </section>
@@ -1854,7 +1915,14 @@ export function App() {
                           <span className="status project">{contentCase.status}</span>
                         </td>
                         <td>{contentCase.owner}</td>
-                        <td>
+                        <td className="row-actions">
+                          <button
+                            disabled={contentSaveState === "saving" || contentCase.status === "review" || contentCase.status === "published"}
+                            onClick={() => handleSubmitContentCaseForReview(contentCase.id)}
+                            type="button"
+                          >
+                            {contentSaveState === "saving" ? "Submitting..." : "Submit Review"}
+                          </button>
                           <button
                             disabled={contentSaveState === "saving" || contentCase.status === "published"}
                             onClick={() => handlePublishContentCase(contentCase.id)}
@@ -2384,6 +2452,9 @@ export function App() {
                   </select>
                   <button disabled={statusSaveState === "saving" || statusDraft === viewModel.selectedLead.statusValue} onClick={handleSaveLeadStatus}>
                     {statusSaveState === "saving" ? "Saving..." : "Save Status"}
+                  </button>
+                  <button disabled={statusSaveState === "saving"} onClick={handleGenerateKpDraft} type="button">
+                    {statusSaveState === "saving" ? "Drafting..." : "Generate KP Draft"}
                   </button>
                   {statusMessage ? <span className={`form-message ${statusSaveState}`}>{statusMessage}</span> : null}
                 </div>

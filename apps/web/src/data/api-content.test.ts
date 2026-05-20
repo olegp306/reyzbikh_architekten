@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createContentCase, createContentExportPath, createContentListViewModelFromApi, loadContentListViewModel, publishContentCase } from "./api-content";
+import {
+  createContentCase,
+  createContentExportPath,
+  createContentListViewModelFromApi,
+  loadContentListViewModel,
+  publishContentCase,
+  submitContentCaseForReview
+} from "./api-content";
 
 const originalFetch = globalThis.fetch;
 
@@ -117,5 +124,22 @@ describe("API content list view model", () => {
       method: "POST"
     });
     expect(result.item.status).toBe("published");
+  });
+
+  it("submits content cases for review through the CRM API workflow", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        item: { id: "CASE-2026-001", status: "review" },
+        task: { id: "TASK-CONTENT-REVIEW-CASE-2026-001", status: "open" }
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await submitContentCaseForReview("CASE-2026-001");
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/content/CASE-2026-001/submit-review", { method: "POST" });
+    expect(result.item.status).toBe("review");
+    expect(result.task.status).toBe("open");
   });
 });

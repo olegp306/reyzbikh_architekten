@@ -41,6 +41,14 @@ type PublishContentCaseResponse = {
   item: ApiContentCase;
 };
 
+type SubmitContentCaseForReviewResponse = {
+  item: ApiContentCase;
+  task: {
+    id: string;
+    status: string;
+  };
+};
+
 export type ContentListRow = {
   id: string;
   coreIdea: string;
@@ -163,4 +171,14 @@ export async function publishContentCase(id: string, channel: string): Promise<P
   }
 
   return response.json() as Promise<PublishContentCaseResponse>;
+}
+
+export async function submitContentCaseForReview(id: string): Promise<SubmitContentCaseForReviewResponse> {
+  const response = await fetch(`/api/content/${id}/submit-review`, { method: "POST" });
+
+  if (!response.ok) {
+    throw new Error(`CRM API request failed: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json() as Promise<SubmitContentCaseForReviewResponse>;
 }

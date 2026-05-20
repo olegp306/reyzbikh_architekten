@@ -244,6 +244,8 @@ function applyTaskListQuery(items: CrmRecord[], query: express.Request["query"])
   const status = queryValue(query.status);
   const dueDate = queryValue(query.dueDate);
   const owner = queryValue(query.owner);
+  const projectId = queryValue(query.projectId);
+  const caseId = queryValue(query.caseId);
   const sort = queryValue(query.sort);
   let result = items;
 
@@ -257,6 +259,14 @@ function applyTaskListQuery(items: CrmRecord[], query: express.Request["query"])
 
   if (owner) {
     result = result.filter((task) => task.owner === owner);
+  }
+
+  if (projectId) {
+    result = result.filter((task) => task.projectId === projectId);
+  }
+
+  if (caseId) {
+    result = result.filter((task) => task.caseId === caseId);
   }
 
   if (sort === "dueDate") {
@@ -618,6 +628,54 @@ function createLeadKpSentWorkflowRecords(store: CrmStore, lead: CrmRecord): CrmR
   };
 }
 
+function generateLeadKpDraft(store: CrmStore, lead: CrmRecord, now: Date) {
+  const bgfM2 = typeof lead.bgfM2 === "number" ? lead.bgfM2 : undefined;
+  const priceRow = bgfM2
+    ? store.list("price-table").find((row) => typeof row.bgfFrom === "number" && typeof row.bgfTo === "number" && row.bgfFrom <= bgfM2 && bgfM2 <= row.bgfTo)
+    : undefined;
+
+  if (!priceRow) {
+    return createHttpError(422, "price_not_found", `No price-table row matches lead ${lead.id}`);
+  }
+
+  const leadWithClient = withClientName(store, lead);
+  const clientName = typeof leadWithClient.clientName === "string" ? leadWithClient.clientName : "Unknown client";
+  const date = now.toISOString().slice(0, 10);
+  const documentId = `DOC-KP-DRAFT-${lead.id}-${date}`;
+  const existing = store.get("documents", documentId);
+  const item =
+    existing ??
+    store.create("documents", {
+      id: documentId,
+      createdAt: now.toISOString(),
+      documentDate: date,
+      documentType: "honorarangebot",
+      documentStatus: "draft",
+      title: `Angebot LP1-4 ${clientName}`,
+      clientId: lead.clientId,
+      leadId: lead.id,
+      templateSource: "KP_Template_LP1-4",
+      fileLink: `docs://offers/${documentId}`,
+      version: "draft",
+      language: lead.replyLanguage ?? lead.preferredLanguage ?? "DE",
+      amountNetEur: priceRow.totalNetEur,
+      amountGrossEur: priceRow.totalGrossEur,
+      owner: "Katya"
+    });
+
+  if (isHttpError(item)) {
+    return item;
+  }
+
+  const updatedLead = store.update("leads", String(lead.id), { ...lead, status: "kp_draft_created" });
+
+  if (isHttpError(updatedLead)) {
+    return updatedLead;
+  }
+
+  return { item, lead: withClientName(store, updatedLead) };
+}
+
 function createLeadWonProjectWorkflowRecords(store: CrmStore, lead: CrmRecord): CrmRecord {
   const leadWithClient = withClientName(store, lead);
   const clientName = typeof leadWithClient.clientName === "string" ? leadWithClient.clientName : "Unknown client";
@@ -853,6 +911,77 @@ function publishContentCase(store: CrmStore, contentCase: CrmRecord, input: CrmR
   return { item, activity };
 }
 
+function saveProjectWorkspaceLinks(store: CrmStore, project: CrmRecord, input: CrmRecord, now: Date) {
+  const item = store.update("projects", String(project.id), {
+    ...project,
+    driveLink: typeof input.driveLink === "string" ? input.driveLink : project.driveLink,
+    telegramLink: typeof input.telegramLink === "string" ? input.telegramLink : project.telegramLink,
+    whatsappLink: typeof input.whatsappLink === "string" ? input.whatsappLink : project.whatsappLink,
+    hubstaffLink: typeof input.hubstaffLink === "string" ? input.hubstaffLink : project.hubstaffLink,
+    analysisLink: typeof input.analysisLink === "string" ? input.analysisLink : project.analysisLink,
+    workspaceLinksUpdatedAt: now.toISOString(),
+    currentPhase: "workspace_setup"
+  });
+
+  if (isHttpError(item)) {
+    return item;
+  }
+
+  const setupTask = store.get("tasks", `TASK-PROJECT-SETUP-${project.id}`);
+
+  if (setupTask) {
+    store.update("tasks", String(setupTask.id), {
+      ...setupTask,
+      status: "done",
+      completedAt: now.toISOString(),
+      completionSummary: "Workspace links saved."
+    });
+  }
+
+  return { item: { ...item, openWorkspaceTasks: 0, workspaceChecklist: "0 open setup tasks" } };
+}
+
+function submitContentCaseForReview(store: CrmStore, contentCase: CrmRecord, now: Date) {
+  const item = store.update("content", String(contentCase.id), {
+    ...contentCase,
+    status: "review",
+    submittedForReviewAt: now.toISOString()
+  });
+
+  if (isHttpError(item)) {
+    return item;
+  }
+
+  const taskId = `TASK-CONTENT-REVIEW-${contentCase.id}`;
+  const existingTask = store.get("tasks", taskId);
+  const task =
+    existingTask ??
+    store.create("tasks", {
+      id: taskId,
+      createdAt: now.toISOString(),
+      dueDate: datePlusDays(now, 1),
+      owner: contentCase.owner ?? "Katya",
+      relatedEntityType: "content",
+      relatedEntityId: contentCase.id,
+      clientId: contentCase.clientId,
+      leadId: contentCase.leadId,
+      projectId: contentCase.projectId,
+      caseId: contentCase.id,
+      taskType: "content_review",
+      priority: "medium",
+      title: `Review content case: ${contentCase.id}`,
+      description: `Review content idea before scheduling publication: ${contentCase.coreIdea ?? ""}`,
+      sourceWorkflow: "L04",
+      status: "open"
+    });
+
+  if (isHttpError(task)) {
+    return task;
+  }
+
+  return { item, task };
+}
+
 function completeTask(store: CrmStore, task: CrmRecord, input: CrmRecord) {
   const now = new Date();
   const completedAt = now.toISOString();
@@ -984,6 +1113,22 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
         actionPlans: recordsByLeadId(store, "action-plans", request.params.id),
         scheduledActions: recordsByLeadId(store, "scheduled-actions", request.params.id)
       });
+    });
+
+    app.post(`/api/${definition.path}/:id/generate-kp`, (request, response) => {
+      const lead = store.get("leads", request.params.id);
+
+      if (!lead) {
+        return sendHttpError(response, createHttpError(404, "not_found", `leads record ${request.params.id} was not found`));
+      }
+
+      const result = generateLeadKpDraft(store, lead, options.now());
+
+      if (isHttpError(result)) {
+        return sendHttpError(response, result);
+      }
+
+      return response.status(201).json(result);
     });
 
     app.post(`/api/${definition.path}/:id/action-plans/from-prompt`, async (request, response) => {
@@ -1191,6 +1336,30 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
     });
   }
 
+  if (definition.name === "projects") {
+    app.post(`/api/${definition.path}/:id/workspace-links`, (request, response) => {
+      const input = requestBodyToRecord(request.body);
+
+      if (isHttpError(input)) {
+        return sendHttpError(response, input);
+      }
+
+      const project = store.get("projects", request.params.id);
+
+      if (!project) {
+        return sendHttpError(response, createHttpError(404, "not_found", `projects record ${request.params.id} was not found`));
+      }
+
+      const result = saveProjectWorkspaceLinks(store, project, input, options.now());
+
+      if (isHttpError(result)) {
+        return sendHttpError(response, result);
+      }
+
+      return response.json(result);
+    });
+  }
+
   if (definition.name === "action-plans") {
     app.post(`/api/${definition.path}/:id/approve`, (request, response) => {
       const input = requestBodyToRecord(request.body);
@@ -1275,6 +1444,22 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
 
       return response.json(result);
     });
+
+    app.post(`/api/${definition.path}/:id/submit-review`, (request, response) => {
+      const contentCase = store.get("content", request.params.id);
+
+      if (!contentCase) {
+        return sendHttpError(response, createHttpError(404, "not_found", `content record ${request.params.id} was not found`));
+      }
+
+      const result = submitContentCaseForReview(store, contentCase, options.now());
+
+      if (isHttpError(result)) {
+        return sendHttpError(response, result);
+      }
+
+      return response.json(result);
+    });
   }
 
   app.get(`/api/${definition.path}/:id`, (request, response) => {
@@ -1284,7 +1469,14 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
       return sendHttpError(response, createHttpError(404, "not_found", `${definition.name} record ${request.params.id} was not found`));
     }
 
-    return response.json({ item: definition.name === "leads" ? withClientName(store, item) : item });
+    const responseItem =
+      definition.name === "leads"
+        ? withClientName(store, item)
+        : definition.name === "projects"
+          ? withProjectWorkspaceProgress(store).find((project) => project.id === item.id) ?? item
+          : item;
+
+    return response.json({ item: responseItem });
   });
 
   app.post(`/api/${definition.path}`, (request, response) => {

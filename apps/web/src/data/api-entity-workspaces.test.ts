@@ -4,7 +4,8 @@ import {
   convertColdTarget,
   createEntityWorkspaceViewModelFromApi,
   loadEntityWorkspaceViewModel,
-  logColdTargetTouch
+  logColdTargetTouch,
+  saveProjectWorkspaceLinks
 } from "./api-entity-workspaces";
 
 const originalFetch = globalThis.fetch;
@@ -171,5 +172,38 @@ describe("entity workspace view models", () => {
       method: "POST"
     });
     expect(result.nextTaskId).toBe("TASK-COLD-NEXT-T-2026-002-1");
+  });
+
+  it("saves project workspace links through the CRM API workflow", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        item: {
+          id: "P-L-2026-016",
+          driveLink: "https://drive.example/project",
+          telegramLink: "https://t.me/project",
+          hubstaffLink: "https://hubstaff.example/project",
+          workspaceChecklist: "0 open setup tasks"
+        }
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await saveProjectWorkspaceLinks("P-L-2026-016", {
+      driveLink: "https://drive.example/project",
+      telegramLink: "https://t.me/project",
+      hubstaffLink: "https://hubstaff.example/project"
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/projects/P-L-2026-016/workspace-links", {
+      body: JSON.stringify({
+        driveLink: "https://drive.example/project",
+        telegramLink: "https://t.me/project",
+        hubstaffLink: "https://hubstaff.example/project"
+      }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST"
+    });
+    expect(result.item.workspaceChecklist).toBe("0 open setup tasks");
   });
 });

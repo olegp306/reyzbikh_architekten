@@ -93,6 +93,17 @@ export type CompleteTaskResult = {
   };
 };
 
+export type GenerateKpDraftResult = {
+  item: {
+    id: string;
+    documentStatus: string;
+  };
+  lead: {
+    id: string;
+    status: string;
+  };
+};
+
 export type ApproveActionPlanInput = {
   dueDate?: string;
 };
@@ -247,6 +258,7 @@ export type CrmViewModel = {
 const statusLabels: Record<string, Pick<LeadRow, "status" | "statusTone">> = {
   new: { status: "New", statusTone: "active" },
   kp_sent: { status: "KP sent", statusTone: "sent" },
+  kp_draft_created: { status: "KP draft", statusTone: "active" },
   kp_manual: { status: "Manual price", statusTone: "hot" },
   needs_info: { status: "Needs info", statusTone: "active" },
   won: { status: "Converted", statusTone: "project" },
@@ -558,6 +570,16 @@ export async function updateLead(id: string, input: UpdateLeadInput): Promise<Ap
 
   const body = (await response.json()) as { item: ApiLead };
   return body.item;
+}
+
+export async function generateKpDraft(id: string): Promise<GenerateKpDraftResult> {
+  const response = await fetch(`/api/leads/${id}/generate-kp`, { method: "POST" });
+
+  if (!response.ok) {
+    throw await createApiError(response);
+  }
+
+  return response.json() as Promise<GenerateKpDraftResult>;
 }
 
 export async function createActionPlanFromPrompt(leadId: string, prompt: string): Promise<ActionPlanPromptResult> {

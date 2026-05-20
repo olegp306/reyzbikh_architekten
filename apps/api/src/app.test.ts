@@ -145,6 +145,37 @@ describe("CRM API", () => {
     vi.useRealTimers();
   });
 
+  it("submits a content case for review and creates an editorial task", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-20T16:00:00.000Z"));
+    const isolatedApp = createApp();
+
+    const response = await request(isolatedApp).post("/api/content/CASE-2026-001/submit-review").send();
+    const tasks = await request(isolatedApp).get("/api/tasks?caseId=CASE-2026-001&limit=100");
+
+    expect(response.status).toBe(200);
+    expect(response.body.item).toMatchObject({
+      id: "CASE-2026-001",
+      status: "review"
+    });
+    expect(response.body.task).toMatchObject({
+      id: "TASK-CONTENT-REVIEW-CASE-2026-001",
+      taskType: "content_review",
+      caseId: "CASE-2026-001",
+      title: "Review content case: CASE-2026-001"
+    });
+    expect(tasks.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "TASK-CONTENT-REVIEW-CASE-2026-001",
+          status: "open"
+        })
+      ])
+    );
+
+    vi.useRealTimers();
+  });
+
   it("lists projects with workspace checklist progress", async () => {
     const isolatedApp = createApp();
 
@@ -989,6 +1020,39 @@ describe("CRM API", () => {
     });
   });
 
+  it("generates a KP draft document from a priced standard lead", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-20T09:15:00.000Z"));
+    const isolatedApp = createApp();
+
+    const response = await request(isolatedApp).post("/api/leads/L-2026-014/generate-kp").send();
+    const related = await request(isolatedApp).get("/api/leads/L-2026-014/related");
+
+    expect(response.status).toBe(201);
+    expect(response.body.item).toMatchObject({
+      id: "DOC-KP-DRAFT-L-2026-014-2026-05-20",
+      documentStatus: "draft",
+      documentType: "honorarangebot",
+      leadId: "L-2026-014",
+      amountNetEur: 8380,
+      amountGrossEur: 9970
+    });
+    expect(response.body.lead).toMatchObject({
+      id: "L-2026-014",
+      status: "kp_draft_created"
+    });
+    expect(related.body.documents).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "DOC-KP-DRAFT-L-2026-014-2026-05-20",
+          documentStatus: "draft"
+        })
+      ])
+    );
+
+    vi.useRealTimers();
+  });
+
   it("creates a follow-up task and activity when a lead KP is marked sent", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-05-20T10:00:00.000Z"));
@@ -1191,6 +1255,39 @@ describe("CRM API", () => {
           taskType: "create_project_workspace",
           sourceWorkflow: "L03",
           title: "Set up project workspace: Fam. Ivanov project"
+        })
+      ])
+    );
+  });
+
+  it("saves project workspace links and advances the setup checklist", async () => {
+    const isolatedApp = createApp();
+
+    await request(isolatedApp).patch("/api/leads/L-2026-016").send({ status: "won" });
+    const response = await request(isolatedApp).post("/api/projects/P-L-2026-016/workspace-links").send({
+      driveLink: "https://drive.example/project",
+      telegramLink: "https://t.me/project",
+      hubstaffLink: "https://hubstaff.example/project"
+    });
+    const project = await request(isolatedApp).get("/api/projects/P-L-2026-016");
+    const tasks = await request(isolatedApp).get("/api/tasks?projectId=P-L-2026-016&limit=100");
+
+    expect(response.status).toBe(200);
+    expect(response.body.item).toMatchObject({
+      id: "P-L-2026-016",
+      driveLink: "https://drive.example/project",
+      telegramLink: "https://t.me/project",
+      hubstaffLink: "https://hubstaff.example/project",
+      currentPhase: "workspace_setup"
+    });
+    expect(project.body.item).toMatchObject({
+      workspaceChecklist: "0 open setup tasks"
+    });
+    expect(tasks.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "TASK-PROJECT-SETUP-P-L-2026-016",
+          status: "done"
         })
       ])
     );
