@@ -43,6 +43,15 @@ describe("CRM API", () => {
     });
   });
 
+  it("returns related lead activities, tasks, and documents", async () => {
+    const response = await request(app).get("/api/leads/L-2026-014/related");
+
+    expect(response.status).toBe(200);
+    expect(response.body.activities.map((activity: { id: string }) => activity.id)).toEqual(["ACT-2026-001", "ACT-2026-002"]);
+    expect(response.body.tasks.map((task: { id: string }) => task.id)).toEqual(["TASK-2026-001"]);
+    expect(response.body.documents.map((document: { id: string }) => document.id)).toEqual(["DOC-2026-018"]);
+  });
+
   it("filters leads by status query", async () => {
     const response = await request(app).get("/api/leads?status=needs_info");
 

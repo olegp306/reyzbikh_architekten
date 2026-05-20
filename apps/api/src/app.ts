@@ -85,11 +85,29 @@ function paginateList(items: CrmRecord[], query: express.Request["query"]) {
   };
 }
 
+function recordsByLeadId(store: CrmStore, resourceName: "activities" | "tasks" | "documents", leadId: string) {
+  return store.list(resourceName).filter((record) => record.leadId === leadId || record.relatedEntityId === leadId);
+}
+
 function registerResourceRoutes(app: express.Express, store: CrmStore, definition: CrmResourceDefinition) {
   app.get(`/api/${definition.path}`, (request, response) => {
     const items = definition.name === "leads" ? applyLeadListQuery(withClientNames(store), request.query) : store.list(definition.name);
     response.json(paginateList(items, request.query));
   });
+
+  if (definition.name === "leads") {
+    app.get(`/api/${definition.path}/:id/related`, (request, response) => {
+      if (!store.has("leads", request.params.id)) {
+        return sendHttpError(response, createHttpError(404, "not_found", `leads record ${request.params.id} was not found`));
+      }
+
+      return response.json({
+        activities: recordsByLeadId(store, "activities", request.params.id),
+        tasks: recordsByLeadId(store, "tasks", request.params.id),
+        documents: recordsByLeadId(store, "documents", request.params.id)
+      });
+    });
+  }
 
   app.get(`/api/${definition.path}/:id`, (request, response) => {
     const item = store.get(definition.name, request.params.id);
