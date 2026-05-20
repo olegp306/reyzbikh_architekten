@@ -185,7 +185,11 @@ const defaultLeadForm: CreateLeadInput = {
   status: "new",
   outcome: "unknown",
   projectAddress: "",
-  missingData: ""
+  missingData: "",
+  rawInput: "",
+  preferredLanguage: "EN",
+  detectedLanguage: "EN",
+  replyLanguage: "EN"
 };
 
 const defaultImportText = JSON.stringify(
@@ -795,6 +799,26 @@ export function App() {
     }
   }
 
+  async function handleRecordColdTargetInterested(targetId: string) {
+    if (!entityWorkspaceName) {
+      return;
+    }
+
+    setTargetConversionState("saving");
+    setTargetConversionMessage("");
+
+    try {
+      const result = await recordColdTargetResponse(targetId, "responded_interested", "Interested response captured; review conversion.");
+      await refreshEntityWorkspace(entityWorkspaceName);
+      await refreshTaskQueue();
+      setTargetConversionState("saved");
+      setTargetConversionMessage(result.task ? `${result.target.id} interested, ${result.task.id} created` : `${result.target.id} interested`);
+    } catch (error) {
+      setTargetConversionState("error");
+      setTargetConversionMessage(error instanceof Error ? error.message : "Could not record interested response");
+    }
+  }
+
   async function handleSaveProjectWorkspaceLinks(projectId: string) {
     setTargetConversionState("saving");
     setTargetConversionMessage("");
@@ -803,7 +827,9 @@ export function App() {
       const result = await saveProjectWorkspaceLinks(projectId, {
         driveLink: `https://drive.example/${projectId}`,
         telegramLink: `https://t.me/${projectId.toLowerCase().replaceAll("-", "")}`,
-        hubstaffLink: `https://hubstaff.example/${projectId}`
+        whatsappLink: `https://wa.me/${projectId.replace(/\D/g, "") || "491700000000"}`,
+        hubstaffLink: `https://hubstaff.example/${projectId}`,
+        analysisLink: `https://analysis.example/${projectId}`
       });
       await refreshEntityWorkspace("projects");
       await refreshTaskQueue();
@@ -1034,7 +1060,11 @@ export function App() {
         ...leadForm,
         bgfM2: leadForm.bgfM2 || undefined,
         projectAddress: leadForm.projectAddress || undefined,
-        missingData: leadForm.missingData || undefined
+        missingData: leadForm.missingData || undefined,
+        rawInput: leadForm.rawInput || undefined,
+        preferredLanguage: leadForm.preferredLanguage || undefined,
+        detectedLanguage: leadForm.detectedLanguage || undefined,
+        replyLanguage: leadForm.replyLanguage || undefined
       });
       setSelectedLeadId(leadForm.id);
       setFormStatus("saved");
@@ -1504,6 +1534,39 @@ export function App() {
                   Project address
                   <input value={leadForm.projectAddress ?? ""} onChange={(event) => updateLeadForm("projectAddress", event.target.value)} />
                 </label>
+                <label>
+                  Preferred language
+                  <select value={leadForm.preferredLanguage ?? "EN"} onChange={(event) => updateLeadForm("preferredLanguage", event.target.value)}>
+                    <option value="EN">English</option>
+                    <option value="DE">German</option>
+                    <option value="RU">Russian</option>
+                  </select>
+                </label>
+                <label>
+                  Detected language
+                  <select value={leadForm.detectedLanguage ?? "EN"} onChange={(event) => updateLeadForm("detectedLanguage", event.target.value)}>
+                    <option value="EN">English</option>
+                    <option value="DE">German</option>
+                    <option value="RU">Russian</option>
+                  </select>
+                </label>
+                <label>
+                  Reply language
+                  <select value={leadForm.replyLanguage ?? "EN"} onChange={(event) => updateLeadForm("replyLanguage", event.target.value)}>
+                    <option value="EN">English</option>
+                    <option value="DE">German</option>
+                    <option value="RU">Russian</option>
+                  </select>
+                </label>
+                <label className="form-wide">
+                  Raw input
+                  <textarea
+                    value={leadForm.rawInput ?? ""}
+                    onChange={(event) => updateLeadForm("rawInput", event.target.value)}
+                    placeholder="Paste the original Telegram, WhatsApp, email, or call note."
+                    rows={3}
+                  />
+                </label>
                 <label className="form-wide">
                   Missing data
                   <input value={leadForm.missingData ?? ""} onChange={(event) => updateLeadForm("missingData", event.target.value)} />
@@ -1740,6 +1803,13 @@ export function App() {
                               type="button"
                             >
                               {targetConversionState === "saving" ? "Converting..." : "Convert"}
+                            </button>
+                            <button
+                              disabled={targetConversionState === "saving" || row.status === "responded_interested"}
+                              onClick={() => handleRecordColdTargetInterested(row.id)}
+                              type="button"
+                            >
+                              {targetConversionState === "saving" ? "Saving..." : "Interested"}
                             </button>
                             <button disabled={targetConversionState === "saving"} onClick={() => handleRecordColdTargetLater(row.id)} type="button">
                               {targetConversionState === "saving" ? "Saving..." : "Respond Later"}

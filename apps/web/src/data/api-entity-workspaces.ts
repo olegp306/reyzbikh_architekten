@@ -67,6 +67,10 @@ export type RecordColdTargetResponseResult = {
   activity: {
     id: string;
   };
+  task?: {
+    id: string;
+    taskType?: string;
+  };
 };
 
 export type ProjectWorkspaceLinksInput = {

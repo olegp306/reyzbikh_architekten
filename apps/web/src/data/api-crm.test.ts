@@ -383,7 +383,12 @@ describe("API CRM view model", () => {
       urgency: "medium",
       isStandard: true,
       status: "new",
-      outcome: "unknown"
+      outcome: "unknown",
+      rawInput: "WhatsApp: new EFH request",
+      preferredLanguage: "EN",
+      detectedLanguage: "EN",
+      replyLanguage: "EN",
+      missingData: "Plot number"
     });
 
     expect(fetchMock).toHaveBeenCalledWith(
@@ -391,7 +396,13 @@ describe("API CRM view model", () => {
       expect.objectContaining({
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: expect.stringContaining("\"id\":\"L-2026-099\"")
+        body: expect.stringContaining("\"rawInput\":\"WhatsApp: new EFH request\"")
+      })
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/leads",
+      expect.objectContaining({
+        body: expect.stringContaining("\"replyLanguage\":\"EN\"")
       })
     );
   });

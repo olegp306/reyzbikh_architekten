@@ -194,20 +194,22 @@ describe("entity workspace view models", () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       json: async () => ({
-        target: { id: "T-2026-002", outcome: "responded_later", nextTouchDate: "2026-08-18" },
-        activity: { id: "ACT-COLD-RESPONSE-T-2026-002-2026-05-20" }
+        target: { id: "T-2026-002", outcome: "responded_interested" },
+        activity: { id: "ACT-COLD-RESPONSE-T-2026-002-2026-05-20" },
+        task: { id: "TASK-COLD-CONVERT-T-2026-002", taskType: "manual_review" }
       })
     }));
     globalThis.fetch = fetchMock as unknown as typeof fetch;
 
-    const result = await recordColdTargetResponse("T-2026-002", "responded_later", "Asked to reconnect after summer.");
+    const result = await recordColdTargetResponse("T-2026-002", "responded_interested", "Asked for a call.");
 
     expect(fetchMock).toHaveBeenCalledWith("/api/cold-targets/T-2026-002/response", {
-      body: JSON.stringify({ outcome: "responded_later", summary: "Asked to reconnect after summer." }),
+      body: JSON.stringify({ outcome: "responded_interested", summary: "Asked for a call." }),
       headers: { "Content-Type": "application/json" },
       method: "POST"
     });
-    expect(result.target.outcome).toBe("responded_later");
+    expect(result.target.outcome).toBe("responded_interested");
+    expect(result.task?.id).toBe("TASK-COLD-CONVERT-T-2026-002");
   });
 
   it("saves project workspace links through the CRM API workflow", async () => {
@@ -228,14 +230,18 @@ describe("entity workspace view models", () => {
     const result = await saveProjectWorkspaceLinks("P-L-2026-016", {
       driveLink: "https://drive.example/project",
       telegramLink: "https://t.me/project",
-      hubstaffLink: "https://hubstaff.example/project"
+      whatsappLink: "https://wa.me/491700000000",
+      hubstaffLink: "https://hubstaff.example/project",
+      analysisLink: "https://analysis.example/project"
     });
 
     expect(fetchMock).toHaveBeenCalledWith("/api/projects/P-L-2026-016/workspace-links", {
       body: JSON.stringify({
         driveLink: "https://drive.example/project",
         telegramLink: "https://t.me/project",
-        hubstaffLink: "https://hubstaff.example/project"
+        whatsappLink: "https://wa.me/491700000000",
+        hubstaffLink: "https://hubstaff.example/project",
+        analysisLink: "https://analysis.example/project"
       }),
       headers: { "Content-Type": "application/json" },
       method: "POST"

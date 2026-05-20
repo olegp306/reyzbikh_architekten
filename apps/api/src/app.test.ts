@@ -1198,6 +1198,39 @@ describe("CRM API", () => {
     });
   });
 
+  it("creates manual lead intake with raw input and reply language", async () => {
+    const isolatedApp = createApp();
+
+    const response = await request(isolatedApp).post("/api/leads").send({
+      id: "L-2026-777",
+      clientId: "C-2026-009",
+      createdDate: "2026-05-20",
+      temperature: "warm",
+      requestType: "efh_standard",
+      urgency: "medium",
+      bgfM2: 160,
+      isStandard: true,
+      status: "new",
+      outcome: "unknown",
+      projectAddress: "Rosenheim",
+      missingData: "Plot number",
+      rawInput: "WhatsApp: We need LP1-4 for a house near Rosenheim.",
+      preferredLanguage: "EN",
+      detectedLanguage: "EN",
+      replyLanguage: "EN"
+    });
+
+    expect(response.status).toBe(201);
+    expect(response.body.item).toMatchObject({
+      id: "L-2026-777",
+      rawInput: expect.stringContaining("WhatsApp"),
+      preferredLanguage: "EN",
+      detectedLanguage: "EN",
+      replyLanguage: "EN",
+      missingData: "Plot number"
+    });
+  });
+
   it("registers an existing KP document before sending it", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-05-20T10:30:00.000Z"));
@@ -1582,6 +1615,42 @@ describe("CRM API", () => {
     });
   });
 
+  it("marks project workspace ready when every required link and lead role exists", async () => {
+    const isolatedApp = createApp();
+
+    await request(isolatedApp).patch("/api/leads/L-2026-016").send({ status: "won" });
+    await request(isolatedApp).post("/api/projects/P-L-2026-016/workspace-links").send({
+      driveLink: "https://drive.example/project",
+      telegramLink: "https://t.me/project",
+      whatsappLink: "https://wa.me/491700000000",
+      hubstaffLink: "https://hubstaff.example/project",
+      analysisLink: "https://analysis.example/project"
+    });
+    await request(isolatedApp).post("/api/projects/P-L-2026-016/team-members").send({
+      personName: "Katya Reyzbikh",
+      role: "main_architect",
+      email: "katya@example.com"
+    });
+
+    const response = await request(isolatedApp).get("/api/projects/P-L-2026-016/workspace-readiness");
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      projectId: "P-L-2026-016",
+      ready: true,
+      requiredLinks: [
+        { field: "driveLink", complete: true },
+        { field: "telegramLink", complete: true },
+        { field: "whatsappLink", complete: true },
+        { field: "hubstaffLink", complete: true },
+        { field: "analysisLink", complete: true }
+      ],
+      teamRoles: [{ role: "main_architect", assigned: true }],
+      openSetupTasks: 0,
+      checklist: "5 of 5 links, 1 roles, 0 open setup tasks"
+    });
+  });
+
   it("assigns a project team role and records the onboarding activity", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-05-20T12:00:00.000Z"));
@@ -1801,6 +1870,41 @@ describe("CRM API", () => {
       sourceWorkflow: "L02"
     });
     expect(tasks.body.items.filter((task: { id: string }) => task.id.startsWith("TASK-COLD-NEXT-T-2026-002"))).toHaveLength(0);
+
+    vi.useRealTimers();
+  });
+
+  it("creates a conversion review task when a cold target responds interested", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-20T14:00:00.000Z"));
+    const isolatedApp = createApp();
+
+    const response = await request(isolatedApp).post("/api/cold-targets/T-2026-002/response").send({
+      outcome: "responded_interested",
+      summary: "Asked for a call about LP1-4 support."
+    });
+    const tasks = await request(isolatedApp).get("/api/tasks?targetId=T-2026-002&limit=100");
+
+    expect(response.status).toBe(200);
+    expect(response.body.target).toMatchObject({
+      id: "T-2026-002",
+      outcome: "responded_interested"
+    });
+    expect(response.body.task).toMatchObject({
+      id: "TASK-COLD-CONVERT-T-2026-002",
+      taskType: "manual_review",
+      dueDate: "2026-05-21",
+      sourceWorkflow: "L02",
+      status: "open"
+    });
+    expect(tasks.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "TASK-COLD-CONVERT-T-2026-002",
+          status: "open"
+        })
+      ])
+    );
 
     vi.useRealTimers();
   });

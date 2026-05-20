@@ -1112,7 +1112,39 @@ function recordColdTargetResponse(store: CrmStore, target: CrmRecord, input: Crm
       });
   }
 
-  return { target: updatedTarget, activity };
+  let task: CrmRecord | undefined;
+
+  if (outcome === "responded_interested") {
+    const taskId = `TASK-COLD-CONVERT-${targetId}`;
+    const existingTask = store.get("tasks", taskId);
+    if (existingTask) {
+      task = existingTask;
+    } else {
+      const createdTask = store.create("tasks", {
+        id: taskId,
+        createdAt: now.toISOString(),
+        dueDate: datePlusDays(now, 1),
+        owner: "Katya",
+        relatedEntityType: "cold-target",
+        relatedEntityId: targetId,
+        targetId,
+        taskType: "manual_review",
+        priority: "high",
+        title: `Review interested cold response: ${String(target.companyName ?? target.name ?? targetId)}`,
+        description: summary,
+        sourceWorkflow: "L02",
+        status: "open"
+      });
+
+      if (isHttpError(createdTask)) {
+        return createdTask;
+      }
+
+      task = createdTask;
+    }
+  }
+
+  return { target: updatedTarget, activity, task };
 }
 
 function publishContentCase(store: CrmStore, contentCase: CrmRecord, input: CrmRecord, now: Date) {
