@@ -378,6 +378,18 @@ describe("CRM API", () => {
         })
       ])
     );
+    expect(related.body.documents).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "DOC-KP-SENT-L-2026-016-2026-05-20",
+          documentDate: "2026-05-20",
+          documentStatus: "sent",
+          documentType: "honorarangebot",
+          leadId: "L-2026-016",
+          title: "Angebot LP1-4 Fam. Ivanov"
+        })
+      ])
+    );
   });
 
   it("does not duplicate the KP sent workflow when the lead is already marked sent", async () => {

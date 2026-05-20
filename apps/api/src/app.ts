@@ -240,6 +240,7 @@ function createLeadKpSentWorkflowRecords(store: CrmStore, lead: CrmRecord): CrmR
   const followupDate = typeof lead.followupDate === "string" ? lead.followupDate : datePlusDays(today, 7);
   const clientName = typeof leadWithClient.clientName === "string" ? leadWithClient.clientName : "Unknown client";
   const suffix = `${lead.id}-${followupDate}`;
+  const documentSuffix = `${lead.id}-${today.toISOString().slice(0, 10)}`;
 
   store.create("activities", {
     id: `ACT-KP-SENT-${suffix}`,
@@ -272,6 +273,22 @@ function createLeadKpSentWorkflowRecords(store: CrmStore, lead: CrmRecord): CrmR
     description: "Check whether they want to proceed after KP.",
     sourceWorkflow: "L01",
     status: "open"
+  });
+
+  store.create("documents", {
+    id: `DOC-KP-SENT-${documentSuffix}`,
+    createdAt: today.toISOString(),
+    documentDate: today.toISOString().slice(0, 10),
+    documentType: "honorarangebot",
+    documentStatus: "sent",
+    title: `Angebot LP1-4 ${clientName}`,
+    clientId: lead.clientId,
+    leadId: lead.id,
+    templateSource: "KP_Template_LP1-4",
+    fileLink: `docs://offers/DOC-KP-SENT-${documentSuffix}`,
+    version: "v1",
+    language: "DE",
+    owner: "Katya"
   });
 
   return {
