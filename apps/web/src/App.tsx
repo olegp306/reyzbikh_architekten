@@ -24,6 +24,7 @@ import {
   type LeadSort
 } from "./data/lead-filters";
 import { createLeadDetailTabCounts, filterLeadDetailEvents, leadDetailTabs, type LeadDetailTab } from "./data/lead-detail-tabs";
+import { loadDocumentListViewModel, type DocumentListQuery, type DocumentListViewModel } from "./data/api-documents";
 import { createTaskExportPath, loadTaskQueueViewModel, type TaskQueueQuery, type TaskQueueViewModel } from "./data/api-tasks";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
 import { createLeadLoadingLabel, createRequestSequencer, leadSearchDebounceMs, loadingLeadRowsLabel } from "./data/request-state";
@@ -61,6 +62,13 @@ const fallbackTaskQueue: TaskQueueViewModel = {
   total: 0,
   openTotal: 0,
   urgentTotal: 0
+};
+
+const fallbackDocumentList: DocumentListViewModel = {
+  rows: [],
+  total: 0,
+  sentTotal: 0,
+  draftTotal: 0
 };
 
 const defaultLeadForm: CreateLeadInput = {
@@ -126,6 +134,11 @@ export function App() {
   const [taskQueueOwner, setTaskQueueOwner] = useState("");
   const [taskQueueDueDate, setTaskQueueDueDate] = useState("");
   const [taskQueueSort, setTaskQueueSort] = useState<TaskQueueQuery["sort"]>("dueDate");
+  const [documentList, setDocumentList] = useState<DocumentListViewModel>(fallbackDocumentList);
+  const [documentListState, setDocumentListState] = useState<SyncState>("loading");
+  const [documentStatusFilter, setDocumentStatusFilter] = useState("");
+  const [documentTypeFilter, setDocumentTypeFilter] = useState("");
+  const [documentLeadFilter, setDocumentLeadFilter] = useState("");
   const [selectedLeadId, setSelectedLeadId] = useState("L-2026-014");
   const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
@@ -166,6 +179,14 @@ export function App() {
       dueDate: taskQueueDueDate || undefined,
       owner: taskQueueOwner || undefined,
       sort: taskQueueSort
+    };
+  }
+
+  function createDocumentListQuery(): DocumentListQuery {
+    return {
+      documentStatus: documentStatusFilter || undefined,
+      documentType: documentTypeFilter || undefined,
+      leadId: documentLeadFilter || undefined
     };
   }
 
@@ -257,6 +278,28 @@ export function App() {
       active = false;
     };
   }, [taskQueueDueDate, taskQueueOwner, taskQueueSort]);
+
+  useEffect(() => {
+    let active = true;
+    setDocumentListState("loading");
+
+    loadDocumentListViewModel(createDocumentListQuery())
+      .then((nextDocumentList) => {
+        if (active) {
+          setDocumentList(nextDocumentList);
+          setDocumentListState("loaded");
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setDocumentListState("error");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [documentLeadFilter, documentStatusFilter, documentTypeFilter]);
 
   function updateLeadForm(field: keyof CreateLeadInput, value: string | boolean | number | undefined) {
     setLeadForm((current) => ({ ...current, [field]: value }));
@@ -429,8 +472,10 @@ export function App() {
             ))}
           </select>
           <div className="header-actions">
-            {activeNavigation === "Tasks" ? (
-              <span className={`sync-state ${taskQueueState}`}>{syncStateLabel(taskQueueState)}</span>
+            {activeNavigation === "Tasks" || activeNavigation === "Documents" ? (
+              <span className={`sync-state ${activeNavigation === "Tasks" ? taskQueueState : documentListState}`}>
+                {syncStateLabel(activeNavigation === "Tasks" ? taskQueueState : documentListState)}
+              </span>
             ) : (
               <>
                 <span className={`sync-state ${syncState}`}>{syncStateLabel(syncState)}</span>
@@ -676,6 +721,115 @@ export function App() {
                   </tbody>
                 </table>
                 {taskActionMessage ? <span className={`form-message task-queue-message ${taskActionState}`}>{taskActionMessage}</span> : null}
+              </section>
+            </>
+          ) : activeNavigation === "Documents" ? (
+            <>
+              <div className="kpis document-kpis">
+                <div className="kpi">
+                  <div className="label">Documents</div>
+                  <div className="value">{documentList.total}</div>
+                  <div className="hint">Current filtered set</div>
+                </div>
+                <div className="kpi">
+                  <div className="label">Sent</div>
+                  <div className="value">{documentList.sentTotal}</div>
+                  <div className="hint">Client-facing documents</div>
+                </div>
+                <div className="kpi">
+                  <div className="label">Draft</div>
+                  <div className="value">{documentList.draftTotal}</div>
+                  <div className="hint">Needs review</div>
+                </div>
+              </div>
+
+              <section className="panel document-list-panel">
+                <div className="panel-head">
+                  <div>
+                    <h2>Documents</h2>
+                    <span className="table-summary">{documentList.total} documents</span>
+                  </div>
+                  <div className="table-tools">
+                    <select
+                      aria-label="Document status"
+                      className="lead-sort"
+                      onChange={(event) => setDocumentStatusFilter(event.target.value)}
+                      value={documentStatusFilter}
+                    >
+                      <option value="">All status</option>
+                      <option value="draft">Draft</option>
+                      <option value="review">Review</option>
+                      <option value="sent">Sent</option>
+                      <option value="signed">Signed</option>
+                    </select>
+                    <select
+                      aria-label="Document type"
+                      className="lead-sort document-type-filter"
+                      onChange={(event) => setDocumentTypeFilter(event.target.value)}
+                      value={documentTypeFilter}
+                    >
+                      <option value="">All types</option>
+                      <option value="honorarangebot">Honorarangebot</option>
+                      <option value="vertrag">Vertrag</option>
+                      <option value="rechnung">Rechnung</option>
+                    </select>
+                    <input
+                      aria-label="Document lead"
+                      className="lead-search document-lead-filter"
+                      onChange={(event) => setDocumentLeadFilter(event.target.value)}
+                      placeholder="Lead ID"
+                      value={documentLeadFilter}
+                    />
+                    <button
+                      className="ghost"
+                      disabled={!documentStatusFilter && !documentTypeFilter && !documentLeadFilter}
+                      onClick={() => {
+                        setDocumentStatusFilter("");
+                        setDocumentTypeFilter("");
+                        setDocumentLeadFilter("");
+                      }}
+                      type="button"
+                    >
+                      Reset
+                    </button>
+                    <span className={`sync-state ${documentListState}`}>{syncStateLabel(documentListState)}</span>
+                  </div>
+                </div>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Document</th>
+                      <th className="col-document-date">Date</th>
+                      <th className="col-status">Status</th>
+                      <th className="col-owner">Owner</th>
+                      <th className="col-document-amount">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {documentList.rows.map((document) => (
+                      <tr key={document.id}>
+                        <td>
+                          {document.title}
+                          <br />
+                          <span className="muted">{document.detail}</span>
+                        </td>
+                        <td>{document.documentDate}</td>
+                        <td>
+                          <span className="status project">{document.status}</span>
+                        </td>
+                        <td>{document.owner}</td>
+                        <td>{document.amount}</td>
+                      </tr>
+                    ))}
+                    {documentList.rows.length === 0 ? (
+                      <tr>
+                        <td className="empty-row" colSpan={5}>
+                          {documentListState === "loading" ? "Loading documents..." : "No documents match this view."}
+                        </td>
+                      </tr>
+                    ) : null}
+                  </tbody>
+                </table>
               </section>
             </>
           ) : (
