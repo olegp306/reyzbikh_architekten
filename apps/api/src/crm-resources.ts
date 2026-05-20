@@ -75,6 +75,12 @@ export const crmResources: CrmResourceDefinition[] = [
     ]
   },
   {
+    name: "price-table",
+    path: "price-table",
+    enumRules: [],
+    relationshipRules: []
+  },
+  {
     name: "cold-targets",
     path: "cold-targets",
     enumRules: [

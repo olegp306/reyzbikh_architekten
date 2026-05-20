@@ -105,6 +105,14 @@ describe("CRM API", () => {
     expect(byOwner.body.items.map((contentCase: { id: string }) => contentCase.id)).toEqual(["CASE-2026-902"]);
   });
 
+  it("filters price table rows by year and BGF range", async () => {
+    const response = await request(app).get("/api/price-table?year=2026&bgfM2=146");
+
+    expect(response.status).toBe(200);
+    expect(response.body.items.map((row: { id: string }) => row.id)).toEqual(["PRICE-2026-010"]);
+    expect(response.body.meta).toEqual({ total: 1, limit: 1, offset: 0 });
+  });
+
   it("returns related lead activities, tasks, and documents", async () => {
     const response = await request(app).get("/api/leads/L-2026-014/related");
 

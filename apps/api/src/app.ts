@@ -46,6 +46,11 @@ function queryInteger(value: unknown, fallback: number): number {
   return Number.isInteger(parsed) && parsed >= 0 ? parsed : fallback;
 }
 
+function queryNumber(value: unknown): number | undefined {
+  const parsed = Number(queryValue(value));
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
 function leadSearchText(lead: CrmRecord): string {
   return [lead.id, lead.clientName, lead.requestType]
     .filter((value): value is string => typeof value === "string")
@@ -149,6 +154,22 @@ function applyContentListQuery(items: CrmRecord[], query: express.Request["query
   return result;
 }
 
+function applyPriceTableQuery(items: CrmRecord[], query: express.Request["query"]) {
+  const year = queryNumber(query.year);
+  const bgfM2 = queryNumber(query.bgfM2);
+  let result = items;
+
+  if (year !== undefined) {
+    result = result.filter((row) => row.year === year);
+  }
+
+  if (bgfM2 !== undefined) {
+    result = result.filter((row) => Number(row.bgfFrom) <= bgfM2 && bgfM2 <= Number(row.bgfTo));
+  }
+
+  return result;
+}
+
 function listResourceItems(store: CrmStore, definition: CrmResourceDefinition, query: express.Request["query"]) {
   if (definition.name === "leads") {
     return applyLeadListQuery(withClientNames(store), query);
@@ -164,6 +185,10 @@ function listResourceItems(store: CrmStore, definition: CrmResourceDefinition, q
 
   if (definition.name === "content") {
     return applyContentListQuery(store.list("content"), query);
+  }
+
+  if (definition.name === "price-table") {
+    return applyPriceTableQuery(store.list("price-table"), query);
   }
 
   return store.list(definition.name);

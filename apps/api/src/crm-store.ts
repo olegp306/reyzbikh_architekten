@@ -5,6 +5,7 @@ import {
   sampleContentCases,
   sampleDocuments,
   sampleLeads,
+  samplePriceRows,
   sampleProjects,
   sampleTasks
 } from "@reyzbikh/database";
@@ -15,7 +16,16 @@ export type CrmRecord = {
   [key: string]: unknown;
 };
 
-export type ResourceName = "clients" | "leads" | "projects" | "cold-targets" | "activities" | "tasks" | "documents" | "content";
+export type ResourceName =
+  | "clients"
+  | "leads"
+  | "projects"
+  | "price-table"
+  | "cold-targets"
+  | "activities"
+  | "tasks"
+  | "documents"
+  | "content";
 
 type ResourceMap = Map<string, CrmRecord>;
 
@@ -23,6 +33,7 @@ const seedData: Record<ResourceName, CrmRecord[]> = {
   clients: sampleClients as CrmRecord[],
   leads: sampleLeads as CrmRecord[],
   projects: sampleProjects as CrmRecord[],
+  "price-table": samplePriceRows as CrmRecord[],
   "cold-targets": sampleColdTargets as CrmRecord[],
   activities: sampleActivities as CrmRecord[],
   tasks: sampleTasks as CrmRecord[],
