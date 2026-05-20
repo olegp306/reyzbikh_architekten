@@ -46,12 +46,36 @@ const rows: LeadRow[] = [
     nextTask: "",
     nextTaskDate: "",
     owner: "Katya"
+  },
+  {
+    id: "L-4",
+    client: "D",
+    meta: "",
+    request: "",
+    bgf: "-",
+    status: "New",
+    statusTone: "active",
+    nextTask: "",
+    nextTaskDate: "",
+    owner: "Katya"
+  },
+  {
+    id: "L-5",
+    client: "E",
+    meta: "",
+    request: "",
+    bgf: "-",
+    status: "Lost",
+    statusTone: "lost",
+    nextTask: "",
+    nextTaskDate: "",
+    owner: "Katya"
   }
 ];
 
 describe("lead filters", () => {
   it("keeps all rows for the All filter", () => {
-    expect(filterLeadRows(rows, "All").map((lead) => lead.id)).toEqual(["L-1", "L-2", "L-3"]);
+    expect(filterLeadRows(rows, "All").map((lead) => lead.id)).toEqual(["L-1", "L-2", "L-3", "L-4", "L-5"]);
   });
 
   it("filters rows by visible status labels", () => {
@@ -62,8 +86,13 @@ describe("lead filters", () => {
     expect(filterLeadRows(rows, "Won").map((lead) => lead.id)).toEqual(["L-3"]);
   });
 
+  it("filters new and lost rows by visible status labels", () => {
+    expect(filterLeadRows(rows, "New").map((lead) => lead.id)).toEqual(["L-4"]);
+    expect(filterLeadRows(rows, "Lost").map((lead) => lead.id)).toEqual(["L-5"]);
+  });
+
   it("exposes the approved filter order", () => {
-    expect(leadFilterOptions).toEqual(["All", "KP sent", "Needs info", "Manual price", "Won"]);
+    expect(leadFilterOptions).toEqual(["All", "New", "Needs info", "Manual price", "KP sent", "Won", "Lost"]);
   });
 
   it("searches by id, client, and request text without case sensitivity", () => {
@@ -79,7 +108,7 @@ describe("lead filters", () => {
   });
 
   it("keeps all rows for blank search text", () => {
-    expect(searchLeadRows(rows, "   ").map((lead) => lead.id)).toEqual(["L-1", "L-2", "L-3"]);
+    expect(searchLeadRows(rows, "   ").map((lead) => lead.id)).toEqual(["L-1", "L-2", "L-3", "L-4", "L-5"]);
   });
 
   it("exposes the approved sort order", () => {

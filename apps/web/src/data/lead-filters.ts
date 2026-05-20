@@ -1,16 +1,18 @@
 import type { LeadRow } from "./sample-crm";
 
-export const leadFilterOptions = ["All", "KP sent", "Needs info", "Manual price", "Won"] as const;
+export const leadFilterOptions = ["All", "New", "Needs info", "Manual price", "KP sent", "Won", "Lost"] as const;
 export type LeadFilter = (typeof leadFilterOptions)[number];
 
 export const leadSortOptions = ["Newest", "Client", "Status"] as const;
 export type LeadSort = (typeof leadSortOptions)[number];
 
 const filterStatus: Record<Exclude<LeadFilter, "All">, LeadRow["status"]> = {
+  New: "New",
   "KP sent": "KP sent",
   "Needs info": "Needs info",
   "Manual price": "Manual price",
-  Won: "Converted"
+  Won: "Converted",
+  Lost: "Lost"
 };
 
 export function filterLeadRows(rows: LeadRow[], filter: LeadFilter): LeadRow[] {
