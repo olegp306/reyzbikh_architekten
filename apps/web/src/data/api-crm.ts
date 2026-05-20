@@ -59,6 +59,8 @@ export type CrmViewModel = {
   dashboardMetrics: DashboardMetric[];
   leadRows: LeadRow[];
   leadTotal: number;
+  leadLimit: number;
+  leadOffset: number;
   selectedLead: {
     id: string;
     title: string;
@@ -172,6 +174,8 @@ export function createCrmViewModelFromApi(payload: ApiCrmPayload, selectedLeadId
     })),
     leadRows: payload.leads.items.map((lead) => createLeadRow(lead, lead.id === selected?.id)),
     leadTotal: payload.leads.meta?.total ?? payload.leads.items.length,
+    leadLimit: payload.leads.meta?.limit ?? payload.leads.items.length,
+    leadOffset: payload.leads.meta?.offset ?? 0,
     selectedLead: createSelectedLead(selected),
     selectedLeadEvents: [
       {

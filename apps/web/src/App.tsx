@@ -27,6 +27,8 @@ const fallbackViewModel: CrmViewModel = {
   dashboardMetrics,
   leadRows,
   leadTotal: leadRows.length,
+  leadLimit: leadRows.length,
+  leadOffset: 0,
   selectedLead: {
     ...selectedLead,
     id: "L-2026-014",

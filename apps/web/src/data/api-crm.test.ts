@@ -82,6 +82,8 @@ describe("API CRM view model", () => {
 
     expect(viewModel.leadRows).toHaveLength(1);
     expect(viewModel.leadTotal).toBe(3);
+    expect(viewModel.leadLimit).toBe(1);
+    expect(viewModel.leadOffset).toBe(0);
   });
 
   it("maps new and lost lead statuses without falling back to needs info", () => {
