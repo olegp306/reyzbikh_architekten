@@ -27,6 +27,7 @@ import { createLeadDetailTabCounts, filterLeadDetailEvents, leadDetailTabs, type
 import { createContentExportPath, loadContentListViewModel, type ContentListQuery, type ContentListViewModel } from "./data/api-content";
 import { createDocumentExportPath, loadDocumentListViewModel, type DocumentListQuery, type DocumentListViewModel } from "./data/api-documents";
 import {
+  convertColdTarget,
   loadEntityWorkspaceViewModel,
   type EntityWorkspaceName,
   type EntityWorkspaceViewModel
@@ -198,6 +199,8 @@ export function App() {
   const [priceTableBgf, setPriceTableBgf] = useState("");
   const [entityWorkspace, setEntityWorkspace] = useState<EntityWorkspaceViewModel>(fallbackEntityWorkspace);
   const [entityWorkspaceState, setEntityWorkspaceState] = useState<SyncState>("loading");
+  const [targetConversionState, setTargetConversionState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [targetConversionMessage, setTargetConversionMessage] = useState("");
   const [selectedLeadId, setSelectedLeadId] = useState("L-2026-014");
   const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
@@ -287,6 +290,19 @@ export function App() {
       })
       .catch(() => {
         setTaskQueueState("error");
+      });
+  }
+
+  function refreshEntityWorkspace(kind: EntityWorkspaceName) {
+    setEntityWorkspaceState("loading");
+
+    return loadEntityWorkspaceViewModel(kind)
+      .then((nextEntityWorkspace) => {
+        setEntityWorkspace(nextEntityWorkspace);
+        setEntityWorkspaceState("loaded");
+      })
+      .catch(() => {
+        setEntityWorkspaceState("error");
       });
   }
 
@@ -457,6 +473,26 @@ export function App() {
       active = false;
     };
   }, [entityWorkspaceName]);
+
+  async function handleConvertColdTarget(targetId: string) {
+    if (!entityWorkspaceName) {
+      return;
+    }
+
+    setTargetConversionState("saving");
+    setTargetConversionMessage("");
+
+    try {
+      const result = await convertColdTarget(targetId);
+      await refreshEntityWorkspace(entityWorkspaceName);
+      await refreshCrmViewModel();
+      setTargetConversionState("saved");
+      setTargetConversionMessage(`${result.target.id} converted to ${result.lead.id}`);
+    } catch (error) {
+      setTargetConversionState("error");
+      setTargetConversionMessage(error instanceof Error ? error.message : "Could not convert cold target");
+    }
+  }
 
   function updateLeadForm(field: keyof CreateLeadInput, value: string | boolean | number | undefined) {
     setLeadForm((current) => ({ ...current, [field]: value }));
@@ -807,6 +843,7 @@ export function App() {
                       <th className="col-status">Status</th>
                       <th>Context</th>
                       <th>Note</th>
+                      {entityWorkspaceName === "cold-targets" ? <th className="col-actions">Action</th> : null}
                     </tr>
                   </thead>
                   <tbody>
@@ -822,17 +859,31 @@ export function App() {
                         </td>
                         <td>{row.meta}</td>
                         <td>{row.note}</td>
+                        {entityWorkspaceName === "cold-targets" ? (
+                          <td>
+                            <button
+                              disabled={targetConversionState === "saving" || row.status === "responded_interested"}
+                              onClick={() => handleConvertColdTarget(row.id)}
+                              type="button"
+                            >
+                              {targetConversionState === "saving" ? "Converting..." : "Convert"}
+                            </button>
+                          </td>
+                        ) : null}
                       </tr>
                     ))}
                     {entityWorkspace.rows.length === 0 ? (
                       <tr>
-                        <td className="empty-row" colSpan={4}>
+                        <td className="empty-row" colSpan={entityWorkspaceName === "cold-targets" ? 5 : 4}>
                           {entityWorkspaceState === "loading" ? `Loading ${entityWorkspace.title.toLowerCase()}...` : "No records yet."}
                         </td>
                       </tr>
                     ) : null}
                   </tbody>
                 </table>
+                {targetConversionMessage && entityWorkspaceName === "cold-targets" ? (
+                  <div className={`form-message ${targetConversionState}`}>{targetConversionMessage}</div>
+                ) : null}
               </section>
             </>
           ) : activeNavigation === "Tasks" ? (

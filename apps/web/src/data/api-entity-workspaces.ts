@@ -31,6 +31,20 @@ export type EntityWorkspaceViewModel = {
   kpis: EntityWorkspaceKpi[];
 };
 
+export type ConvertColdTargetResult = {
+  created: boolean;
+  client: {
+    id: string;
+  };
+  lead: {
+    id: string;
+  };
+  target: {
+    id: string;
+    outcome: string;
+  };
+};
+
 const titles: Record<EntityWorkspaceName, EntityWorkspaceViewModel["title"]> = {
   clients: "Clients",
   projects: "Projects",
@@ -150,4 +164,14 @@ export async function loadEntityWorkspaceViewModel(kind: EntityWorkspaceName): P
   }
 
   return createEntityWorkspaceViewModelFromApi(kind, (await response.json()) as ApiEntityListResponse);
+}
+
+export async function convertColdTarget(id: string): Promise<ConvertColdTargetResult> {
+  const response = await fetch(`/api/cold-targets/${id}/convert`, { method: "POST" });
+
+  if (!response.ok) {
+    throw new Error(`CRM API request failed: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json() as Promise<ConvertColdTargetResult>;
 }

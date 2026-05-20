@@ -558,6 +558,10 @@ tr.selected {
   width: 108px;
 }
 
+.col-actions {
+  width: 128px;
+}
+
 .task-queue-panel table {
   min-width: 840px;
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createEntityWorkspaceViewModelFromApi, loadEntityWorkspaceViewModel } from "./api-entity-workspaces";
+import { convertColdTarget, createEntityWorkspaceViewModelFromApi, loadEntityWorkspaceViewModel } from "./api-entity-workspaces";
 
 const originalFetch = globalThis.fetch;
 
@@ -117,5 +117,24 @@ describe("entity workspace view models", () => {
     await loadEntityWorkspaceViewModel("projects");
 
     expect(fetchMock).toHaveBeenCalledWith("/api/projects");
+  });
+
+  it("converts cold targets through the CRM API workflow", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 201,
+      json: async () => ({
+        created: true,
+        client: { id: "C-T-2026-001" },
+        lead: { id: "L-T-2026-001" },
+        target: { id: "T-2026-001", outcome: "responded_interested" }
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await convertColdTarget("T-2026-001");
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/cold-targets/T-2026-001/convert", { method: "POST" });
+    expect(result.lead.id).toBe("L-T-2026-001");
   });
 });
