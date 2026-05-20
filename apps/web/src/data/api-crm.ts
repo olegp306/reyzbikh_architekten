@@ -135,6 +135,21 @@ export type RegisterKpDocumentResult = {
   };
 };
 
+export type RequestLeadMissingInfoResult = {
+  lead: {
+    id: string;
+    status: string;
+    followupDate?: string;
+  };
+  task: {
+    id: string;
+    status: string;
+  };
+  activity: {
+    id: string;
+  };
+};
+
 export type LeadPricePreviewResult = {
   leadId: string;
   priceRowId?: string;
@@ -645,6 +660,20 @@ export async function registerKpDocument(id: string, input: RegisterKpDocumentIn
   }
 
   return response.json() as Promise<RegisterKpDocumentResult>;
+}
+
+export async function requestLeadMissingInfo(id: string, summary: string): Promise<RequestLeadMissingInfoResult> {
+  const response = await fetch(`/api/leads/${id}/request-info`, {
+    body: JSON.stringify({ summary }),
+    headers: { "Content-Type": "application/json" },
+    method: "POST"
+  });
+
+  if (!response.ok) {
+    throw await createApiError(response);
+  }
+
+  return response.json() as Promise<RequestLeadMissingInfoResult>;
 }
 
 export async function sendKp(id: string, channel = "system"): Promise<SendKpResult> {

@@ -13,6 +13,7 @@ import {
   loadCrmViewModelForLead,
   previewLeadPrice,
   registerKpDocument,
+  requestLeadMissingInfo,
   sendKp,
   updateLead
 } from "./api-crm";
@@ -889,6 +890,29 @@ describe("API CRM view model", () => {
     });
     expect(result.item.documentStatus).toBe("draft");
     expect(result.lead.status).toBe("kp_draft_created");
+  });
+
+  it("requests missing lead information through the CRM API workflow", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 201,
+      json: async () => ({
+        lead: { id: "L-2026-016", status: "needs_info", followupDate: "2026-05-22" },
+        task: { id: "TASK-MISSING-INFO-L-2026-016-2026-05-22", status: "open" },
+        activity: { id: "ACT-MISSING-INFO-L-2026-016-2026-05-20" }
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await requestLeadMissingInfo("L-2026-016", "Please clarify plot address.");
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/leads/L-2026-016/request-info", {
+      body: JSON.stringify({ summary: "Please clarify plot address." }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST"
+    });
+    expect(result.lead.status).toBe("needs_info");
+    expect(result.task.status).toBe("open");
   });
 
   it("marks KP documents as sent through the CRM API workflow", async () => {

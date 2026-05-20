@@ -155,8 +155,9 @@ describe("API content list view model", () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       json: async () => ({
-        item: { id: "CASE-2026-001", status: "drafted", transcript: "Transcript", missingMaterials: "Screenshot" },
-        activity: { id: "ACT-CONTENT-DRAFT-CASE-2026-001-2026-05-20" }
+        item: { id: "CASE-2026-001", status: "needs_visuals", transcript: "Transcript", missingMaterials: "Screenshot" },
+        activity: { id: "ACT-CONTENT-DRAFT-CASE-2026-001-2026-05-20" },
+        task: { id: "TASK-CONTENT-MATERIALS-CASE-2026-001", status: "open" }
       })
     }));
     globalThis.fetch = fetchMock as unknown as typeof fetch;
@@ -171,7 +172,8 @@ describe("API content list view model", () => {
       headers: { "Content-Type": "application/json" },
       method: "POST"
     });
-    expect(result.item.status).toBe("drafted");
+    expect(result.item.status).toBe("needs_visuals");
+    expect(result.task?.status).toBe("open");
   });
 
   it("schedules content cases through the CRM API workflow", async () => {

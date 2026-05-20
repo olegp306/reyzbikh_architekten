@@ -776,6 +776,73 @@ function registerLeadKpDocument(store: CrmStore, lead: CrmRecord, input: CrmReco
   return { item, lead: withClientName(store, updatedLead) };
 }
 
+function requestLeadMissingInfo(store: CrmStore, lead: CrmRecord, input: CrmRecord, now: Date) {
+  const leadWithClient = withClientName(store, lead);
+  const clientName = typeof leadWithClient.clientName === "string" ? leadWithClient.clientName : "Unknown client";
+  const summary =
+    typeof input.summary === "string" && input.summary.trim()
+      ? input.summary.trim()
+      : lead.missingData ?? "Clarify missing lead intake information.";
+  const dueDate = datePlusDays(now, 2);
+  const taskId = `TASK-MISSING-INFO-${lead.id}-${dueDate}`;
+
+  const updatedLead = store.update("leads", String(lead.id), {
+    ...lead,
+    status: "needs_info",
+    followupDate: dueDate
+  });
+
+  if (isHttpError(updatedLead)) {
+    return updatedLead;
+  }
+
+  const task =
+    store.get("tasks", taskId) ??
+    store.create("tasks", {
+      id: taskId,
+      createdAt: now.toISOString(),
+      dueDate,
+      owner: "Katya",
+      relatedEntityType: "lead",
+      relatedEntityId: lead.id,
+      clientId: lead.clientId,
+      leadId: lead.id,
+      taskType: "manual_review",
+      priority: lead.urgency ?? "medium",
+      title: `Request missing information: ${clientName}`,
+      description: summary,
+      sourceWorkflow: "L01",
+      status: "open"
+    });
+
+  if (isHttpError(task)) {
+    return task;
+  }
+
+  const activity = store.create("activities", {
+    id: `ACT-MISSING-INFO-${lead.id}-${now.toISOString().slice(0, 10)}`,
+    createdAt: now.toISOString(),
+    activityDate: now.toISOString().slice(0, 10),
+    relatedEntityType: "lead",
+    relatedEntityId: lead.id,
+    clientId: lead.clientId,
+    leadId: lead.id,
+    activityType: "system_note",
+    direction: "outbound",
+    channel: "system",
+    subject: "Missing information requested",
+    summary,
+    sourceWorkflow: "L01",
+    owner: "Katya"
+  });
+
+  if (isHttpError(activity)) {
+    return activity;
+  }
+
+  return { lead: withClientName(store, updatedLead), task, activity };
+}
+
 function markLeadKpSent(store: CrmStore, lead: CrmRecord, input: CrmRecord, now: Date) {
   if (lead.status === "kp_sent") {
     const existingDocument = store
@@ -1031,6 +1098,20 @@ function recordColdTargetResponse(store: CrmStore, target: CrmRecord, input: Crm
     return activity;
   }
 
+  if (outcome === "not_fit" || outcome === "not_interested") {
+    store
+      .list("tasks")
+      .filter((task) => task.targetId === targetId && task.taskType === "cadence_touch" && task.status === "open")
+      .forEach((task) => {
+        store.update("tasks", String(task.id), {
+          ...task,
+          status: "cancelled",
+          completedAt: now.toISOString(),
+          completionSummary: summary
+        });
+      });
+  }
+
   return { target: updatedTarget, activity };
 }
 
@@ -1254,11 +1335,13 @@ function submitContentCaseForReview(store: CrmStore, contentCase: CrmRecord, now
 }
 
 function draftContentCase(store: CrmStore, contentCase: CrmRecord, input: CrmRecord, now: Date) {
+  const missingMaterials = typeof input.missingMaterials === "string" ? input.missingMaterials : contentCase.missingMaterials;
+  const hasMissingMaterials = typeof missingMaterials === "string" && missingMaterials.trim().length > 0;
   const item = store.update("content", String(contentCase.id), {
     ...contentCase,
-    status: "drafted",
+    status: hasMissingMaterials ? "needs_visuals" : "drafted",
     transcript: typeof input.transcript === "string" ? input.transcript : contentCase.transcript,
-    missingMaterials: typeof input.missingMaterials === "string" ? input.missingMaterials : contentCase.missingMaterials,
+    missingMaterials,
     draftedAt: now.toISOString()
   });
 
@@ -1289,7 +1372,34 @@ function draftContentCase(store: CrmStore, contentCase: CrmRecord, input: CrmRec
     return activity;
   }
 
-  return { item, activity };
+  const taskId = `TASK-CONTENT-MATERIALS-${contentCase.id}`;
+  const task = hasMissingMaterials
+    ? store.get("tasks", taskId) ??
+      store.create("tasks", {
+        id: taskId,
+        createdAt: now.toISOString(),
+        dueDate: datePlusDays(now, 1),
+        owner: contentCase.owner ?? "Katya",
+        relatedEntityType: "content",
+        relatedEntityId: contentCase.id,
+        clientId: contentCase.clientId,
+        leadId: contentCase.leadId,
+        projectId: contentCase.projectId,
+        caseId: contentCase.id,
+        taskType: "manual_review",
+        priority: "medium",
+        title: `Collect content materials: ${contentCase.id}`,
+        description: missingMaterials,
+        sourceWorkflow: "L04",
+        status: "open"
+      })
+    : undefined;
+
+  if (isHttpError(task)) {
+    return task;
+  }
+
+  return { item, activity, task };
 }
 
 function scheduleContentCase(store: CrmStore, contentCase: CrmRecord, input: CrmRecord, now: Date) {
@@ -1510,6 +1620,28 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
       }
 
       const result = registerLeadKpDocument(store, lead, input, options.now());
+
+      if (isHttpError(result)) {
+        return sendHttpError(response, result);
+      }
+
+      return response.status(201).json(result);
+    });
+
+    app.post(`/api/${definition.path}/:id/request-info`, (request, response) => {
+      const input = requestBodyToRecord(request.body);
+
+      if (isHttpError(input)) {
+        return sendHttpError(response, input);
+      }
+
+      const lead = store.get("leads", request.params.id);
+
+      if (!lead) {
+        return sendHttpError(response, createHttpError(404, "not_found", `leads record ${request.params.id} was not found`));
+      }
+
+      const result = requestLeadMissingInfo(store, lead, input, options.now());
 
       if (isHttpError(result)) {
         return sendHttpError(response, result);

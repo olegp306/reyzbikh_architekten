@@ -12,6 +12,7 @@ import {
   loadCrmViewModelForLead,
   previewLeadPrice,
   registerKpDocument,
+  requestLeadMissingInfo,
   sendKp,
   updateLead,
   type CreateLeadInput,
@@ -774,6 +775,26 @@ export function App() {
     }
   }
 
+  async function handleRecordColdTargetNotFit(targetId: string) {
+    if (!entityWorkspaceName) {
+      return;
+    }
+
+    setTargetConversionState("saving");
+    setTargetConversionMessage("");
+
+    try {
+      const result = await recordColdTargetResponse(targetId, "not_fit", "Classified as not fit for the current cadence.");
+      await refreshEntityWorkspace(entityWorkspaceName);
+      await refreshTaskQueue();
+      setTargetConversionState("saved");
+      setTargetConversionMessage(`${result.target.id} marked ${result.target.outcome}`);
+    } catch (error) {
+      setTargetConversionState("error");
+      setTargetConversionMessage(error instanceof Error ? error.message : "Could not classify cold target");
+    }
+  }
+
   async function handleSaveProjectWorkspaceLinks(projectId: string) {
     setTargetConversionState("saving");
     setTargetConversionMessage("");
@@ -1092,6 +1113,24 @@ export function App() {
     } catch (error) {
       setStatusSaveState("error");
       setStatusMessage(error instanceof Error ? error.message : "Could not register KP document");
+    }
+  }
+
+  async function handleRequestLeadMissingInfo() {
+    setStatusSaveState("saving");
+    setStatusMessage("");
+
+    try {
+      const summary = viewModel.selectedLead.intelligence.missingInformation;
+      const result = await requestLeadMissingInfo(viewModel.selectedLead.id, summary);
+      await refreshCrmViewModel();
+      await refreshTaskQueue();
+      setActiveDetailTab("Tasks");
+      setStatusSaveState("saved");
+      setStatusMessage(`${result.task.id} created`);
+    } catch (error) {
+      setStatusSaveState("error");
+      setStatusMessage(error instanceof Error ? error.message : "Could not request missing information");
     }
   }
 
@@ -1704,6 +1743,9 @@ export function App() {
                             </button>
                             <button disabled={targetConversionState === "saving"} onClick={() => handleRecordColdTargetLater(row.id)} type="button">
                               {targetConversionState === "saving" ? "Saving..." : "Respond Later"}
+                            </button>
+                            <button disabled={targetConversionState === "saving"} onClick={() => handleRecordColdTargetNotFit(row.id)} type="button">
+                              {targetConversionState === "saving" ? "Saving..." : "Not Fit"}
                             </button>
                           </td>
                         ) : null}
@@ -2675,6 +2717,9 @@ export function App() {
                   </button>
                   <button disabled={statusSaveState === "saving"} onClick={handleRegisterKpDocument} type="button">
                     {statusSaveState === "saving" ? "Registering..." : "Register KP"}
+                  </button>
+                  <button disabled={statusSaveState === "saving"} onClick={handleRequestLeadMissingInfo} type="button">
+                    {statusSaveState === "saving" ? "Creating..." : "Request Info"}
                   </button>
                   <button disabled={statusSaveState === "saving" || viewModel.selectedLead.statusValue === "kp_sent"} onClick={handleSendKp} type="button">
                     {statusSaveState === "saving" ? "Sending..." : "Mark KP Sent"}

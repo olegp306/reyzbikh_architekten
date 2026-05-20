@@ -189,7 +189,7 @@ describe("CRM API", () => {
     expect(response.status).toBe(200);
     expect(response.body.item).toMatchObject({
       id: "CASE-2026-001",
-      status: "drafted",
+      status: "needs_visuals",
       transcript: "Client explained why early BGF clarity saved two offer revisions.",
       missingMaterials: "Before/after plan screenshot",
       draftedAt: "2026-05-20T16:30:00.000Z"
@@ -198,6 +198,41 @@ describe("CRM API", () => {
       subject: "Content drafted",
       sourceWorkflow: "L04"
     });
+
+    vi.useRealTimers();
+  });
+
+  it("marks drafted content as needing visuals and creates a material task", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-20T16:45:00.000Z"));
+    const isolatedApp = createApp();
+
+    const response = await request(isolatedApp).post("/api/content/CASE-2026-001/draft").send({
+      transcript: "Client explained the construction sequence.",
+      missingMaterials: "Approved before/after plan screenshot"
+    });
+    const tasks = await request(isolatedApp).get("/api/tasks?caseId=CASE-2026-001&limit=100");
+
+    expect(response.status).toBe(200);
+    expect(response.body.item).toMatchObject({
+      id: "CASE-2026-001",
+      status: "needs_visuals",
+      missingMaterials: "Approved before/after plan screenshot"
+    });
+    expect(response.body.task).toMatchObject({
+      id: "TASK-CONTENT-MATERIALS-CASE-2026-001",
+      taskType: "manual_review",
+      dueDate: "2026-05-21",
+      sourceWorkflow: "L04"
+    });
+    expect(tasks.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "TASK-CONTENT-MATERIALS-CASE-2026-001",
+          status: "open"
+        })
+      ])
+    );
 
     vi.useRealTimers();
   });
@@ -1205,6 +1240,43 @@ describe("CRM API", () => {
     vi.useRealTimers();
   });
 
+  it("creates a missing-information request task for lead intake", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-20T12:30:00.000Z"));
+    const isolatedApp = createApp();
+
+    const response = await request(isolatedApp).post("/api/leads/L-2026-016/request-info").send({
+      summary: "Please clarify plot address and desired scope."
+    });
+    const related = await request(isolatedApp).get("/api/leads/L-2026-016/related");
+
+    expect(response.status).toBe(201);
+    expect(response.body.lead).toMatchObject({
+      id: "L-2026-016",
+      status: "needs_info",
+      followupDate: "2026-05-22"
+    });
+    expect(response.body.task).toMatchObject({
+      id: "TASK-MISSING-INFO-L-2026-016-2026-05-22",
+      taskType: "manual_review",
+      dueDate: "2026-05-22",
+      sourceWorkflow: "L01"
+    });
+    expect(response.body.activity).toMatchObject({
+      subject: "Missing information requested",
+      sourceWorkflow: "L01"
+    });
+    expect(related.body.tasks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "TASK-MISSING-INFO-L-2026-016-2026-05-22"
+        })
+      ])
+    );
+
+    vi.useRealTimers();
+  });
+
   it("marks a generated KP draft as sent through the lead workflow action", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-05-20T11:00:00.000Z"));
@@ -1729,6 +1801,38 @@ describe("CRM API", () => {
       sourceWorkflow: "L02"
     });
     expect(tasks.body.items.filter((task: { id: string }) => task.id.startsWith("TASK-COLD-NEXT-T-2026-002"))).toHaveLength(0);
+
+    vi.useRealTimers();
+  });
+
+  it("closes open cadence tasks when a cold response is classified as not fit", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-20T13:30:00.000Z"));
+    const isolatedApp = createApp();
+
+    await request(isolatedApp).post("/api/cold-targets/T-2026-002/touch").send({
+      channel: "email",
+      summary: "First outreach email sent."
+    });
+    const response = await request(isolatedApp).post("/api/cold-targets/T-2026-002/response").send({
+      outcome: "not_fit",
+      summary: "They only do turnkey packages internally."
+    });
+    const tasks = await request(isolatedApp).get("/api/tasks?targetId=T-2026-002&limit=100");
+
+    expect(response.status).toBe(200);
+    expect(response.body.target).toMatchObject({
+      id: "T-2026-002",
+      outcome: "not_fit"
+    });
+    expect(tasks.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "TASK-COLD-NEXT-T-2026-002-1",
+          status: "cancelled"
+        })
+      ])
+    );
 
     vi.useRealTimers();
   });

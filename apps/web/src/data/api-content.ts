@@ -76,6 +76,10 @@ type DraftContentCaseResponse = {
   activity: {
     id: string;
   };
+  task?: {
+    id: string;
+    status: string;
+  };
 };
 
 export type ContentListRow = {
