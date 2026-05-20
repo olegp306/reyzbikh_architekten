@@ -24,7 +24,7 @@ import {
   type LeadSort
 } from "./data/lead-filters";
 import { createLeadDetailTabCounts, filterLeadDetailEvents, leadDetailTabs, type LeadDetailTab } from "./data/lead-detail-tabs";
-import { loadTaskQueueViewModel, type TaskQueueViewModel } from "./data/api-tasks";
+import { loadTaskQueueViewModel, type TaskQueueQuery, type TaskQueueViewModel } from "./data/api-tasks";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
 import { createLeadLoadingLabel, createRequestSequencer, leadSearchDebounceMs, loadingLeadRowsLabel } from "./data/request-state";
 import { syncStateLabel, type SyncState } from "./data/sync-state";
@@ -123,6 +123,9 @@ export function App() {
   const [syncState, setSyncState] = useState<SyncState>("loading");
   const [taskQueue, setTaskQueue] = useState<TaskQueueViewModel>(fallbackTaskQueue);
   const [taskQueueState, setTaskQueueState] = useState<SyncState>("loading");
+  const [taskQueueOwner, setTaskQueueOwner] = useState("");
+  const [taskQueueDueDate, setTaskQueueDueDate] = useState("");
+  const [taskQueueSort, setTaskQueueSort] = useState<TaskQueueQuery["sort"]>("dueDate");
   const [selectedLeadId, setSelectedLeadId] = useState("L-2026-014");
   const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
@@ -157,10 +160,19 @@ export function App() {
   const detailTabCounts = createLeadDetailTabCounts(viewModel.selectedLeadEvents);
   const visibleDetailEvents = filterLeadDetailEvents(viewModel.selectedLeadEvents, activeDetailTab);
 
+  function createTaskQueueQuery(): TaskQueueQuery {
+    return {
+      status: "open",
+      dueDate: taskQueueDueDate || undefined,
+      owner: taskQueueOwner || undefined,
+      sort: taskQueueSort
+    };
+  }
+
   function refreshTaskQueue() {
     setTaskQueueState("loading");
 
-    return loadTaskQueueViewModel({ status: "open" })
+    return loadTaskQueueViewModel(createTaskQueueQuery())
       .then((nextTaskQueue) => {
         setTaskQueue(nextTaskQueue);
         setTaskQueueState("loaded");
@@ -228,7 +240,7 @@ export function App() {
     let active = true;
     setTaskQueueState("loading");
 
-    loadTaskQueueViewModel({ status: "open" })
+    loadTaskQueueViewModel(createTaskQueueQuery())
       .then((nextTaskQueue) => {
         if (active) {
           setTaskQueue(nextTaskQueue);
@@ -244,7 +256,7 @@ export function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [taskQueueDueDate, taskQueueOwner, taskQueueSort]);
 
   function updateLeadForm(field: keyof CreateLeadInput, value: string | boolean | number | undefined) {
     setLeadForm((current) => ({ ...current, [field]: value }));
@@ -563,6 +575,11 @@ export function App() {
                   <div className="value">{taskQueue.rows.length}</div>
                   <div className="hint">Ready for daily triage</div>
                 </div>
+                <div className="kpi">
+                  <div className="label">Urgent</div>
+                  <div className="value">{taskQueue.urgentTotal}</div>
+                  <div className="hint">Priority queue</div>
+                </div>
               </div>
 
               <section className="panel task-queue-panel">
@@ -571,7 +588,44 @@ export function App() {
                     <h2>Open tasks</h2>
                     <span className="table-summary">{taskQueue.total} open tasks</span>
                   </div>
-                  <span className={`sync-state ${taskQueueState}`}>{syncStateLabel(taskQueueState)}</span>
+                  <div className="table-tools">
+                    <input
+                      aria-label="Task due date"
+                      className="lead-search task-date-filter"
+                      onChange={(event) => setTaskQueueDueDate(event.target.value)}
+                      type="date"
+                      value={taskQueueDueDate}
+                    />
+                    <input
+                      aria-label="Task owner"
+                      className="lead-search task-owner-filter"
+                      onChange={(event) => setTaskQueueOwner(event.target.value)}
+                      placeholder="Owner"
+                      value={taskQueueOwner}
+                    />
+                    <select
+                      aria-label="Sort tasks"
+                      className="lead-sort"
+                      onChange={(event) => setTaskQueueSort(event.target.value as TaskQueueQuery["sort"])}
+                      value={taskQueueSort}
+                    >
+                      <option value="dueDate">Due date</option>
+                      <option value="priority">Priority</option>
+                    </select>
+                    <button
+                      className="ghost"
+                      disabled={!taskQueueDueDate && !taskQueueOwner && taskQueueSort === "dueDate"}
+                      onClick={() => {
+                        setTaskQueueDueDate("");
+                        setTaskQueueOwner("");
+                        setTaskQueueSort("dueDate");
+                      }}
+                      type="button"
+                    >
+                      Reset
+                    </button>
+                    <span className={`sync-state ${taskQueueState}`}>{syncStateLabel(taskQueueState)}</span>
+                  </div>
                 </div>
                 <table>
                   <thead>
@@ -581,6 +635,7 @@ export function App() {
                       <th className="col-task-priority">Priority</th>
                       <th className="col-owner">Owner</th>
                       <th className="col-status">Status</th>
+                      <th className="col-task-action">Action</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -597,17 +652,23 @@ export function App() {
                         <td>
                           <span className="status active">{task.status}</span>
                         </td>
+                        <td>
+                          <button disabled={taskActionState === "saving"} onClick={() => handleCompleteTask(task.id)} type="button">
+                            Complete
+                          </button>
+                        </td>
                       </tr>
                     ))}
                     {taskQueue.rows.length === 0 ? (
                       <tr>
-                        <td className="empty-row" colSpan={5}>
+                        <td className="empty-row" colSpan={6}>
                           {taskQueueState === "loading" ? "Loading tasks..." : "No open tasks in this queue."}
                         </td>
                       </tr>
                     ) : null}
                   </tbody>
                 </table>
+                {taskActionMessage ? <span className={`form-message task-queue-message ${taskActionState}`}>{taskActionMessage}</span> : null}
               </section>
             </>
           ) : (

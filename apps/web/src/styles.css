@@ -312,7 +312,7 @@ button.primary {
 }
 
 .task-kpis {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .kpi {
@@ -517,7 +517,7 @@ tr.selected {
 }
 
 .task-queue-panel table {
-  min-width: 720px;
+  min-width: 840px;
 }
 
 .col-task-due {
@@ -526,6 +526,23 @@ tr.selected {
 
 .col-task-priority {
   width: 126px;
+}
+
+.col-task-action {
+  width: 118px;
+}
+
+.task-date-filter {
+  width: 152px;
+}
+
+.task-owner-filter {
+  width: 150px;
+}
+
+.task-queue-message {
+  display: block;
+  padding: 10px 14px 14px;
 }
 
 .muted {
