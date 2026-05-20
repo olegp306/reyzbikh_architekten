@@ -53,7 +53,7 @@ function formatDate(value?: string): string {
   return `${day}.${month}`;
 }
 
-function createContentPath(query: ContentListQuery = {}): string {
+function createContentPath(basePath: string, query: ContentListQuery = {}): string {
   const params = new URLSearchParams();
 
   if (query.status) {
@@ -69,7 +69,11 @@ function createContentPath(query: ContentListQuery = {}): string {
   }
 
   const queryString = params.toString();
-  return queryString ? `/api/content?${queryString}` : "/api/content";
+  return queryString ? `${basePath}?${queryString}` : basePath;
+}
+
+export function createContentExportPath(query: ContentListQuery = {}): string {
+  return createContentPath("/api/content/export.csv", query);
 }
 
 export function createContentListViewModelFromApi(response: ApiContentListResponse): ContentListViewModel {
@@ -91,7 +95,7 @@ export function createContentListViewModelFromApi(response: ApiContentListRespon
 }
 
 export async function loadContentListViewModel(query?: ContentListQuery): Promise<ContentListViewModel> {
-  const response = await fetch(createContentPath(query));
+  const response = await fetch(createContentPath("/api/content", query));
 
   if (!response.ok) {
     throw new Error(`CRM API request failed: ${response.status} ${response.statusText}`);

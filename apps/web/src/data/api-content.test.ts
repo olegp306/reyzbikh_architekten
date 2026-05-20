@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createContentListViewModelFromApi, loadContentListViewModel } from "./api-content";
+import { createContentExportPath, createContentListViewModelFromApi, loadContentListViewModel } from "./api-content";
 
 const originalFetch = globalThis.fetch;
 
@@ -67,5 +67,15 @@ describe("API content list view model", () => {
     await loadContentListViewModel({ status: "review", contentType: "case_study", owner: "Assistant" });
 
     expect(fetchMock).toHaveBeenCalledWith("/api/content?status=review&contentType=case_study&owner=Assistant");
+  });
+
+  it("builds content export URLs from active filters", () => {
+    expect(createContentExportPath({ status: "idea", contentType: "technical_solution", owner: "Katya" })).toBe(
+      "/api/content/export.csv?status=idea&contentType=technical_solution&owner=Katya"
+    );
+  });
+
+  it("builds a base content export URL without filters", () => {
+    expect(createContentExportPath()).toBe("/api/content/export.csv");
   });
 });
