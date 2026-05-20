@@ -216,6 +216,18 @@ describe("CRM API", () => {
     ]);
   });
 
+  it("exports filtered content cases as CSV", async () => {
+    const response = await request(app).get("/api/content/export.csv?status=idea&contentType=technical_solution");
+
+    expect(response.status).toBe(200);
+    expect(response.headers["content-type"]).toContain("text/csv");
+    expect(response.headers["content-disposition"]).toContain("reyzbikh-content.csv");
+    expect(response.text.split("\n")).toEqual([
+      "id,coreIdea,status,contentType,caseDate,owner,projectId,leadId,recommendedChannels",
+      'CASE-2026-001,How early BGF clarity prevents offer drift.,idea,technical_solution,2026-05-19,Katya,P-2026-004,,"telegram_ru,linkedin_de"'
+    ]);
+  });
+
   it("previews JSON imports without mutating CRM records", async () => {
     const response = await request(app)
       .post("/api/import")
