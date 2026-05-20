@@ -55,6 +55,35 @@ describe("API CRM view model", () => {
     });
   });
 
+  it("keeps API lead total metadata separate from the current page rows", () => {
+    const viewModel = createCrmViewModelFromApi({
+      dashboard: { metrics: [] },
+      leads: {
+        items: [
+          {
+            id: "L-2026-014",
+            clientName: "Fam. Mueller",
+            createdDate: "2026-05-10",
+            temperature: "hot",
+            requestType: "efh_standard",
+            urgency: "high",
+            isStandard: true,
+            status: "kp_sent",
+            outcome: "thinking"
+          }
+        ],
+        meta: {
+          total: 3,
+          limit: 1,
+          offset: 0
+        }
+      }
+    });
+
+    expect(viewModel.leadRows).toHaveLength(1);
+    expect(viewModel.leadTotal).toBe(3);
+  });
+
   it("maps new and lost lead statuses without falling back to needs info", () => {
     const viewModel = createCrmViewModelFromApi({
       dashboard: { metrics: [] },

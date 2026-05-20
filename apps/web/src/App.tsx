@@ -26,6 +26,7 @@ const editableLeadStatuses = [
 const fallbackViewModel: CrmViewModel = {
   dashboardMetrics,
   leadRows,
+  leadTotal: leadRows.length,
   selectedLead: {
     ...selectedLead,
     id: "L-2026-014",
@@ -67,7 +68,7 @@ export function App() {
   const filteredLeadRows = filterLeadRows(viewModel.leadRows, activeFilter);
   const searchedLeadRows = searchLeadRows(filteredLeadRows, leadSearch);
   const visibleLeadRows = markSelectedLeadRows(sortLeadRows(searchedLeadRows, activeSort), viewModel.selectedLead.id);
-  const leadTableSummary = createLeadTableSummary(viewModel.leadRows.length, visibleLeadRows.length);
+  const leadTableSummary = createLeadTableSummary(viewModel.leadTotal, visibleLeadRows.length);
 
   function refreshCrmViewModel() {
     return loadCrmViewModelForLead(selectedLeadId)

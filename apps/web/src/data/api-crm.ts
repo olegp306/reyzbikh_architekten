@@ -35,6 +35,11 @@ type ApiDashboardResponse = {
 
 type ApiLeadListResponse = {
   items: ApiLead[];
+  meta?: {
+    total: number;
+    limit: number;
+    offset: number;
+  };
 };
 
 export type ApiCrmPayload = {
@@ -45,6 +50,7 @@ export type ApiCrmPayload = {
 export type CrmViewModel = {
   dashboardMetrics: DashboardMetric[];
   leadRows: LeadRow[];
+  leadTotal: number;
   selectedLead: {
     id: string;
     title: string;
@@ -157,6 +163,7 @@ export function createCrmViewModelFromApi(payload: ApiCrmPayload, selectedLeadId
       hint: metric.hint
     })),
     leadRows: payload.leads.items.map((lead) => createLeadRow(lead, lead.id === selected?.id)),
+    leadTotal: payload.leads.meta?.total ?? payload.leads.items.length,
     selectedLead: createSelectedLead(selected),
     selectedLeadEvents: [
       {
