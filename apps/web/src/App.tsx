@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { loadCrmViewModel, type CrmViewModel } from "./data/api-crm";
+import { useEffect, useState, type FormEvent } from "react";
+import { createLead, loadCrmViewModel, type CreateLeadInput, type CrmViewModel } from "./data/api-crm";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
 
 const navigation = ["Leads", "Clients", "Projects", "Cold Targets", "Activities", "Tasks", "Documents", "Content", "Price Table"];
@@ -12,9 +12,39 @@ const fallbackViewModel: CrmViewModel = {
   selectedLeadEvents
 };
 
+const defaultLeadForm: CreateLeadInput = {
+  id: "L-2026-099",
+  clientId: "C-2026-009",
+  createdDate: "2026-05-20",
+  temperature: "warm",
+  requestType: "efh_standard",
+  urgency: "medium",
+  bgfM2: 145,
+  isStandard: true,
+  status: "new",
+  outcome: "unknown",
+  projectAddress: "",
+  missingData: ""
+};
+
 export function App() {
   const [viewModel, setViewModel] = useState<CrmViewModel>(fallbackViewModel);
   const [syncState, setSyncState] = useState<"fallback" | "loaded" | "error">("fallback");
+  const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
+  const [leadForm, setLeadForm] = useState<CreateLeadInput>(defaultLeadForm);
+  const [formStatus, setFormStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [formMessage, setFormMessage] = useState("");
+
+  function refreshCrmViewModel() {
+    return loadCrmViewModel()
+      .then((nextViewModel) => {
+        setViewModel(nextViewModel);
+        setSyncState("loaded");
+      })
+      .catch(() => {
+        setSyncState("error");
+      });
+  }
 
   useEffect(() => {
     let active = true;
@@ -36,6 +66,33 @@ export function App() {
       active = false;
     };
   }, []);
+
+  function updateLeadForm(field: keyof CreateLeadInput, value: string | boolean | number | undefined) {
+    setLeadForm((current) => ({ ...current, [field]: value }));
+  }
+
+  async function handleCreateLead(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormStatus("saving");
+    setFormMessage("");
+
+    try {
+      await createLead({
+        ...leadForm,
+        bgfM2: leadForm.bgfM2 || undefined,
+        projectAddress: leadForm.projectAddress || undefined,
+        missingData: leadForm.missingData || undefined
+      });
+      await refreshCrmViewModel();
+      setFormStatus("saved");
+      setFormMessage(`${leadForm.id} created`);
+      setIsNewLeadOpen(false);
+      setLeadForm({ ...defaultLeadForm, id: `L-2026-${Math.floor(Math.random() * 800 + 100)}` });
+    } catch (error) {
+      setFormStatus("error");
+      setFormMessage(error instanceof Error ? error.message : "Could not create lead");
+    }
+  }
 
   return (
     <div className="app">
@@ -69,11 +126,96 @@ export function App() {
             </span>
             <button>Export Excel</button>
             <button>Import</button>
-            <button className="primary">New Lead</button>
+            <button className="primary" onClick={() => setIsNewLeadOpen((open) => !open)}>
+              New Lead
+            </button>
           </div>
         </header>
 
         <section className="workspace">
+          {isNewLeadOpen ? (
+            <form className="panel new-lead-form" onSubmit={handleCreateLead}>
+              <div className="panel-head">
+                <h2>New lead</h2>
+                <button type="button" onClick={() => setIsNewLeadOpen(false)}>
+                  Close
+                </button>
+              </div>
+              <div className="form-grid">
+                <label>
+                  Lead ID
+                  <input value={leadForm.id} onChange={(event) => updateLeadForm("id", event.target.value)} required />
+                </label>
+                <label>
+                  Client ID
+                  <input value={leadForm.clientId} onChange={(event) => updateLeadForm("clientId", event.target.value)} required />
+                </label>
+                <label>
+                  Created date
+                  <input type="date" value={leadForm.createdDate} onChange={(event) => updateLeadForm("createdDate", event.target.value)} required />
+                </label>
+                <label>
+                  Request type
+                  <select value={leadForm.requestType} onChange={(event) => updateLeadForm("requestType", event.target.value)}>
+                    <option value="efh_standard">EFH standard</option>
+                    <option value="efh_bauvoranfrage">EFH Bauvoranfrage</option>
+                    <option value="bautraeger_mfh">Bautraeger MFH</option>
+                    <option value="consultation">Consultation</option>
+                  </select>
+                </label>
+                <label>
+                  Temperature
+                  <select value={leadForm.temperature} onChange={(event) => updateLeadForm("temperature", event.target.value)}>
+                    <option value="hot">Hot</option>
+                    <option value="warm">Warm</option>
+                    <option value="cold">Cold</option>
+                    <option value="unknown">Unknown</option>
+                  </select>
+                </label>
+                <label>
+                  Urgency
+                  <select value={leadForm.urgency} onChange={(event) => updateLeadForm("urgency", event.target.value)}>
+                    <option value="urgent">Urgent</option>
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                  </select>
+                </label>
+                <label>
+                  BGF
+                  <input
+                    min="0"
+                    type="number"
+                    value={leadForm.bgfM2 ?? ""}
+                    onChange={(event) => updateLeadForm("bgfM2", event.target.value ? Number(event.target.value) : undefined)}
+                  />
+                </label>
+                <label>
+                  Project address
+                  <input value={leadForm.projectAddress ?? ""} onChange={(event) => updateLeadForm("projectAddress", event.target.value)} />
+                </label>
+                <label className="form-wide">
+                  Missing data
+                  <input value={leadForm.missingData ?? ""} onChange={(event) => updateLeadForm("missingData", event.target.value)} />
+                </label>
+                <label className="checkbox-line">
+                  <input
+                    checked={leadForm.isStandard}
+                    type="checkbox"
+                    onChange={(event) => updateLeadForm("isStandard", event.target.checked)}
+                  />
+                  Standard pricing
+                </label>
+              </div>
+              <div className="form-actions">
+                {formMessage ? <span className={`form-message ${formStatus}`}>{formMessage}</span> : null}
+                <button className="primary" disabled={formStatus === "saving"} type="submit">
+                  {formStatus === "saving" ? "Saving..." : "Create Lead"}
+                </button>
+              </div>
+            </form>
+          ) : null}
+
           <div className="kpis">
             {viewModel.dashboardMetrics.map((metric) => (
               <div className="kpi" key={metric.label}>

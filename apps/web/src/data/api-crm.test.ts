@@ -1,5 +1,12 @@
-import { describe, expect, it } from "vitest";
-import { createCrmViewModelFromApi } from "./api-crm";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createCrmViewModelFromApi, createLead } from "./api-crm";
+
+const originalFetch = globalThis.fetch;
+
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+  vi.restoreAllMocks();
+});
 
 describe("API CRM view model", () => {
   it("converts dashboard metric values to display strings", () => {
@@ -85,5 +92,74 @@ describe("API CRM view model", () => {
 
     expect(viewModel.selectedLead.title).toBe("L-2026-014 · Fam. Mueller");
     expect(viewModel.selectedLead.fields.find((field) => field.label === "Missing data")?.value).toBe("Cadastral number");
+  });
+
+  it("posts a new lead to the CRM API", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        item: {
+          id: "L-2026-099",
+          clientId: "C-2026-009",
+          createdDate: "2026-05-20",
+          temperature: "warm",
+          requestType: "efh_standard",
+          urgency: "medium",
+          isStandard: true,
+          status: "new",
+          outcome: "unknown"
+        }
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    await createLead({
+      id: "L-2026-099",
+      clientId: "C-2026-009",
+      createdDate: "2026-05-20",
+      temperature: "warm",
+      requestType: "efh_standard",
+      urgency: "medium",
+      isStandard: true,
+      status: "new",
+      outcome: "unknown"
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/leads",
+      expect.objectContaining({
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: expect.stringContaining("\"id\":\"L-2026-099\"")
+      })
+    );
+  });
+
+  it("throws readable CRM API errors when create fails", async () => {
+    globalThis.fetch = vi.fn(async () => ({
+      ok: false,
+      status: 400,
+      statusText: "Bad Request",
+      json: async () => ({
+        error: {
+          code: "invalid_relationship",
+          message: "clientId must reference an existing clients record"
+        }
+      })
+    })) as unknown as typeof fetch;
+
+    await expect(
+      createLead({
+        id: "L-2026-099",
+        clientId: "C-2026-404",
+        createdDate: "2026-05-20",
+        temperature: "warm",
+        requestType: "efh_standard",
+        urgency: "medium",
+        isStandard: true,
+        status: "new",
+        outcome: "unknown"
+      })
+    ).rejects.toThrow("clientId must reference an existing clients record");
   });
 });

@@ -23,6 +23,10 @@ type ApiLead = {
   followupDate?: string;
 };
 
+export type CreateLeadInput = Omit<ApiLead, "clientName"> & {
+  clientId: string;
+};
+
 type ApiDashboardResponse = {
   metrics: ApiMetric[];
 };
@@ -157,10 +161,24 @@ async function fetchJson<T>(path: string): Promise<T> {
   const response = await fetch(path);
 
   if (!response.ok) {
-    throw new Error(`CRM API request failed: ${response.status} ${response.statusText}`);
+    throw await createApiError(response);
   }
 
   return response.json() as Promise<T>;
+}
+
+async function createApiError(response: Response): Promise<Error> {
+  try {
+    const body = (await response.json()) as { error?: { message?: string } };
+
+    if (body.error?.message) {
+      return new Error(body.error.message);
+    }
+  } catch {
+    // Fall through to the generic HTTP message.
+  }
+
+  return new Error(`CRM API request failed: ${response.status} ${response.statusText}`);
 }
 
 export async function loadCrmViewModel(): Promise<CrmViewModel> {
@@ -170,4 +188,19 @@ export async function loadCrmViewModel(): Promise<CrmViewModel> {
   ]);
 
   return createCrmViewModelFromApi({ dashboard, leads });
+}
+
+export async function createLead(input: CreateLeadInput): Promise<ApiLead> {
+  const response = await fetch("/api/leads", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input)
+  });
+
+  if (!response.ok) {
+    throw await createApiError(response);
+  }
+
+  const body = (await response.json()) as { item: ApiLead };
+  return body.item;
 }

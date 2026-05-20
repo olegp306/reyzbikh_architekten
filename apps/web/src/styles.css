@@ -183,6 +183,76 @@ button.primary {
   gap: 16px;
 }
 
+.new-lead-form {
+  overflow: visible;
+}
+
+.form-grid {
+  padding: 14px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.form-grid label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+.form-grid input,
+.form-grid select {
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  text-transform: none;
+}
+
+.form-wide {
+  grid-column: span 2;
+}
+
+.checkbox-line {
+  align-content: end;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  min-height: 58px;
+}
+
+.checkbox-line input {
+  width: 16px;
+  min-height: 16px;
+}
+
+.form-actions {
+  border-top: 1px solid var(--line);
+  padding: 12px 14px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+}
+
+.form-message {
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.form-message.saved {
+  color: var(--teal);
+}
+
+.form-message.error {
+  color: var(--red);
+}
+
 .kpis {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -465,6 +535,21 @@ tr.selected {
 
   .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .form-grid,
+  .kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .form-wide {
+    grid-column: auto;
   }
 }
 
