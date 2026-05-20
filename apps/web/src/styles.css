@@ -676,6 +676,19 @@ tr.selected {
   font-size: 13px;
 }
 
+.event-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.event-head button {
+  height: 28px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+
 .event span {
   display: block;
   margin-top: 3px;

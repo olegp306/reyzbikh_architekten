@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   createLead,
   createLeadExportPath,
+  completeTask,
   importCrmJson,
   loadCrmViewModelForLead,
   updateLead,
@@ -121,6 +122,8 @@ export function App() {
   const [statusDraft, setStatusDraft] = useState(fallbackViewModel.selectedLead.statusValue);
   const [statusSaveState, setStatusSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [statusMessage, setStatusMessage] = useState("");
+  const [taskActionState, setTaskActionState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [taskActionMessage, setTaskActionMessage] = useState("");
   const [activeDetailTab, setActiveDetailTab] = useState<LeadDetailTab>("Activities");
   const [activeFilter, setActiveFilter] = useState<LeadFilter>("All");
   const [leadSearch, setLeadSearch] = useState("");
@@ -203,6 +206,12 @@ export function App() {
     setStatusDraft(value);
     setStatusSaveState("idle");
     setStatusMessage("");
+  }
+
+  function handleDetailTabChange(tab: LeadDetailTab) {
+    setActiveDetailTab(tab);
+    setTaskActionState("idle");
+    setTaskActionMessage("");
   }
 
   function handleSearchChange(value: string) {
@@ -295,6 +304,24 @@ export function App() {
     } catch (error) {
       setImportStatus("error");
       setImportMessage(error instanceof Error ? error.message : "Could not import CRM JSON");
+    }
+  }
+
+  async function handleCompleteTask(taskId: string) {
+    setTaskActionState("saving");
+    setTaskActionMessage("");
+
+    try {
+      await completeTask(taskId, {
+        outcome: "thinking",
+        summary: "Follow-up completed from lead detail."
+      });
+      await refreshCrmViewModel();
+      setTaskActionState("saved");
+      setTaskActionMessage("Task completed");
+    } catch (error) {
+      setTaskActionState("error");
+      setTaskActionMessage(error instanceof Error ? error.message : "Could not complete task");
     }
   }
 
@@ -619,7 +646,7 @@ export function App() {
               <section className="panel section-list">
                 <div className="tabs">
                   {leadDetailTabs.map((tab) => (
-                    <button className={tab === activeDetailTab ? "tab active" : "tab"} key={tab} onClick={() => setActiveDetailTab(tab)} type="button">
+                    <button className={tab === activeDetailTab ? "tab active" : "tab"} key={tab} onClick={() => handleDetailTabChange(tab)} type="button">
                       {tab}
                       <span>{detailTabCounts[tab]}</span>
                     </button>
@@ -628,11 +655,19 @@ export function App() {
                 <div className="timeline">
                   {visibleDetailEvents.map((event) => (
                     <div className="event" key={event.title}>
-                      <strong>{event.title}</strong>
+                      <div className="event-head">
+                        <strong>{event.title}</strong>
+                        {event.type === "task" && event.id && event.status !== "done" ? (
+                          <button disabled={taskActionState === "saving"} onClick={() => handleCompleteTask(event.id ?? "")} type="button">
+                            Complete
+                          </button>
+                        ) : null}
+                      </div>
                       <span>{event.description}</span>
                     </div>
                   ))}
                   {visibleDetailEvents.length === 0 ? <div className="event empty-event">No {activeDetailTab.toLowerCase()} yet.</div> : null}
+                  {taskActionMessage ? <span className={`form-message ${taskActionState}`}>{taskActionMessage}</span> : null}
                 </div>
               </section>
             </aside>
