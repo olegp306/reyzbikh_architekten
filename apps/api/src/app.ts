@@ -85,7 +85,7 @@ function paginateList(items: CrmRecord[], query: express.Request["query"]) {
   };
 }
 
-function recordsByLeadId(store: CrmStore, resourceName: "activities" | "tasks" | "documents", leadId: string) {
+function recordsByLeadId(store: CrmStore, resourceName: "activities" | "tasks" | "documents" | "projects", leadId: string) {
   return store.list(resourceName).filter((record) => record.leadId === leadId || record.relatedEntityId === leadId);
 }
 
@@ -141,6 +141,43 @@ function createLeadKpSentWorkflowRecords(store: CrmStore, lead: CrmRecord): CrmR
   };
 }
 
+function createLeadWonProjectWorkflowRecords(store: CrmStore, lead: CrmRecord): CrmRecord {
+  const leadWithClient = withClientName(store, lead);
+  const clientName = typeof leadWithClient.clientName === "string" ? leadWithClient.clientName : "Unknown client";
+  const projectId = typeof lead.projectId === "string" && lead.projectId ? lead.projectId : `P-${lead.id}`;
+
+  if (!store.has("projects", projectId)) {
+    store.create("projects", {
+      id: projectId,
+      clientId: lead.clientId,
+      leadId: lead.id,
+      projectName: `${clientName} project`,
+      projectAddress: lead.projectAddress ?? "-",
+      bgfM2: lead.bgfM2 ?? 0,
+      wohnflaecheM2: lead.wohnflaecheM2 ?? 0,
+      projectType: lead.requestType ?? "other",
+      lphScope: "LP1-4",
+      hasBauvoranfrage: lead.requestType === "efh_bauvoranfrage",
+      hasDenkmalschutz: false,
+      hasBefreiung: false,
+      totalNetEur: 0,
+      totalGrossEur: 0,
+      contractDate: new Date().toISOString().slice(0, 10),
+      milestone1Status: "not_due",
+      milestone2Status: "not_due",
+      milestone3Status: "not_due",
+      currentPhase: "negotiation",
+      status: "draft"
+    });
+  }
+
+  return {
+    ...lead,
+    outcome: "contract",
+    projectId
+  };
+}
+
 function registerResourceRoutes(app: express.Express, store: CrmStore, definition: CrmResourceDefinition) {
   app.get(`/api/${definition.path}`, (request, response) => {
     const items = definition.name === "leads" ? applyLeadListQuery(withClientNames(store), request.query) : store.list(definition.name);
@@ -156,7 +193,8 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
       return response.json({
         activities: recordsByLeadId(store, "activities", request.params.id),
         tasks: recordsByLeadId(store, "tasks", request.params.id),
-        documents: recordsByLeadId(store, "documents", request.params.id)
+        documents: recordsByLeadId(store, "documents", request.params.id),
+        projects: recordsByLeadId(store, "projects", request.params.id)
       });
     });
   }
@@ -210,6 +248,8 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
     const patch =
       currentLead && currentLead.status !== "kp_sent" && input.status === "kp_sent"
         ? createLeadKpSentWorkflowRecords(store, { ...currentLead, ...input, id: request.params.id })
+        : currentLead && currentLead.status !== "won" && input.status === "won"
+          ? createLeadWonProjectWorkflowRecords(store, { ...currentLead, ...input, id: request.params.id })
         : input;
     const item = store.update(definition.name, request.params.id, patch);
 

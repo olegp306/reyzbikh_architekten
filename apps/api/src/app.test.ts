@@ -240,6 +240,31 @@ describe("CRM API", () => {
     expect(related.body.activities.filter((activity: { id: string }) => activity.id.startsWith("ACT-KP-SENT-"))).toHaveLength(0);
   });
 
+  it("creates a draft project when a lead is marked won", async () => {
+    const isolatedApp = createApp();
+
+    const updated = await request(isolatedApp).patch("/api/leads/L-2026-016").send({ status: "won" });
+    const related = await request(isolatedApp).get("/api/leads/L-2026-016/related");
+
+    expect(updated.status).toBe(200);
+    expect(updated.body.item).toMatchObject({
+      id: "L-2026-016",
+      status: "won",
+      outcome: "contract",
+      projectId: "P-L-2026-016"
+    });
+    expect(related.body.projects).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "P-L-2026-016",
+          leadId: "L-2026-016",
+          projectName: "Fam. Ivanov project",
+          status: "draft"
+        })
+      ])
+    );
+  });
+
   it("returns 404 for missing records", async () => {
     const response = await request(app).get("/api/projects/P-2026-404");
 
