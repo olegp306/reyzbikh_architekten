@@ -137,8 +137,8 @@ function createSelectedLead(lead: ApiLead | undefined) {
   };
 }
 
-export function createCrmViewModelFromApi(payload: ApiCrmPayload): CrmViewModel {
-  const selected = payload.leads.items.find((lead) => lead.id === "L-2026-014") ?? payload.leads.items[0];
+export function createCrmViewModelFromApi(payload: ApiCrmPayload, selectedLeadId = "L-2026-014"): CrmViewModel {
+  const selected = payload.leads.items.find((lead) => lead.id === selectedLeadId) ?? payload.leads.items[0];
 
   return {
     dashboardMetrics: payload.dashboard.metrics.map((metric) => ({
@@ -188,6 +188,15 @@ export async function loadCrmViewModel(): Promise<CrmViewModel> {
   ]);
 
   return createCrmViewModelFromApi({ dashboard, leads });
+}
+
+export async function loadCrmViewModelForLead(selectedLeadId: string): Promise<CrmViewModel> {
+  const [dashboard, leads] = await Promise.all([
+    fetchJson<ApiDashboardResponse>("/api/dashboard"),
+    fetchJson<ApiLeadListResponse>("/api/leads")
+  ]);
+
+  return createCrmViewModelFromApi({ dashboard, leads }, selectedLeadId);
 }
 
 export async function createLead(input: CreateLeadInput): Promise<ApiLead> {

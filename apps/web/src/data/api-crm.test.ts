@@ -94,6 +94,74 @@ describe("API CRM view model", () => {
     expect(viewModel.selectedLead.fields.find((field) => field.label === "Missing data")?.value).toBe("Cadastral number");
   });
 
+  it("selects the requested lead id when building the view model", () => {
+    const viewModel = createCrmViewModelFromApi(
+      {
+        dashboard: { metrics: [] },
+        leads: {
+          items: [
+            {
+              id: "L-2026-014",
+              clientName: "Fam. Mueller",
+              createdDate: "2026-05-10",
+              temperature: "hot",
+              requestType: "efh_standard",
+              urgency: "high",
+              isStandard: true,
+              status: "kp_sent",
+              outcome: "thinking"
+            },
+            {
+              id: "L-2026-777",
+              clientName: "Fam. Mueller",
+              createdDate: "2026-05-20",
+              temperature: "warm",
+              requestType: "consultation",
+              urgency: "medium",
+              bgfM2: 166,
+              isStandard: false,
+              status: "new",
+              outcome: "unknown",
+              missingData: "Project address"
+            }
+          ]
+        }
+      },
+      "L-2026-777"
+    );
+
+    expect(viewModel.leadRows.find((lead) => lead.id === "L-2026-777")?.selected).toBe(true);
+    expect(viewModel.selectedLead.title).toBe("L-2026-777 · Fam. Mueller");
+    expect(viewModel.selectedLead.fields.find((field) => field.label === "BGF")?.value).toBe("166 m2");
+  });
+
+  it("falls back to the first lead when selected id is not present", () => {
+    const viewModel = createCrmViewModelFromApi(
+      {
+        dashboard: { metrics: [] },
+        leads: {
+          items: [
+            {
+              id: "L-2026-014",
+              clientName: "Fam. Mueller",
+              createdDate: "2026-05-10",
+              temperature: "hot",
+              requestType: "efh_standard",
+              urgency: "high",
+              isStandard: true,
+              status: "kp_sent",
+              outcome: "thinking"
+            }
+          ]
+        }
+      },
+      "L-2026-404"
+    );
+
+    expect(viewModel.leadRows[0]?.selected).toBe(true);
+    expect(viewModel.selectedLead.title).toBe("L-2026-014 · Fam. Mueller");
+  });
+
   it("posts a new lead to the CRM API", async () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,

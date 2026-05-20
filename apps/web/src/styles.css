@@ -360,6 +360,14 @@ td {
   vertical-align: top;
 }
 
+tbody tr {
+  cursor: pointer;
+}
+
+tbody tr:hover {
+  background: #f6fbfc;
+}
+
 tr.selected {
   background: var(--teal-soft);
   box-shadow: inset 3px 0 0 var(--teal);

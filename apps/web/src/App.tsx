@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { createLead, loadCrmViewModel, type CreateLeadInput, type CrmViewModel } from "./data/api-crm";
+import { createLead, loadCrmViewModelForLead, type CreateLeadInput, type CrmViewModel } from "./data/api-crm";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
 
 const navigation = ["Leads", "Clients", "Projects", "Cold Targets", "Activities", "Tasks", "Documents", "Content", "Price Table"];
@@ -30,13 +30,14 @@ const defaultLeadForm: CreateLeadInput = {
 export function App() {
   const [viewModel, setViewModel] = useState<CrmViewModel>(fallbackViewModel);
   const [syncState, setSyncState] = useState<"fallback" | "loaded" | "error">("fallback");
+  const [selectedLeadId, setSelectedLeadId] = useState("L-2026-014");
   const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
   const [leadForm, setLeadForm] = useState<CreateLeadInput>(defaultLeadForm);
   const [formStatus, setFormStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [formMessage, setFormMessage] = useState("");
 
   function refreshCrmViewModel() {
-    return loadCrmViewModel()
+    return loadCrmViewModelForLead(selectedLeadId)
       .then((nextViewModel) => {
         setViewModel(nextViewModel);
         setSyncState("loaded");
@@ -49,7 +50,7 @@ export function App() {
   useEffect(() => {
     let active = true;
 
-    loadCrmViewModel()
+    loadCrmViewModelForLead(selectedLeadId)
       .then((nextViewModel) => {
         if (active) {
           setViewModel(nextViewModel);
@@ -65,7 +66,7 @@ export function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [selectedLeadId]);
 
   function updateLeadForm(field: keyof CreateLeadInput, value: string | boolean | number | undefined) {
     setLeadForm((current) => ({ ...current, [field]: value }));
@@ -83,7 +84,7 @@ export function App() {
         projectAddress: leadForm.projectAddress || undefined,
         missingData: leadForm.missingData || undefined
       });
-      await refreshCrmViewModel();
+      setSelectedLeadId(leadForm.id);
       setFormStatus("saved");
       setFormMessage(`${leadForm.id} created`);
       setIsNewLeadOpen(false);
@@ -252,7 +253,11 @@ export function App() {
                 </thead>
                 <tbody>
                   {viewModel.leadRows.map((lead) => (
-                    <tr className={lead.selected ? "selected" : undefined} key={lead.id}>
+                    <tr
+                      className={lead.selected ? "selected" : undefined}
+                      key={lead.id}
+                      onClick={() => setSelectedLeadId(lead.id)}
+                    >
                       <td>{lead.id}</td>
                       <td>
                         {lead.client}
