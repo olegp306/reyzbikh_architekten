@@ -145,7 +145,8 @@ export const crmResources: CrmResourceDefinition[] = [
 export function validateResourceInput(
   definition: CrmResourceDefinition,
   store: CrmStore,
-  input: CrmRecord
+  input: CrmRecord,
+  relationshipExists: (resource: ResourceName, id: string) => boolean = (resource, id) => store.has(resource, id)
 ): HttpError | undefined {
   for (const rule of definition.enumRules) {
     const value = input[rule.field];
@@ -158,7 +159,7 @@ export function validateResourceInput(
   for (const rule of definition.relationshipRules) {
     const value = input[rule.field];
 
-    if (typeof value === "string" && value.length > 0 && !store.has(rule.resource, value)) {
+    if (typeof value === "string" && value.length > 0 && !relationshipExists(rule.resource, value)) {
       return createHttpError(400, "invalid_relationship", `${rule.field} must reference an existing ${rule.resource} record`);
     }
   }

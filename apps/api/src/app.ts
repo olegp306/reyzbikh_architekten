@@ -1,11 +1,11 @@
 import cors from "cors";
 import express from "express";
 import { crmResources, validateResourceInput, type CrmResourceDefinition } from "./crm-resources";
-import { createCrmStore, type CrmRecord, type CrmStore } from "./crm-store";
+import { createCrmStore, type CrmRecord, type CrmStore, type ResourceName } from "./crm-store";
 import { createHttpError, sendHttpError, type HttpError } from "./http-errors";
 
-function isHttpError(result: CrmRecord | HttpError): result is HttpError {
-  return "code" in result && "message" in result && typeof result.status === "number";
+function isHttpError(result: unknown): result is HttpError {
+  return Boolean(result && typeof result === "object" && "code" in result && "message" in result && typeof (result as HttpError).status === "number");
 }
 
 function requestBodyToRecord(body: unknown): CrmRecord | HttpError {
@@ -23,6 +23,14 @@ function withClientName(store: CrmStore, lead: CrmRecord): CrmRecord {
     ...lead,
     clientName: typeof lead.clientId === "string" ? clientsById.get(lead.clientId)?.name ?? "Unknown client" : "Unknown client"
   };
+}
+
+function requestBodyToObject(body: unknown): Record<string, unknown> | HttpError {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return createHttpError(400, "invalid_body", "request body must be a JSON object");
+  }
+
+  return body as Record<string, unknown>;
 }
 
 function withClientNames(store: CrmStore) {
@@ -97,6 +105,119 @@ function createLeadCsv(items: CrmRecord[]): string {
     leadCsvColumns.join(","),
     ...items.map((lead) => leadCsvColumns.map((column) => csvValue(lead[column])).join(","))
   ].join("\n");
+}
+
+type ImportResourceSummary = {
+  created: number;
+  skipped: number;
+  errors: number;
+};
+
+type ImportError = {
+  resource: ResourceName | string;
+  id?: string;
+  message: string;
+};
+
+function isCrmRecord(value: unknown): value is CrmRecord {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+function resourceExists(resourceName: string): resourceName is ResourceName {
+  return crmResources.some((resource) => resource.name === resourceName);
+}
+
+function createEmptyImportSummary(): ImportResourceSummary {
+  return { created: 0, skipped: 0, errors: 0 };
+}
+
+function runImport(store: CrmStore, body: unknown) {
+  const input = requestBodyToObject(body);
+
+  if (isHttpError(input)) {
+    return input;
+  }
+
+  const resources = input.resources;
+
+  if (!resources || typeof resources !== "object" || Array.isArray(resources)) {
+    return createHttpError(400, "invalid_body", "resources must be a JSON object");
+  }
+
+  const dryRun = input.dryRun !== false;
+  const summary: Record<string, ImportResourceSummary> = {};
+  const errors: ImportError[] = [];
+  const stagedIds = new Map<ResourceName, Set<string>>();
+
+  for (const definition of crmResources) {
+    const records = (resources as Record<string, unknown>)[definition.name];
+
+    if (records === undefined) {
+      continue;
+    }
+
+    const resourceSummary = createEmptyImportSummary();
+    summary[definition.name] = resourceSummary;
+
+    if (!Array.isArray(records)) {
+      resourceSummary.errors += 1;
+      errors.push({ resource: definition.name, message: `${definition.name} must be an array` });
+      continue;
+    }
+
+    for (const record of records) {
+      if (!isCrmRecord(record)) {
+        resourceSummary.errors += 1;
+        errors.push({ resource: definition.name, message: `${definition.name} import rows must be objects` });
+        continue;
+      }
+
+      if (!record.id || typeof record.id !== "string") {
+        resourceSummary.errors += 1;
+        errors.push({ resource: definition.name, message: "id is required" });
+        continue;
+      }
+
+      const importedIds = stagedIds.get(definition.name) ?? new Set<string>();
+
+      if (store.has(definition.name, record.id) || importedIds.has(record.id)) {
+        resourceSummary.skipped += 1;
+        continue;
+      }
+
+      const validationError = validateResourceInput(definition, store, record, (resource, id) => {
+        return store.has(resource, id) || Boolean(stagedIds.get(resource)?.has(id));
+      });
+
+      if (validationError) {
+        resourceSummary.errors += 1;
+        errors.push({ resource: definition.name, id: record.id, message: validationError.message });
+        continue;
+      }
+
+      resourceSummary.created += 1;
+      importedIds.add(record.id);
+      stagedIds.set(definition.name, importedIds);
+
+      if (!dryRun) {
+        store.create(definition.name, record);
+      }
+    }
+  }
+
+  for (const resourceName of Object.keys(resources)) {
+    if (!resourceExists(resourceName)) {
+      errors.push({ resource: resourceName, message: `Unknown import resource: ${resourceName}` });
+    }
+  }
+
+  return {
+    dryRun,
+    created: Object.values(summary).reduce((total, resource) => total + resource.created, 0),
+    skipped: Object.values(summary).reduce((total, resource) => total + resource.skipped, 0),
+    errors,
+    resources: summary
+  };
 }
 
 function recordsByLeadId(store: CrmStore, resourceName: "activities" | "tasks" | "documents" | "projects", leadId: string) {
@@ -415,6 +536,16 @@ export function createApp() {
         { label: "Open tasks", value: tasks.filter((task) => task.status !== "done").length, hint: "Across workflows" }
       ]
     });
+  });
+
+  app.post("/api/import", (request, response) => {
+    const result = runImport(store, request.body);
+
+    if (isHttpError(result)) {
+      return sendHttpError(response, result);
+    }
+
+    return response.json(result);
   });
 
   for (const resource of crmResources) {

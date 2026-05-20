@@ -112,6 +112,53 @@ describe("CRM API", () => {
     ]);
   });
 
+  it("previews JSON imports without mutating CRM records", async () => {
+    const response = await request(app)
+      .post("/api/import")
+      .send({
+        dryRun: true,
+        resources: {
+          clients: [
+            {
+              id: "C-2026-120",
+              createdDate: "2026-05-20",
+              name: "Import Preview Client",
+              clientType: "private",
+              language: "DE",
+              source: "import"
+            }
+          ],
+          leads: [
+            {
+              id: "L-2026-120",
+              clientId: "C-2026-120",
+              createdDate: "2026-05-20",
+              temperature: "warm",
+              requestType: "efh_standard",
+              urgency: "medium",
+              isStandard: true,
+              status: "new",
+              outcome: "unknown"
+            }
+          ]
+        }
+      });
+    const fetched = await request(app).get("/api/leads/L-2026-120");
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      dryRun: true,
+      created: 2,
+      skipped: 0,
+      errors: [],
+      resources: {
+        clients: { created: 1, skipped: 0, errors: 0 },
+        leads: { created: 1, skipped: 0, errors: 0 }
+      }
+    });
+    expect(fetched.status).toBe(404);
+  });
+
   it("creates and reads a client", async () => {
     const created = await request(app)
       .post("/api/clients")
