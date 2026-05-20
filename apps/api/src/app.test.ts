@@ -176,6 +176,18 @@ describe("CRM API", () => {
     ]);
   });
 
+  it("exports filtered documents as CSV", async () => {
+    const response = await request(app).get("/api/documents/export.csv?documentStatus=sent&documentType=honorarangebot");
+
+    expect(response.status).toBe(200);
+    expect(response.headers["content-type"]).toContain("text/csv");
+    expect(response.headers["content-disposition"]).toContain("reyzbikh-documents.csv");
+    expect(response.text.split("\n")).toEqual([
+      "id,title,documentStatus,documentType,documentDate,owner,leadId,projectId,amountNetEur",
+      "DOC-2026-018,Angebot LP1-4 Fam. Mueller,sent,honorarangebot,2026-05-13,Katya,L-2026-014,,8380"
+    ]);
+  });
+
   it("previews JSON imports without mutating CRM records", async () => {
     const response = await request(app)
       .post("/api/import")

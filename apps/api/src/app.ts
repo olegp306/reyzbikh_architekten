@@ -161,6 +161,7 @@ function paginateList(items: CrmRecord[], query: express.Request["query"]) {
 
 const leadCsvColumns = ["id", "clientName", "status", "requestType", "urgency", "bgfM2", "followupDate"] as const;
 const taskCsvColumns = ["id", "title", "status", "dueDate", "priority", "owner", "leadId", "projectId", "targetId"] as const;
+const documentCsvColumns = ["id", "title", "documentStatus", "documentType", "documentDate", "owner", "leadId", "projectId", "amountNetEur"] as const;
 
 function csvValue(value: unknown): string {
   const text = value === undefined || value === null ? "" : String(value);
@@ -178,6 +179,13 @@ function createTaskCsv(items: CrmRecord[]): string {
   return [
     taskCsvColumns.join(","),
     ...items.map((task) => taskCsvColumns.map((column) => csvValue(task[column])).join(","))
+  ].join("\n");
+}
+
+function createDocumentCsv(items: CrmRecord[]): string {
+  return [
+    documentCsvColumns.join(","),
+    ...items.map((document) => documentCsvColumns.map((column) => csvValue(document[column])).join(","))
   ].join("\n");
 }
 
@@ -601,6 +609,16 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
 
       const result = completeTask(store, task, input);
       return response.json(result);
+    });
+  }
+
+  if (definition.name === "documents") {
+    app.get(`/api/${definition.path}/export.csv`, (request, response) => {
+      const items = applyDocumentListQuery(store.list("documents"), request.query);
+      response
+        .type("text/csv")
+        .setHeader("Content-Disposition", 'attachment; filename="reyzbikh-documents.csv"')
+        .send(createDocumentCsv(items));
     });
   }
 
