@@ -22,6 +22,7 @@ import {
   type LeadPageSize,
   type LeadSort
 } from "./data/lead-filters";
+import { createLeadDetailTabCounts, filterLeadDetailEvents, leadDetailTabs, type LeadDetailTab } from "./data/lead-detail-tabs";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
 import { createLeadLoadingLabel, createRequestSequencer, leadSearchDebounceMs, loadingLeadRowsLabel } from "./data/request-state";
 import { syncStateLabel, type SyncState } from "./data/sync-state";
@@ -120,6 +121,7 @@ export function App() {
   const [statusDraft, setStatusDraft] = useState(fallbackViewModel.selectedLead.statusValue);
   const [statusSaveState, setStatusSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [statusMessage, setStatusMessage] = useState("");
+  const [activeDetailTab, setActiveDetailTab] = useState<LeadDetailTab>("Activities");
   const [activeFilter, setActiveFilter] = useState<LeadFilter>("All");
   const [leadSearch, setLeadSearch] = useState("");
   const [debouncedLeadSearch, setDebouncedLeadSearch] = useState("");
@@ -136,6 +138,8 @@ export function App() {
   const leadPagination = createLeadPagination(viewModel.leadTotal, viewModel.leadLimit, viewModel.leadOffset);
   const hasActiveTableControls = hasActiveLeadControls(leadSearch, activeFilter, activeSort, leadPageSize, leadOffset);
   const leadLoadingLabel = createLeadLoadingLabel(syncState === "loading");
+  const detailTabCounts = createLeadDetailTabCounts(viewModel.selectedLeadEvents);
+  const visibleDetailEvents = filterLeadDetailEvents(viewModel.selectedLeadEvents, activeDetailTab);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -614,17 +618,21 @@ export function App() {
 
               <section className="panel section-list">
                 <div className="tabs">
-                  <div className="tab active">Activities</div>
-                  <div className="tab">Tasks</div>
-                  <div className="tab">Documents</div>
+                  {leadDetailTabs.map((tab) => (
+                    <button className={tab === activeDetailTab ? "tab active" : "tab"} key={tab} onClick={() => setActiveDetailTab(tab)} type="button">
+                      {tab}
+                      <span>{detailTabCounts[tab]}</span>
+                    </button>
+                  ))}
                 </div>
                 <div className="timeline">
-                  {viewModel.selectedLeadEvents.map((event) => (
+                  {visibleDetailEvents.map((event) => (
                     <div className="event" key={event.title}>
                       <strong>{event.title}</strong>
                       <span>{event.description}</span>
                     </div>
                   ))}
+                  {visibleDetailEvents.length === 0 ? <div className="event empty-event">No {activeDetailTab.toLowerCase()} yet.</div> : null}
                 </div>
               </section>
             </aside>
