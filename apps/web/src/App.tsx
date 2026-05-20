@@ -377,16 +377,14 @@ export function App() {
                   <span className={`status ${viewModel.selectedLead.statusTone}`}>{viewModel.selectedLead.status}</span>
                 </div>
                 <div className="status-editor">
-                  <label>
-                    Lead status
-                    <select value={statusDraft} onChange={(event) => setStatusDraft(event.target.value)}>
-                      {editableLeadStatuses.map((status) => (
-                        <option key={status.value} value={status.value}>
-                          {status.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <label htmlFor="lead-status">Lead status</label>
+                  <select id="lead-status" value={statusDraft} onChange={(event) => setStatusDraft(event.target.value)}>
+                    {editableLeadStatuses.map((status) => (
+                      <option key={status.value} value={status.value}>
+                        {status.label}
+                      </option>
+                    ))}
+                  </select>
                   <button disabled={statusSaveState === "saving" || statusDraft === viewModel.selectedLead.statusValue} onClick={handleSaveLeadStatus}>
                     {statusSaveState === "saving" ? "Saving..." : "Save Status"}
                   </button>

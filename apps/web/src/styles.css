@@ -518,6 +518,8 @@ tr.selected {
 
 .status-editor label {
   display: grid;
+  align-self: stretch;
+  align-content: center;
   gap: 6px;
   color: var(--muted);
   font-size: 11px;
