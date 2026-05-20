@@ -138,6 +138,10 @@ export function createVisibleLeadRows(rows: LeadRow[], selectedLeadId: string, o
 }
 
 export function createLeadTableSummary(totalRows: number, visibleRows: number, offset?: number): string {
+  if (totalRows === 0) {
+    return "No leads found";
+  }
+
   const label = totalRows === 1 ? "lead" : "leads";
 
   if (offset !== undefined && totalRows > 0 && visibleRows > 0) {
