@@ -159,6 +159,100 @@ describe("CRM API", () => {
     expect(fetched.status).toBe(404);
   });
 
+  it("applies valid JSON import batches", async () => {
+    const isolatedApp = createApp();
+    const response = await request(isolatedApp)
+      .post("/api/import")
+      .send({
+        dryRun: false,
+        resources: {
+          clients: [
+            {
+              id: "C-2026-121",
+              createdDate: "2026-05-20",
+              name: "Imported Client",
+              clientType: "private",
+              language: "DE",
+              source: "import"
+            }
+          ],
+          leads: [
+            {
+              id: "L-2026-121",
+              clientId: "C-2026-121",
+              createdDate: "2026-05-20",
+              temperature: "warm",
+              requestType: "efh_standard",
+              urgency: "medium",
+              isStandard: true,
+              status: "new",
+              outcome: "unknown"
+            }
+          ]
+        }
+      });
+    const importedLead = await request(isolatedApp).get("/api/leads/L-2026-121");
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      dryRun: false,
+      created: 2,
+      skipped: 0,
+      errors: []
+    });
+    expect(importedLead.status).toBe(200);
+    expect(importedLead.body.item).toMatchObject({
+      id: "L-2026-121",
+      clientName: "Imported Client",
+      status: "new"
+    });
+  });
+
+  it("does not persist partial JSON import batches when any row fails validation", async () => {
+    const isolatedApp = createApp();
+    const response = await request(isolatedApp)
+      .post("/api/import")
+      .send({
+        dryRun: false,
+        resources: {
+          clients: [
+            {
+              id: "C-2026-122",
+              createdDate: "2026-05-20",
+              name: "Partial Import Client",
+              clientType: "private",
+              language: "DE",
+              source: "import"
+            }
+          ],
+          leads: [
+            {
+              id: "L-2026-122",
+              clientId: "C-2026-404",
+              createdDate: "2026-05-20",
+              temperature: "warm",
+              requestType: "efh_standard",
+              urgency: "medium",
+              isStandard: true,
+              status: "new",
+              outcome: "unknown"
+            }
+          ]
+        }
+      });
+    const importedClient = await request(isolatedApp).get("/api/clients/C-2026-122");
+
+    expect(response.status).toBe(422);
+    expect(response.body.errors).toEqual([
+      {
+        resource: "leads",
+        id: "L-2026-122",
+        message: "clientId must reference an existing clients record"
+      }
+    ]);
+    expect(importedClient.status).toBe(404);
+  });
+
   it("creates and reads a client", async () => {
     const created = await request(app)
       .post("/api/clients")

@@ -148,6 +148,7 @@ function runImport(store: CrmStore, body: unknown) {
   const summary: Record<string, ImportResourceSummary> = {};
   const errors: ImportError[] = [];
   const stagedIds = new Map<ResourceName, Set<string>>();
+  const recordsToCreate: Array<{ resource: ResourceName; record: CrmRecord }> = [];
 
   for (const definition of crmResources) {
     const records = (resources as Record<string, unknown>)[definition.name];
@@ -198,16 +199,19 @@ function runImport(store: CrmStore, body: unknown) {
       resourceSummary.created += 1;
       importedIds.add(record.id);
       stagedIds.set(definition.name, importedIds);
-
-      if (!dryRun) {
-        store.create(definition.name, record);
-      }
+      recordsToCreate.push({ resource: definition.name, record });
     }
   }
 
   for (const resourceName of Object.keys(resources)) {
     if (!resourceExists(resourceName)) {
       errors.push({ resource: resourceName, message: `Unknown import resource: ${resourceName}` });
+    }
+  }
+
+  if (!dryRun && errors.length === 0) {
+    for (const item of recordsToCreate) {
+      store.create(item.resource, item.record);
     }
   }
 
@@ -545,7 +549,7 @@ export function createApp() {
       return sendHttpError(response, result);
     }
 
-    return response.json(result);
+    return response.status(!result.dryRun && result.errors.length > 0 ? 422 : 200).json(result);
   });
 
   for (const resource of crmResources) {
