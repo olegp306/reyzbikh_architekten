@@ -1,9 +1,13 @@
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app";
 
 describe("CRM API", () => {
   const app = createApp();
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it("returns health status", async () => {
     const response = await request(app).get("/health");
@@ -175,6 +179,39 @@ describe("CRM API", () => {
       code: "invalid_relationship",
       message: "clientId must reference an existing clients record"
     });
+  });
+
+  it("creates a follow-up task and activity when a lead KP is marked sent", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-20T10:00:00.000Z"));
+    const isolatedApp = createApp();
+
+    const updated = await request(isolatedApp).patch("/api/leads/L-2026-016").send({ status: "kp_sent" });
+    const related = await request(isolatedApp).get("/api/leads/L-2026-016/related");
+
+    expect(updated.status).toBe(200);
+    expect(updated.body.item).toMatchObject({
+      id: "L-2026-016",
+      status: "kp_sent",
+      followupDate: "2026-05-27"
+    });
+    expect(related.body.activities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          subject: "KP sent",
+          summary: "Marked as sent. Follow-up task created for 7 days later."
+        })
+      ])
+    );
+    expect(related.body.tasks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          dueDate: "2026-05-27",
+          taskType: "follow_up",
+          title: "Follow up Fam. Ivanov"
+        })
+      ])
+    );
   });
 
   it("returns 404 for missing records", async () => {

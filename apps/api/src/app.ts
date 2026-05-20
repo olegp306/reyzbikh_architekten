@@ -89,6 +89,58 @@ function recordsByLeadId(store: CrmStore, resourceName: "activities" | "tasks" |
   return store.list(resourceName).filter((record) => record.leadId === leadId || record.relatedEntityId === leadId);
 }
 
+function datePlusDays(date: Date, days: number): string {
+  const next = new Date(date);
+  next.setUTCDate(next.getUTCDate() + days);
+  return next.toISOString().slice(0, 10);
+}
+
+function createLeadKpSentWorkflowRecords(store: CrmStore, lead: CrmRecord): CrmRecord {
+  const leadWithClient = withClientName(store, lead);
+  const today = new Date();
+  const followupDate = typeof lead.followupDate === "string" ? lead.followupDate : datePlusDays(today, 7);
+  const clientName = typeof leadWithClient.clientName === "string" ? leadWithClient.clientName : "Unknown client";
+  const suffix = `${lead.id}-${followupDate}`;
+
+  store.create("activities", {
+    id: `ACT-KP-SENT-${suffix}`,
+    createdAt: today.toISOString(),
+    activityDate: today.toISOString().slice(0, 10),
+    relatedEntityType: "lead",
+    relatedEntityId: lead.id,
+    clientId: lead.clientId,
+    leadId: lead.id,
+    activityType: "document_sent",
+    direction: "outbound",
+    channel: "system",
+    subject: "KP sent",
+    summary: "Marked as sent. Follow-up task created for 7 days later.",
+    owner: "Katya"
+  });
+
+  store.create("tasks", {
+    id: `TASK-FOLLOW-UP-${suffix}`,
+    createdAt: today.toISOString(),
+    dueDate: followupDate,
+    owner: "Katya",
+    relatedEntityType: "lead",
+    relatedEntityId: lead.id,
+    clientId: lead.clientId,
+    leadId: lead.id,
+    taskType: "follow_up",
+    priority: lead.urgency ?? "medium",
+    title: `Follow up ${clientName}`,
+    description: "Check whether they want to proceed after KP.",
+    sourceWorkflow: "L01",
+    status: "open"
+  });
+
+  return {
+    ...lead,
+    followupDate
+  };
+}
+
 function registerResourceRoutes(app: express.Express, store: CrmStore, definition: CrmResourceDefinition) {
   app.get(`/api/${definition.path}`, (request, response) => {
     const items = definition.name === "leads" ? applyLeadListQuery(withClientNames(store), request.query) : store.list(definition.name);
@@ -154,7 +206,12 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
       return sendHttpError(response, validationError);
     }
 
-    const item = store.update(definition.name, request.params.id, input);
+    const currentLead = definition.name === "leads" ? store.get("leads", request.params.id) : undefined;
+    const patch =
+      currentLead && input.status === "kp_sent"
+        ? createLeadKpSentWorkflowRecords(store, { ...currentLead, ...input, id: request.params.id })
+        : input;
+    const item = store.update(definition.name, request.params.id, patch);
 
     if (isHttpError(item)) {
       return sendHttpError(response, item);
