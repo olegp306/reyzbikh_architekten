@@ -357,6 +357,10 @@ button.primary {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.feedback-kpis {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .kpi {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -580,6 +584,27 @@ tr.selected {
 
 .entity-workspace-panel table {
   min-width: 820px;
+}
+
+.feedback-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(280px, 0.72fr) minmax(0, 1.28fr);
+}
+
+.feedback-form-body {
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+}
+
+.feedback-form textarea {
+  min-height: 180px;
+  resize: vertical;
+}
+
+.feedback-inbox-panel table {
+  min-width: 780px;
 }
 
 .col-task-due {
@@ -1004,6 +1029,10 @@ tr.selected {
 
 @media (max-width: 1280px) {
   .content-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .feedback-grid {
     grid-template-columns: 1fr;
   }
 }

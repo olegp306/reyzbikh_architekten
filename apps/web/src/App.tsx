@@ -32,13 +32,14 @@ import {
   type EntityWorkspaceName,
   type EntityWorkspaceViewModel
 } from "./data/api-entity-workspaces";
+import { createFeedback, loadFeedbackInboxViewModel, type FeedbackInboxViewModel } from "./data/api-feedback";
 import { loadPriceTableViewModel, type PriceTableQuery, type PriceTableViewModel } from "./data/api-price-table";
 import { createTaskExportPath, loadTaskQueueViewModel, type TaskQueueQuery, type TaskQueueViewModel } from "./data/api-tasks";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
 import { createLeadLoadingLabel, createRequestSequencer, leadSearchDebounceMs, loadingLeadRowsLabel } from "./data/request-state";
 import { syncStateLabel, type SyncState } from "./data/sync-state";
 
-const navigation = ["Leads", "Clients", "Projects", "Cold Targets", "Activities", "Tasks", "Documents", "Content", "Price Table"] as const;
+const navigation = ["Leads", "Clients", "Projects", "Cold Targets", "Activities", "Tasks", "Documents", "Content", "Price Table", "Feedback"] as const;
 type NavigationItem = (typeof navigation)[number];
 
 const editableLeadStatuses = [
@@ -102,6 +103,13 @@ const fallbackEntityWorkspace: EntityWorkspaceViewModel = {
     { label: "Focus", value: "0", hint: "Needs attention" },
     { label: "Ready", value: "0", hint: "Next action" }
   ]
+};
+
+const fallbackFeedbackInbox: FeedbackInboxViewModel = {
+  rows: [],
+  total: 0,
+  newTotal: 0,
+  plannedTotal: 0
 };
 
 const defaultLeadForm: CreateLeadInput = {
@@ -201,6 +209,11 @@ export function App() {
   const [entityWorkspaceState, setEntityWorkspaceState] = useState<SyncState>("loading");
   const [targetConversionState, setTargetConversionState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [targetConversionMessage, setTargetConversionMessage] = useState("");
+  const [feedbackInbox, setFeedbackInbox] = useState<FeedbackInboxViewModel>(fallbackFeedbackInbox);
+  const [feedbackState, setFeedbackState] = useState<SyncState>("loading");
+  const [feedbackText, setFeedbackText] = useState("");
+  const [feedbackSaveState, setFeedbackSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [feedbackMessage, setFeedbackMessage] = useState("");
   const [selectedLeadId, setSelectedLeadId] = useState("L-2026-014");
   const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
@@ -244,6 +257,8 @@ export function App() {
           ? contentListState
           : activeNavigation === "Price Table"
             ? priceTableState
+            : activeNavigation === "Feedback"
+              ? feedbackState
             : entityWorkspaceName
               ? entityWorkspaceState
           : syncState;
@@ -303,6 +318,19 @@ export function App() {
       })
       .catch(() => {
         setEntityWorkspaceState("error");
+      });
+  }
+
+  function refreshFeedbackInbox() {
+    setFeedbackState("loading");
+
+    return loadFeedbackInboxViewModel()
+      .then((nextFeedbackInbox) => {
+        setFeedbackInbox(nextFeedbackInbox);
+        setFeedbackState("loaded");
+      })
+      .catch(() => {
+        setFeedbackState("error");
       });
   }
 
@@ -474,6 +502,28 @@ export function App() {
     };
   }, [entityWorkspaceName]);
 
+  useEffect(() => {
+    let active = true;
+    setFeedbackState("loading");
+
+    loadFeedbackInboxViewModel()
+      .then((nextFeedbackInbox) => {
+        if (active) {
+          setFeedbackInbox(nextFeedbackInbox);
+          setFeedbackState("loaded");
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setFeedbackState("error");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   async function handleConvertColdTarget(targetId: string) {
     if (!entityWorkspaceName) {
       return;
@@ -634,6 +684,31 @@ export function App() {
     }
   }
 
+  async function handleCreateFeedback(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFeedbackSaveState("saving");
+    setFeedbackMessage("");
+
+    try {
+      await createFeedback({
+        appSection: activeNavigation,
+        rawText: feedbackText,
+        summary: feedbackText.length > 96 ? `${feedbackText.slice(0, 93)}...` : feedbackText,
+        lastUserActions: `Submitted from ${activeNavigation} screen.`,
+        userName: "Internal user",
+        requestType: "feature",
+        priority: "medium"
+      });
+      setFeedbackText("");
+      await refreshFeedbackInbox();
+      setFeedbackSaveState("saved");
+      setFeedbackMessage("Feedback captured");
+    } catch (error) {
+      setFeedbackSaveState("error");
+      setFeedbackMessage(error instanceof Error ? error.message : "Could not save feedback");
+    }
+  }
+
   return (
     <div className="app">
       <aside className="sidebar">
@@ -677,6 +752,7 @@ export function App() {
             activeNavigation === "Documents" ||
             activeNavigation === "Content" ||
             activeNavigation === "Price Table" ||
+            activeNavigation === "Feedback" ||
             entityWorkspaceName ? (
               <span className={`sync-state ${sectionSyncState}`}>{syncStateLabel(sectionSyncState)}</span>
             ) : (
@@ -814,7 +890,103 @@ export function App() {
             </section>
           ) : null}
 
-          {entityWorkspaceName ? (
+          {activeNavigation === "Feedback" ? (
+            <>
+              <div className="kpis feedback-kpis">
+                <div className="kpi">
+                  <div className="label">Feedback</div>
+                  <div className="value">{feedbackInbox.total}</div>
+                  <div className="hint">Captured product signals</div>
+                </div>
+                <div className="kpi">
+                  <div className="label">New</div>
+                  <div className="value">{feedbackInbox.newTotal}</div>
+                  <div className="hint">Needs triage</div>
+                </div>
+                <div className="kpi">
+                  <div className="label">Planned</div>
+                  <div className="value">{feedbackInbox.plannedTotal}</div>
+                  <div className="hint">Ready for implementation</div>
+                </div>
+              </div>
+
+              <div className="feedback-grid">
+                <form className="panel feedback-form" onSubmit={handleCreateFeedback}>
+                  <div className="panel-head">
+                    <div>
+                      <h2>Send feedback</h2>
+                      <span className="table-summary">Context: {activeNavigation}</span>
+                    </div>
+                  </div>
+                  <div className="feedback-form-body">
+                    <textarea
+                      aria-label="Feedback text"
+                      onChange={(event) => {
+                        setFeedbackText(event.target.value);
+                        setFeedbackSaveState("idle");
+                        setFeedbackMessage("");
+                      }}
+                      placeholder="Tell us what would make this screen easier..."
+                      value={feedbackText}
+                    />
+                    <div className="form-actions">
+                      {feedbackMessage ? <span className={`form-message ${feedbackSaveState}`}>{feedbackMessage}</span> : null}
+                      <button className="primary" disabled={feedbackSaveState === "saving" || !feedbackText.trim()} type="submit">
+                        {feedbackSaveState === "saving" ? "Saving..." : "Capture Feedback"}
+                      </button>
+                    </div>
+                  </div>
+                </form>
+
+                <section className="panel feedback-inbox-panel">
+                  <div className="panel-head">
+                    <div>
+                      <h2>Feedback Inbox</h2>
+                      <span className="table-summary">{feedbackInbox.total} items</span>
+                    </div>
+                    <span className={`sync-state ${feedbackState}`}>{syncStateLabel(feedbackState)}</span>
+                  </div>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Signal</th>
+                        <th className="col-status">Status</th>
+                        <th className="col-owner">Priority</th>
+                        <th>Context</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {feedbackInbox.rows.map((item) => (
+                        <tr key={item.id}>
+                          <td>
+                            {item.title}
+                            <br />
+                            <span className="muted">{item.detail} - {item.source} - {item.requestType}</span>
+                          </td>
+                          <td>
+                            <span className="status project">{item.status}</span>
+                          </td>
+                          <td>{item.priority}</td>
+                          <td>
+                            {item.context}
+                            <br />
+                            <span className="muted">{item.createdDate}</span>
+                          </td>
+                        </tr>
+                      ))}
+                      {feedbackInbox.rows.length === 0 ? (
+                        <tr>
+                          <td className="empty-row" colSpan={4}>
+                            {feedbackState === "loading" ? "Loading feedback..." : "No feedback captured yet."}
+                          </td>
+                        </tr>
+                      ) : null}
+                    </tbody>
+                  </table>
+                </section>
+              </div>
+            </>
+          ) : entityWorkspaceName ? (
             <>
               <div className="kpis entity-workspace-kpis">
                 {entityWorkspace.kpis.map((metric) => (
