@@ -476,6 +476,11 @@ tr.selected {
   color: var(--navy);
 }
 
+.status.lost {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
 .detail {
   display: grid;
   gap: 14px;

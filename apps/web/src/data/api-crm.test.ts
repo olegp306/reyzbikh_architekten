@@ -55,6 +55,43 @@ describe("API CRM view model", () => {
     });
   });
 
+  it("maps new and lost lead statuses without falling back to needs info", () => {
+    const viewModel = createCrmViewModelFromApi({
+      dashboard: { metrics: [] },
+      leads: {
+        items: [
+          {
+            id: "L-2026-020",
+            clientName: "New Client",
+            createdDate: "2026-05-20",
+            temperature: "warm",
+            requestType: "consultation",
+            urgency: "medium",
+            isStandard: false,
+            status: "new",
+            outcome: "unknown"
+          },
+          {
+            id: "L-2026-021",
+            clientName: "Lost Client",
+            createdDate: "2026-05-20",
+            temperature: "cold",
+            requestType: "consultation",
+            urgency: "low",
+            isStandard: false,
+            status: "lost",
+            outcome: "declined"
+          }
+        ]
+      }
+    });
+
+    expect(viewModel.leadRows.map((lead) => ({ status: lead.status, statusTone: lead.statusTone }))).toEqual([
+      { status: "New", statusTone: "active" },
+      { status: "Lost", statusTone: "lost" }
+    ]);
+  });
+
   it("builds the selected lead detail model from API data", () => {
     const viewModel = createCrmViewModelFromApi({
       dashboard: { metrics: [] },

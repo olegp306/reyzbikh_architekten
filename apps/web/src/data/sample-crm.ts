@@ -10,8 +10,8 @@ export type LeadRow = {
   meta: string;
   request: string;
   bgf: string;
-  status: "KP sent" | "Manual price" | "Needs info" | "Converted";
-  statusTone: "sent" | "hot" | "active" | "project";
+  status: "New" | "KP sent" | "Manual price" | "Needs info" | "Converted" | "Lost";
+  statusTone: "sent" | "hot" | "active" | "project" | "lost";
   nextTask: string;
   nextTaskDate: string;
   owner: string;

@@ -58,10 +58,12 @@ export type CrmViewModel = {
 };
 
 const statusLabels: Record<string, Pick<LeadRow, "status" | "statusTone">> = {
+  new: { status: "New", statusTone: "active" },
   kp_sent: { status: "KP sent", statusTone: "sent" },
   kp_manual: { status: "Manual price", statusTone: "hot" },
   needs_info: { status: "Needs info", statusTone: "active" },
-  won: { status: "Converted", statusTone: "project" }
+  won: { status: "Converted", statusTone: "project" },
+  lost: { status: "Lost", statusTone: "lost" }
 };
 
 function formatRequestType(value: string): string {
