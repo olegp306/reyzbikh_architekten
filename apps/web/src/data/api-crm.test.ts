@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { completeTask, createCrmViewModelFromApi, createLead, createLeadExportPath, importCrmJson, loadCrmViewModelForLead, updateLead } from "./api-crm";
+import {
+  completeTask,
+  createActionPlanFromPrompt,
+  createCrmViewModelFromApi,
+  createLead,
+  createLeadExportPath,
+  importCrmJson,
+  loadCrmViewModelForLead,
+  updateLead
+} from "./api-crm";
 
 const originalFetch = globalThis.fetch;
 
@@ -384,6 +393,40 @@ describe("API CRM view model", () => {
         outcome: "unknown"
       })
     ).rejects.toThrow("clientId must reference an existing clients record");
+  });
+
+  it("creates action plan drafts from lead prompts through the CRM API", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        item: {
+          id: "AP-L-2026-014-20260520180000",
+          objective: "Win a timber-informed reply",
+          steps: "Mention timber; Draft reply; Review",
+          schedule: "Review today",
+          draftMessage: "Guten Tag...",
+          status: "draft",
+          safetyMode: "review_required"
+        }
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await createActionPlanFromPrompt("L-2026-014", "Mention the client's timber signal.");
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/leads/L-2026-014/action-plans/from-prompt",
+      expect.objectContaining({
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{\"prompt\":\"Mention the client's timber signal.\"}"
+      })
+    );
+    expect(result).toMatchObject({
+      id: "AP-L-2026-014-20260520180000",
+      status: "draft",
+      safetyMode: "review_required"
+    });
   });
 
   it("loads the CRM view model with lead list query parameters", async () => {

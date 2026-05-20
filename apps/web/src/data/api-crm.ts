@@ -140,6 +140,8 @@ type ApiActionPlan = {
   safetyMode: string;
 };
 
+export type ActionPlanPromptResult = ApiActionPlan;
+
 type ApiLeadRelatedResponse = {
   activities: ApiActivity[];
   tasks: ApiTask[];
@@ -467,6 +469,21 @@ export async function updateLead(id: string, input: UpdateLeadInput): Promise<Ap
   }
 
   const body = (await response.json()) as { item: ApiLead };
+  return body.item;
+}
+
+export async function createActionPlanFromPrompt(leadId: string, prompt: string): Promise<ActionPlanPromptResult> {
+  const response = await fetch(`/api/leads/${leadId}/action-plans/from-prompt`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt })
+  });
+
+  if (!response.ok) {
+    throw await createApiError(response);
+  }
+
+  const body = (await response.json()) as { item: ApiActionPlan };
   return body.item;
 }
 

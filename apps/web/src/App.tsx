@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   createLead,
+  createActionPlanFromPrompt,
   createLeadExportPath,
   completeTask,
   importCrmJson,
@@ -237,6 +238,9 @@ export function App() {
   const [statusDraft, setStatusDraft] = useState(fallbackViewModel.selectedLead.statusValue);
   const [statusSaveState, setStatusSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [statusMessage, setStatusMessage] = useState("");
+  const [actionPlanPrompt, setActionPlanPrompt] = useState("");
+  const [actionPlanState, setActionPlanState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [actionPlanMessage, setActionPlanMessage] = useState("");
   const [taskActionState, setTaskActionState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [taskActionMessage, setTaskActionMessage] = useState("");
   const [activeDetailTab, setActiveDetailTab] = useState<LeadDetailTab>("Activities");
@@ -677,6 +681,32 @@ export function App() {
     } catch (error) {
       setStatusSaveState("error");
       setStatusMessage(error instanceof Error ? error.message : "Could not update status");
+    }
+  }
+
+  async function handleCreateActionPlan(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const prompt = actionPlanPrompt.trim();
+
+    if (!prompt) {
+      setActionPlanState("error");
+      setActionPlanMessage("Describe the approach first");
+      return;
+    }
+
+    setActionPlanState("saving");
+    setActionPlanMessage("");
+
+    try {
+      const plan = await createActionPlanFromPrompt(viewModel.selectedLead.id, prompt);
+      setActionPlanPrompt("");
+      await refreshCrmViewModel();
+      setActiveDetailTab("Plans");
+      setActionPlanState("saved");
+      setActionPlanMessage(`${plan.id} saved as draft`);
+    } catch (error) {
+      setActionPlanState("error");
+      setActionPlanMessage(error instanceof Error ? error.message : "Could not create action plan");
     }
   }
 
@@ -1774,6 +1804,29 @@ export function App() {
                   </div>
                   <div className="prompt-preview">{viewModel.selectedLead.intelligence.sourcePrompt}</div>
                 </div>
+                <form className="action-plan-form" onSubmit={handleCreateActionPlan}>
+                  <label htmlFor="action-plan-prompt">
+                    <span className="label">Custom approach</span>
+                    <strong>Prompt to action plan</strong>
+                  </label>
+                  <textarea
+                    id="action-plan-prompt"
+                    onChange={(event) => {
+                      setActionPlanPrompt(event.target.value);
+                      setActionPlanState("idle");
+                      setActionPlanMessage("");
+                    }}
+                    placeholder="Example: write a warmer German reply, mention the timber signal, then schedule a review tomorrow morning."
+                    rows={4}
+                    value={actionPlanPrompt}
+                  />
+                  <div className="action-plan-actions">
+                    {actionPlanMessage ? <span className={`form-message ${actionPlanState}`}>{actionPlanMessage}</span> : <span />}
+                    <button className="primary" disabled={actionPlanState === "saving" || !actionPlanPrompt.trim()} type="submit">
+                      {actionPlanState === "saving" ? "Generating..." : "Generate Plan"}
+                    </button>
+                  </div>
+                </form>
               </section>
 
               <section className="panel section-list">

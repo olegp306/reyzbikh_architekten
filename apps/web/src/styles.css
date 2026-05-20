@@ -850,6 +850,48 @@ tr.selected {
   line-height: 1.45;
 }
 
+.action-plan-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px;
+  background: #fff;
+}
+
+.action-plan-form label {
+  display: grid;
+  gap: 3px;
+}
+
+.action-plan-form textarea {
+  width: 100%;
+  min-height: 96px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 11px 12px;
+  resize: vertical;
+  background: #fbfaf8;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.action-plan-form textarea:focus {
+  border-color: rgba(255, 56, 92, 0.45);
+  box-shadow: 0 0 0 3px rgba(255, 56, 92, 0.09);
+  outline: none;
+}
+
+.action-plan-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .fields {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -989,6 +1031,17 @@ tr.selected {
 
   .content-grid {
     grid-template-columns: 1fr;
+  }
+
+  .status-editor {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .action-plan-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: stretch;
   }
 
   .kpis {
