@@ -247,6 +247,14 @@ describe("CRM API", () => {
     expect(response.body.activities.map((activity: { id: string }) => activity.id)).toEqual(["ACT-2026-001", "ACT-2026-002"]);
     expect(response.body.tasks.map((task: { id: string }) => task.id)).toEqual(["TASK-2026-001"]);
     expect(response.body.documents.map((document: { id: string }) => document.id)).toEqual(["DOC-2026-018"]);
+    expect(response.body.researchNotes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "RN-2026-001",
+          suggestedHook: expect.stringContaining("timber-construction budget")
+        })
+      ])
+    );
   });
 
   it("filters leads by status query", async () => {

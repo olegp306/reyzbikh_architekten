@@ -539,6 +539,16 @@ describe("API CRM view model", () => {
                 projectName: "Fam. Mueller project",
                 status: "draft"
               }
+            ],
+            researchNotes: [
+              {
+                id: "RN-2026-001",
+                source: "linkedin",
+                signal: "Client shared interest in sustainable timber construction.",
+                summary: "Connect LP1-4 planning with material choices.",
+                suggestedHook: "Mention early LP1-2 decisions protecting the timber budget.",
+                status: "reviewed"
+              }
             ]
           };
         }
@@ -587,6 +597,11 @@ describe("API CRM view model", () => {
         type: "project",
         title: "Project: Fam. Mueller project",
         description: "Status: draft"
+      },
+      {
+        type: "research",
+        title: "Research: linkedin",
+        description: "Client shared interest in sustainable timber construction. Hook: Mention early LP1-2 decisions protecting the timber budget."
       }
     ]);
   });

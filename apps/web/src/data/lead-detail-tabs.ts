@@ -1,12 +1,13 @@
 import type { LeadEvent } from "./sample-crm";
 
-export const leadDetailTabs = ["Activities", "Tasks", "Documents"] as const;
+export const leadDetailTabs = ["Activities", "Tasks", "Documents", "Research"] as const;
 export type LeadDetailTab = (typeof leadDetailTabs)[number];
 
 const eventTypeByTab: Record<LeadDetailTab, LeadEvent["type"]> = {
   Activities: "activity",
   Tasks: "task",
-  Documents: "document"
+  Documents: "document",
+  Research: "research"
 };
 
 export function filterLeadDetailEvents(events: LeadEvent[], tab: LeadDetailTab): LeadEvent[] {
@@ -17,6 +18,7 @@ export function createLeadDetailTabCounts(events: LeadEvent[]): Record<LeadDetai
   return {
     Activities: filterLeadDetailEvents(events, "Activities").length,
     Tasks: filterLeadDetailEvents(events, "Tasks").length,
-    Documents: filterLeadDetailEvents(events, "Documents").length
+    Documents: filterLeadDetailEvents(events, "Documents").length,
+    Research: filterLeadDetailEvents(events, "Research").length
   };
 }
