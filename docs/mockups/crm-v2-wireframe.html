@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reyzbikh CRM v2 Wireframe</title>
+  <style>
+    :root {
+      --bg: #f6f7f8;
+      --panel: #ffffff;
+      --ink: #1f2933;
+      --muted: #667085;
+      --line: #d9dee7;
+      --navy: #1f4e5f;
+      --teal: #0f766e;
+      --gold: #c49a3a;
+      --red: #b42318;
+      --green: #2f7d32;
+      --blue-soft: #e9f2f5;
+      --teal-soft: #e3f3ef;
+      --gold-soft: #f8ecd0;
+      --red-soft: #fee4e2;
+      --shadow: 0 12px 30px rgba(31, 41, 51, .08);
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, Segoe UI, Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      letter-spacing: 0;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 248px minmax(0, 1fr);
+    }
+
+    aside {
+      background: #183f4d;
+      color: #eef6f7;
+      padding: 22px 16px;
+      border-right: 1px solid rgba(255,255,255,.08);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 24px;
+      padding: 0 8px;
+    }
+
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      background: var(--gold);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #1f2933;
+    }
+
+    .brand strong {
+      display: block;
+      font-size: 15px;
+      line-height: 1.2;
+    }
+
+    .brand span {
+      display: block;
+      font-size: 12px;
+      color: #b8d5dc;
+      margin-top: 2px;
+    }
+
+    nav {
+      display: grid;
+      gap: 4px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 38px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      color: #d7e8ec;
+      font-size: 14px;
+    }
+
+    .nav-item.active {
+      background: rgba(255,255,255,.12);
+      color: #fff;
+    }
+
+    .nav-item .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 99px;
+      background: #7cb7be;
+    }
+
+    main {
+      min-width: 0;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    header {
+      height: 72px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 26px;
+    }
+
+    .page-title h1 {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.1;
+    }
+
+    .page-title p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      height: 36px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 6px;
+      padding: 0 12px;
+      font-weight: 650;
+      font-size: 13px;
+    }
+
+    button.primary {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #fff;
+    }
+
+    .workspace {
+      padding: 22px 26px 28px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: 0 3px 14px rgba(31,41,51,.04);
+    }
+
+    .kpi .label {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .kpi .value {
+      font-size: 24px;
+      font-weight: 760;
+    }
+
+    .kpi .hint {
+      margin-top: 5px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) 420px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-head {
+      min-height: 54px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 16px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      min-height: 30px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 6px 9px;
+      background: #fff;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .pill.active {
+      background: var(--blue-soft);
+      border-color: #bdd4dd;
+      color: var(--navy);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 13px;
+    }
+
+    th {
+      background: #f1f4f6;
+      color: #475467;
+      font-size: 12px;
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    td {
+      padding: 11px 12px;
+      border-bottom: 1px solid #edf0f3;
+      vertical-align: top;
+    }
+
+    tr.selected {
+      background: var(--teal-soft);
+      box-shadow: inset 3px 0 0 var(--teal);
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      min-height: 22px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .status.hot { background: var(--red-soft); color: var(--red); }
+    .status.sent { background: var(--gold-soft); color: #8a620f; }
+    .status.active { background: var(--teal-soft); color: var(--teal); }
+    .status.project { background: var(--blue-soft); color: var(--navy); }
+
+    .detail {
+      display: grid;
+      gap: 14px;
+    }
+
+    .entity-card {
+      padding: 16px;
+    }
+
+    .entity-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .entity-top h2 {
+      margin: 0 0 5px;
+      font-size: 18px;
+    }
+
+    .entity-top p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: grid;
+      gap: 5px;
+    }
+
+    .field.full { grid-column: 1 / -1; }
+
+    .field label {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 750;
+    }
+
+    .input-like {
+      min-height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 9px 10px;
+      background: #fff;
+      font-size: 13px;
+    }
+
+    .section-list {
+      padding: 0;
+    }
+
+    .section-list h3 {
+      margin: 0;
+      font-size: 14px;
+    }
+
+    .timeline {
+      padding: 8px 14px 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .event {
+      border-left: 3px solid #c8d6dc;
+      padding: 2px 0 2px 11px;
+    }
+
+    .event strong {
+      display: block;
+      font-size: 13px;
+    }
+
+    .event span {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--line);
+      padding: 0 14px;
+      background: #fbfcfd;
+    }
+
+    .tab {
+      padding: 12px 10px 10px;
+      font-size: 12px;
+      font-weight: 750;
+      color: var(--muted);
+      border-bottom: 2px solid transparent;
+    }
+
+    .tab.active {
+      color: var(--teal);
+      border-bottom-color: var(--teal);
+    }
+
+    @media (max-width: 1100px) {
+      .app { grid-template-columns: 1fr; }
+      aside { display: none; }
+      .content-grid { grid-template-columns: 1fr; }
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside>
+      <div class="brand">
+        <div class="brand-mark">R</div>
+        <div>
+          <strong>Reyzbikh CRM</strong>
+          <span>Architecture office OS</span>
+        </div>
+      </div>
+      <nav>
+        <div class="nav-item active"><span class="dot"></span> Leads</div>
+        <div class="nav-item"><span class="dot"></span> Clients</div>
+        <div class="nav-item"><span class="dot"></span> Projects</div>
+        <div class="nav-item"><span class="dot"></span> Cold Targets</div>
+        <div class="nav-item"><span class="dot"></span> Activities</div>
+        <div class="nav-item"><span class="dot"></span> Tasks</div>
+        <div class="nav-item"><span class="dot"></span> Documents</div>
+        <div class="nav-item"><span class="dot"></span> Content</div>
+        <div class="nav-item"><span class="dot"></span> Price Table</div>
+      </nav>
+    </aside>
+
+    <main>
+      <header>
+        <div class="page-title">
+          <h1>Leads</h1>
+          <p>Единая рабочая таблица: входящие заявки, КП, follow-up и переход в проект.</p>
+        </div>
+        <div class="header-actions">
+          <button>Export Excel</button>
+          <button>Import</button>
+          <button class="primary">New Lead</button>
+        </div>
+      </header>
+
+      <section class="workspace">
+        <div class="kpis">
+          <div class="kpi"><div class="label">Hot leads</div><div class="value">4</div><div class="hint">2 need KP review</div></div>
+          <div class="kpi"><div class="label">Follow-up today</div><div class="value">7</div><div class="hint">Telegram + email drafts</div></div>
+          <div class="kpi"><div class="label">Projects active</div><div class="value">12</div><div class="hint">3 in LP4</div></div>
+          <div class="kpi"><div class="label">Cold cadence</div><div class="value">11</div><div class="hint">2 ready this week</div></div>
+          <div class="kpi"><div class="label">Open tasks</div><div class="value">29</div><div class="hint">5 overdue</div></div>
+        </div>
+
+        <div class="content-grid">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Lead pipeline</h2>
+              <div class="filters">
+                <span class="pill active">All</span>
+                <span class="pill">KP sent</span>
+                <span class="pill">Needs info</span>
+                <span class="pill">Manual price</span>
+                <span class="pill">Won</span>
+              </div>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 112px;">ID</th>
+                  <th>Client</th>
+                  <th style="width: 142px;">Request</th>
+                  <th style="width: 92px;">BGF</th>
+                  <th style="width: 126px;">Status</th>
+                  <th style="width: 126px;">Next task</th>
+                  <th style="width: 108px;">Owner</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="selected">
+                  <td>L-2026-014</td>
+                  <td>Fam. Müller<br><span style="color:var(--muted)">DE · WhatsApp</span></td>
+                  <td>EFH standard</td>
+                  <td>145 m²</td>
+                  <td><span class="status sent">KP sent</span></td>
+                  <td>Follow-up<br><span style="color:var(--muted)">20.05</span></td>
+                  <td>Katya</td>
+                </tr>
+                <tr>
+                  <td>L-2026-015</td>
+                  <td>Hausbauhaus GmbH<br><span style="color:var(--muted)">Bauträger</span></td>
+                  <td>Bauträger MFH</td>
+                  <td>310 m²</td>
+                  <td><span class="status hot">Manual price</span></td>
+                  <td>Clarify scope<br><span style="color:var(--muted)">Today</span></td>
+                  <td>Katya</td>
+                </tr>
+                <tr>
+                  <td>L-2026-016</td>
+                  <td>Fam. Ivanov<br><span style="color:var(--muted)">RU · referral</span></td>
+                  <td>EFH Bauvoranfrage</td>
+                  <td>128 m²</td>
+                  <td><span class="status active">Needs info</span></td>
+                  <td>Ask docs<br><span style="color:var(--muted)">Tomorrow</span></td>
+                  <td>Assistant</td>
+                </tr>
+                <tr>
+                  <td>L-2026-017</td>
+                  <td>Projektbau Chiemgau<br><span style="color:var(--muted)">Cold target</span></td>
+                  <td>LP1-4 partner</td>
+                  <td>-</td>
+                  <td><span class="status project">Converted</span></td>
+                  <td>Create project<br><span style="color:var(--muted)">After call</span></td>
+                  <td>Katya</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+
+          <aside class="detail">
+            <section class="panel entity-card">
+              <div class="entity-top">
+                <div>
+                  <h2>L-2026-014 · Fam. Müller</h2>
+                  <p>Standard EFH · LP 1-4 · KP already sent</p>
+                </div>
+                <span class="status sent">KP sent</span>
+              </div>
+              <div class="fields">
+                <div class="field">
+                  <label>Client</label>
+                  <div class="input-like">C-2026-009 · Fam. Müller</div>
+                </div>
+                <div class="field">
+                  <label>Language</label>
+                  <div class="input-like">DE</div>
+                </div>
+                <div class="field">
+                  <label>BGF</label>
+                  <div class="input-like">145 m²</div>
+                </div>
+                <div class="field">
+                  <label>Wohnfläche</label>
+                  <div class="input-like">~109-112 m²</div>
+                </div>
+                <div class="field">
+                  <label>Total netto</label>
+                  <div class="input-like">8.380 EUR</div>
+                </div>
+                <div class="field">
+                  <label>Total brutto</label>
+                  <div class="input-like">9.970 EUR</div>
+                </div>
+                <div class="field full">
+                  <label>Project address</label>
+                  <div class="input-like">Chiemgau, exact address pending</div>
+                </div>
+                <div class="field full">
+                  <label>Missing data</label>
+                  <div class="input-like">Cadastral number, full client address, desired start date</div>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel section-list">
+              <div class="tabs">
+                <div class="tab active">Activities</div>
+                <div class="tab">Tasks</div>
+                <div class="tab">Documents</div>
+              </div>
+              <div class="timeline">
+                <div class="event">
+                  <strong>KP generated from Price Table</strong>
+                  <span>Document DOC-2026-018 created from Angebot template. Human review required before send.</span>
+                </div>
+                <div class="event">
+                  <strong>KP sent via WhatsApp</strong>
+                  <span>Marked by Katya. Follow-up task created for 7 days later.</span>
+                </div>
+                <div class="event">
+                  <strong>Follow-up due today</strong>
+                  <span>Draft response prepared in German. Outcome choices: contract, declined, thinking.</span>
+                </div>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
