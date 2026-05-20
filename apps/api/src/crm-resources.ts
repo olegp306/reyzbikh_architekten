@@ -63,7 +63,10 @@ export const crmResources: CrmResourceDefinition[] = [
       { field: "requestType", values: requestTypes },
       { field: "urgency", values: priorities },
       { field: "status", values: leadStatuses },
-      { field: "outcome", values: leadOutcomes }
+      { field: "outcome", values: leadOutcomes },
+      { field: "preferredLanguage", values: languages },
+      { field: "detectedLanguage", values: languages },
+      { field: "replyLanguage", values: languages }
     ],
     relationshipRules: [
       { field: "clientId", resource: "clients" },

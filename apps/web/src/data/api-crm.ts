@@ -11,6 +11,9 @@ type ApiLead = {
   clientName?: string;
   clientLanguage?: string;
   clientNotes?: string;
+  preferredLanguage?: string;
+  detectedLanguage?: string;
+  replyLanguage?: string;
   createdDate: string;
   temperature: string;
   requestType: string;
@@ -21,6 +24,17 @@ type ApiLead = {
   isStandard: boolean;
   status: string;
   outcome: string;
+  rawInput?: string;
+  leadIntelligence?: {
+    summary?: string;
+    clientProfile?: string;
+    requestUnderstanding?: string;
+    knownFacts?: string;
+    missingInformation?: string;
+    risksOrFlags?: string;
+    suggestedNextReply?: string;
+    internalPromptNotes?: string;
+  };
   missingData?: string;
   followupDate?: string;
 };
@@ -196,7 +210,17 @@ export type CrmViewModel = {
     statusValue: string;
     fields: LeadField[];
     intelligence: {
-      language: string;
+      preferredLanguage: string;
+      detectedLanguage: string;
+      replyLanguage: string;
+      originalInput: string;
+      summary: string;
+      clientProfile: string;
+      requestUnderstanding: string;
+      knownFacts: string;
+      missingInformation: string;
+      risksOrFlags: string;
+      suggestedNextReply: string;
       sourcePrompt: string;
       importantFacts: string[];
       suggestedApproach: string;
@@ -260,6 +284,10 @@ function createLeadRow(lead: ApiLead, selected: boolean): LeadRow {
   };
 }
 
+function textValue(value: unknown, fallback = "-"): string {
+  return typeof value === "string" && value.trim() ? value.trim() : fallback;
+}
+
 function createSelectedLead(lead: ApiLead | undefined) {
   const current = lead ?? {
     id: "-",
@@ -273,18 +301,30 @@ function createSelectedLead(lead: ApiLead | undefined) {
     outcome: "unknown"
   };
   const status = leadStatus(current);
-  const language = current.clientLanguage ?? "unknown";
+  const preferredLanguage = textValue(current.preferredLanguage ?? current.clientLanguage, "unknown");
+  const detectedLanguage = textValue(current.detectedLanguage, preferredLanguage);
+  const replyLanguage = textValue(current.replyLanguage, preferredLanguage);
+  const intelligence = current.leadIntelligence ?? {};
   const missingData = current.missingData?.split(",")[0]?.trim();
+  const missingInformation = textValue(intelligence.missingInformation ?? current.missingData);
+  const suggestedNextReply = textValue(
+    intelligence.suggestedNextReply,
+    missingData
+      ? `Send a concise follow-up in ${replyLanguage} asking only for the missing data.`
+      : `Prepare a tailored ${replyLanguage} reply using the known project facts.`
+  );
+  const knownFacts = textValue(intelligence.knownFacts, "-");
   const importantFacts = [
     `Request: ${formatRequestType(current.requestType)}`,
     current.bgfM2 ? `BGF: ${current.bgfM2} m2` : undefined,
-    missingData ? `Missing: ${missingData}` : undefined,
+    missingInformation !== "-" ? `Missing: ${missingInformation}` : undefined,
     current.clientNotes ? `Client note: ${current.clientNotes}` : undefined,
     current.projectAddress ? `Location: ${current.projectAddress}` : undefined
   ].filter((item): item is string => Boolean(item));
   const fields = [
     { label: "Client", value: current.clientName ?? "Unknown client" },
-    { label: "Language", value: language },
+    { label: "Reply language", value: replyLanguage },
+    { label: "Detected language", value: detectedLanguage },
     { label: "Temperature", value: current.temperature },
     { label: "BGF", value: current.bgfM2 ? `${current.bgfM2} m2` : "-" },
     { label: "Wohnflaeche", value: current.wohnflaecheM2 ? `${current.wohnflaecheM2} m2` : "-" },
@@ -303,12 +343,20 @@ function createSelectedLead(lead: ApiLead | undefined) {
     statusValue: current.status,
     fields,
     intelligence: {
-      language,
-      sourcePrompt: `Answer in ${language} and keep WhatsApp tone concise.`,
+      preferredLanguage,
+      detectedLanguage,
+      replyLanguage,
+      originalInput: textValue(current.rawInput),
+      summary: textValue(intelligence.summary, "No AI summary captured yet."),
+      clientProfile: textValue(intelligence.clientProfile),
+      requestUnderstanding: textValue(intelligence.requestUnderstanding),
+      knownFacts,
+      missingInformation,
+      risksOrFlags: textValue(intelligence.risksOrFlags),
+      suggestedNextReply,
+      sourcePrompt: textValue(intelligence.internalPromptNotes, `Answer in ${replyLanguage} and keep WhatsApp tone concise.`),
       importantFacts,
-      suggestedApproach: missingData
-        ? `Send a concise follow-up in ${language} asking only for the missing data.`
-        : `Prepare a tailored ${language} reply using the known project facts.`
+      suggestedApproach: suggestedNextReply
     }
   };
 }

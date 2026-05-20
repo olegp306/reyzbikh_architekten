@@ -34,7 +34,16 @@ describe("CRM API", () => {
       id: "L-2026-016",
       clientName: "Fam. Ivanov",
       clientLanguage: "RU",
-      clientNotes: "Needs Bauvoranfrage clarification."
+      clientNotes: "Needs Bauvoranfrage clarification.",
+      preferredLanguage: "RU",
+      detectedLanguage: "RU",
+      replyLanguage: "RU",
+      rawInput: expect.stringContaining("Referral lead"),
+      leadIntelligence: expect.objectContaining({
+        summary: expect.stringContaining("Bauvoranfrage"),
+        missingInformation: expect.stringContaining("plot"),
+        suggestedNextReply: expect.stringContaining("RU")
+      })
     });
   });
 

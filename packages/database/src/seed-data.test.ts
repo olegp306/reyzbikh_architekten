@@ -5,6 +5,7 @@ import {
   feedbackRequestTypes,
   feedbackSources,
   feedbackStatuses,
+  languages,
   leadStatuses,
   messageTemplateStatuses,
   playbookSafetyModes,
@@ -33,6 +34,23 @@ describe("seed data", () => {
   it("uses normalized lead and project statuses", () => {
     expect(sampleLeads.every((lead) => leadStatuses.includes(lead.status))).toBe(true);
     expect(sampleProjects.every((project) => projectStatuses.includes(project.status))).toBe(true);
+  });
+
+  it("keeps lead language context and intelligence separate from raw input", () => {
+    expect(
+      sampleLeads.every(
+        (lead) =>
+          lead.rawInput &&
+          lead.preferredLanguage &&
+          languages.includes(lead.preferredLanguage) &&
+          lead.detectedLanguage &&
+          languages.includes(lead.detectedLanguage) &&
+          lead.replyLanguage &&
+          languages.includes(lead.replyLanguage) &&
+          lead.leadIntelligence.summary.length > 0 &&
+          lead.leadIntelligence.suggestedNextReply.length > 0
+      )
+    ).toBe(true);
   });
 
   it("uses normalized feedback intake values", () => {

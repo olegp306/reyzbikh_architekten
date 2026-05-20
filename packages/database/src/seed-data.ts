@@ -59,6 +59,19 @@ export type SampleLead = {
   status: LeadStatus;
   outcome: LeadOutcome;
   rawInput?: string;
+  preferredLanguage: Language;
+  detectedLanguage: Language;
+  replyLanguage: Language;
+  leadIntelligence: {
+    summary: string;
+    clientProfile: string;
+    requestUnderstanding: string;
+    knownFacts: string;
+    missingInformation: string;
+    risksOrFlags: string;
+    suggestedNextReply: string;
+    internalPromptNotes: string;
+  };
   missingData?: string;
   kpLink?: string;
   kpSentDate?: string;
@@ -326,6 +339,19 @@ export const sampleLeads: SampleLead[] = [
     status: "kp_sent",
     outcome: "thinking",
     rawInput: "Client wants EFH LP1-4 offer.",
+    preferredLanguage: "DE",
+    detectedLanguage: "DE",
+    replyLanguage: "DE",
+    leadIntelligence: {
+      summary: "Private EFH client has received an LP1-4 offer and is in the follow-up window.",
+      clientProfile: "Private family planning a standard detached house near Chiemgau.",
+      requestUnderstanding: "Needs a clear, concise follow-up after the KP was sent.",
+      knownFacts: "BGF 145 m2; living area 110 m2; KP sent on 2026-05-13.",
+      missingInformation: "Cadastral number, full client address, desired start date.",
+      risksOrFlags: "Avoid asking for too many details at once; keep the next message focused.",
+      suggestedNextReply: "Write in DE, ask for cadastral number and preferred start date, and keep WhatsApp tone concise.",
+      internalPromptNotes: "Use DE, reference the sent KP, human review before sending."
+    },
     missingData: "Cadastral number, full client address, desired start date",
     kpLink: "DOC-2026-018",
     kpSentDate: "2026-05-13",
@@ -343,6 +369,19 @@ export const sampleLeads: SampleLead[] = [
     status: "kp_manual",
     outcome: "unknown",
     rawInput: "Bautraeger asks for LP1-4 partner support.",
+    preferredLanguage: "DE",
+    detectedLanguage: "DE",
+    replyLanguage: "DE",
+    leadIntelligence: {
+      summary: "Developer lead is looking for LP1-4 partner capacity and needs manual qualification.",
+      clientProfile: "Bautraeger partner profile with likely multi-family residential projects.",
+      requestUnderstanding: "Clarify scope, site, phasing, and project complexity before pricing.",
+      knownFacts: "Approximate BGF 310 m2; high urgency; manual pricing required.",
+      missingInformation: "Scope, exact site, phasing, project complexity.",
+      risksOrFlags: "Manual pricing is required; do not send standard KP.",
+      suggestedNextReply: "Reply in DE and propose a compact qualification call before preparing a manual offer.",
+      internalPromptNotes: "Use direct professional tone; create review task before any commercial promise."
+    },
     missingData: "Scope, exact site, phasing, project complexity"
   },
   {
@@ -357,7 +396,20 @@ export const sampleLeads: SampleLead[] = [
     isStandard: false,
     status: "needs_info",
     outcome: "unknown",
-    rawInput: "Referral lead, needs feasibility check."
+    rawInput: "Referral lead, needs feasibility check.",
+    preferredLanguage: "RU",
+    detectedLanguage: "RU",
+    replyLanguage: "RU",
+    leadIntelligence: {
+      summary: "Russian-speaking referral lead needs a simple Bauvoranfrage feasibility explanation.",
+      clientProfile: "Private client who likely needs guidance before understanding formal planning steps.",
+      requestUnderstanding: "Explain Bauvoranfrage simply and collect only the essential site facts.",
+      knownFacts: "BGF 128 m2; living area 96 m2; Bauvoranfrage request.",
+      missingInformation: "Exact plot address, plot number, local constraints, and desired house scope.",
+      risksOrFlags: "Avoid German legal jargon; separate feasibility from approval guarantees.",
+      suggestedNextReply: "Reply in RU, explain Bauvoranfrage simply, and ask for plot address and plot number.",
+      internalPromptNotes: "Use RU, warm explanatory tone, human review before sending."
+    }
   }
 ];
 

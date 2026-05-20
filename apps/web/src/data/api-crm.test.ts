@@ -41,6 +41,9 @@ describe("API CRM view model", () => {
             clientName: "Fam. Mueller",
             clientLanguage: "DE",
             clientNotes: "Standard EFH inquiry, prefers WhatsApp.",
+            preferredLanguage: "DE",
+            detectedLanguage: "DE",
+            replyLanguage: "DE",
             createdDate: "2026-05-10",
             temperature: "hot",
             requestType: "efh_standard",
@@ -169,7 +172,18 @@ describe("API CRM view model", () => {
             isStandard: true,
             status: "kp_sent",
             outcome: "thinking",
-            missingData: "Cadastral number"
+            rawInput: "Hallo, wir planen ein EFH im Chiemgau und brauchen ein Angebot fuer LP1-4.",
+            missingData: "Cadastral number",
+            leadIntelligence: {
+              summary: "Private EFH client has received KP and is in thinking phase.",
+              clientProfile: "Private family building a standard EFH.",
+              requestUnderstanding: "Needs LP1-4 architecture offer and concise WhatsApp follow-up.",
+              knownFacts: "BGF 145 m2; Chiemgau; KP already sent.",
+              missingInformation: "Cadastral number",
+              risksOrFlags: "Do not over-ask; keep the next message focused.",
+              suggestedNextReply: "Ask in German for the cadastral number and preferred start date.",
+              internalPromptNotes: "Use DE, short WhatsApp tone, review before sending."
+            }
           }
         ]
       }
@@ -178,9 +192,16 @@ describe("API CRM view model", () => {
     expect(viewModel.selectedLead.title).toBe("L-2026-014 · Fam. Mueller");
     expect(viewModel.selectedLead.fields.find((field) => field.label === "Missing data")?.value).toBe("Cadastral number");
     expect(viewModel.selectedLead.intelligence).toMatchObject({
-      language: "DE",
-      sourcePrompt: "Answer in DE and keep WhatsApp tone concise.",
-      suggestedApproach: "Send a concise follow-up in DE asking only for the missing data."
+      preferredLanguage: "DE",
+      detectedLanguage: "DE",
+      replyLanguage: "DE",
+      originalInput: "Hallo, wir planen ein EFH im Chiemgau und brauchen ein Angebot fuer LP1-4.",
+      summary: "Private EFH client has received KP and is in thinking phase.",
+      requestUnderstanding: "Needs LP1-4 architecture offer and concise WhatsApp follow-up.",
+      missingInformation: "Cadastral number",
+      suggestedNextReply: "Ask in German for the cadastral number and preferred start date.",
+      sourcePrompt: "Use DE, short WhatsApp tone, review before sending.",
+      suggestedApproach: "Ask in German for the cadastral number and preferred start date."
     });
     expect(viewModel.selectedLead.intelligence.importantFacts).toEqual(
       expect.arrayContaining([
