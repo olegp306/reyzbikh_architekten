@@ -51,3 +51,10 @@ export function createLeadTableSummary(totalRows: number, visibleRows: number): 
   const label = totalRows === 1 ? "lead" : "leads";
   return `Showing ${visibleRows} of ${totalRows} ${label}`;
 }
+
+export function markSelectedLeadRows(rows: LeadRow[], selectedLeadId: string): LeadRow[] {
+  return rows.map((row) => ({
+    ...row,
+    selected: row.id === selectedLeadId
+  }));
+}

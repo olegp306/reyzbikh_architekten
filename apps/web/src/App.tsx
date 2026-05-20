@@ -5,6 +5,7 @@ import {
   filterLeadRows,
   leadFilterOptions,
   leadSortOptions,
+  markSelectedLeadRows,
   searchLeadRows,
   sortLeadRows,
   type LeadFilter,
@@ -64,7 +65,7 @@ export function App() {
   const [activeSort, setActiveSort] = useState<LeadSort>("Newest");
   const filteredLeadRows = filterLeadRows(viewModel.leadRows, activeFilter);
   const searchedLeadRows = searchLeadRows(filteredLeadRows, leadSearch);
-  const visibleLeadRows = sortLeadRows(searchedLeadRows, activeSort);
+  const visibleLeadRows = markSelectedLeadRows(sortLeadRows(searchedLeadRows, activeSort), viewModel.selectedLead.id);
   const leadTableSummary = createLeadTableSummary(viewModel.leadRows.length, visibleLeadRows.length);
 
   function refreshCrmViewModel() {

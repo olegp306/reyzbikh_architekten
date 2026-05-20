@@ -5,6 +5,7 @@ import {
   filterLeadRows,
   leadFilterOptions,
   leadSortOptions,
+  markSelectedLeadRows,
   searchLeadRows,
   sortLeadRows
 } from "./lead-filters";
@@ -111,5 +112,23 @@ describe("lead filters", () => {
 
   it("uses a singular label for one total lead", () => {
     expect(createLeadTableSummary(1, 1)).toBe("Showing 1 of 1 lead");
+  });
+
+  it("marks only the requested lead row as selected", () => {
+    const rowsWithStaleSelection: LeadRow[] = [
+      { ...rows[0]!, selected: true },
+      { ...rows[1]!, selected: false },
+      { ...rows[2]! }
+    ];
+
+    expect(markSelectedLeadRows(rowsWithStaleSelection, "L-2").map((lead) => lead.selected)).toEqual([false, true, false]);
+  });
+
+  it("does not mutate the source rows when marking selection", () => {
+    const rowsWithStaleSelection: LeadRow[] = [{ ...rows[0]!, selected: true }, { ...rows[1]! }];
+
+    markSelectedLeadRows(rowsWithStaleSelection, "L-2");
+
+    expect(rowsWithStaleSelection.map((lead) => lead.selected)).toEqual([true, undefined]);
   });
 });
