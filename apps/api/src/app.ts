@@ -327,6 +327,22 @@ function applyPriceTableQuery(items: CrmRecord[], query: express.Request["query"
   return result;
 }
 
+function withProjectWorkspaceProgress(store: CrmStore) {
+  const tasks = store.list("tasks");
+
+  return store.list("projects").map((project) => {
+    const openWorkspaceTasks = tasks.filter(
+      (task) => task.projectId === project.id && task.taskType === "create_project_workspace" && task.status !== "done" && task.status !== "cancelled"
+    ).length;
+
+    return {
+      ...project,
+      openWorkspaceTasks,
+      workspaceChecklist: openWorkspaceTasks === 1 ? "1 open setup task" : `${openWorkspaceTasks} open setup tasks`
+    };
+  });
+}
+
 function listResourceItems(store: CrmStore, definition: CrmResourceDefinition, query: express.Request["query"]) {
   if (definition.name === "leads") {
     return applyLeadListQuery(withClientNames(store), query);
@@ -334,6 +350,10 @@ function listResourceItems(store: CrmStore, definition: CrmResourceDefinition, q
 
   if (definition.name === "tasks") {
     return applyTaskListQuery(store.list("tasks"), query);
+  }
+
+  if (definition.name === "projects") {
+    return withProjectWorkspaceProgress(store);
   }
 
   if (definition.name === "documents") {
@@ -794,6 +814,45 @@ function logColdTargetTouch(store: CrmStore, target: CrmRecord, input: CrmRecord
   };
 }
 
+function publishContentCase(store: CrmStore, contentCase: CrmRecord, input: CrmRecord, now: Date) {
+  const channel = typeof input.channel === "string" && input.channel.trim() ? input.channel.trim() : contentCase.recommendedChannels ?? "manual";
+  const publishedAt = now.toISOString();
+  const item = store.update("content", String(contentCase.id), {
+    ...contentCase,
+    status: "published",
+    publishedAt,
+    publishedChannel: channel
+  });
+
+  if (isHttpError(item)) {
+    return item;
+  }
+
+  const activity = store.create("activities", {
+    id: `ACT-CONTENT-PUBLISH-${contentCase.id}`,
+    createdAt: publishedAt,
+    activityDate: publishedAt.slice(0, 10),
+    relatedEntityType: "content",
+    relatedEntityId: contentCase.id,
+    clientId: contentCase.clientId,
+    leadId: contentCase.leadId,
+    projectId: contentCase.projectId,
+    caseId: contentCase.id,
+    activityType: "publication",
+    direction: "outbound",
+    channel,
+    subject: "Content published",
+    summary: `Published ${contentCase.id} to ${channel}.`,
+    owner: contentCase.owner ?? "Katya"
+  });
+
+  if (isHttpError(activity)) {
+    return activity;
+  }
+
+  return { item, activity };
+}
+
 function completeTask(store: CrmStore, task: CrmRecord, input: CrmRecord) {
   const now = new Date();
   const completedAt = now.toISOString();
@@ -1193,6 +1252,28 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
         .type("text/csv")
         .setHeader("Content-Disposition", 'attachment; filename="reyzbikh-content.csv"')
         .send(createContentCsv(items));
+    });
+
+    app.post(`/api/${definition.path}/:id/publish`, (request, response) => {
+      const input = requestBodyToRecord(request.body);
+
+      if (isHttpError(input)) {
+        return sendHttpError(response, input);
+      }
+
+      const contentCase = store.get("content", request.params.id);
+
+      if (!contentCase) {
+        return sendHttpError(response, createHttpError(404, "not_found", `content record ${request.params.id} was not found`));
+      }
+
+      const result = publishContentCase(store, contentCase, input, options.now());
+
+      if (isHttpError(result)) {
+        return sendHttpError(response, result);
+      }
+
+      return response.json(result);
     });
   }
 

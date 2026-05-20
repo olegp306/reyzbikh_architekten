@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { convertColdTarget, createEntityWorkspaceViewModelFromApi, loadEntityWorkspaceViewModel, logColdTargetTouch } from "./api-entity-workspaces";
+import {
+  coldTouchActions,
+  convertColdTarget,
+  createEntityWorkspaceViewModelFromApi,
+  loadEntityWorkspaceViewModel,
+  logColdTargetTouch
+} from "./api-entity-workspaces";
 
 const originalFetch = globalThis.fetch;
 
@@ -57,7 +63,8 @@ describe("entity workspace view models", () => {
           currentPhase: "ecosystem",
           status: "active",
           totalGrossEur: 9970,
-          lphScope: "LP1-4"
+          lphScope: "LP1-4",
+          workspaceChecklist: "1 open setup task"
         }
       ]
     });
@@ -72,8 +79,16 @@ describe("entity workspace view models", () => {
       detail: "Chiemgau - LP1-4",
       status: "active",
       meta: "ecosystem",
-      note: "9.970 EUR gross"
+      note: "9.970 EUR gross - 1 open setup task"
     });
+  });
+
+  it("defines visible cold outreach touch actions", () => {
+    expect(coldTouchActions).toEqual([
+      { channel: "email", label: "Email" },
+      { channel: "linkedin", label: "LinkedIn" },
+      { channel: "call", label: "Call" }
+    ]);
   });
 
   it("maps cold targets into cadence workspace rows", () => {

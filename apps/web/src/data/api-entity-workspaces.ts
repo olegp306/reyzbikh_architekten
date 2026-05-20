@@ -54,6 +54,12 @@ export type LogColdTargetTouchResult = {
   nextTaskId: string;
 };
 
+export const coldTouchActions = [
+  { channel: "email", label: "Email" },
+  { channel: "linkedin", label: "LinkedIn" },
+  { channel: "call", label: "Call" }
+] as const;
+
 const titles: Record<EntityWorkspaceName, EntityWorkspaceViewModel["title"]> = {
   clients: "Clients",
   projects: "Projects",
@@ -90,6 +96,8 @@ function createClientRow(client: Record<string, unknown>): EntityWorkspaceRow {
 
 function createProjectRow(project: Record<string, unknown>): EntityWorkspaceRow {
   const gross = numberValue(project.totalGrossEur);
+  const valueNote = gross > 0 ? `${formatCurrency(gross)} gross` : "Gross value pending";
+  const workspaceChecklist = text(project.workspaceChecklist, "");
 
   return {
     id: text(project.id),
@@ -97,7 +105,7 @@ function createProjectRow(project: Record<string, unknown>): EntityWorkspaceRow 
     detail: `${text(project.projectAddress)} - ${text(project.lphScope, "LP scope")}`,
     status: text(project.status, "draft"),
     meta: text(project.currentPhase, "phase pending"),
-    note: gross > 0 ? `${formatCurrency(gross)} gross` : "Gross value pending"
+    note: workspaceChecklist ? `${valueNote} - ${workspaceChecklist}` : valueNote
   };
 }
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createContentCase, createContentExportPath, createContentListViewModelFromApi, loadContentListViewModel } from "./api-content";
+import { createContentCase, createContentExportPath, createContentListViewModelFromApi, loadContentListViewModel, publishContentCase } from "./api-content";
 
 const originalFetch = globalThis.fetch;
 
@@ -100,5 +100,22 @@ describe("API content list view model", () => {
       method: "POST"
     });
     expect(result.item.id).toBe("CASE-20260520221000");
+  });
+
+  it("publishes content cases through the CRM API workflow", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ item: { id: "CASE-2026-001", status: "published" } })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await publishContentCase("CASE-2026-001", "linkedin_de");
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/content/CASE-2026-001/publish", {
+      body: JSON.stringify({ channel: "linkedin_de" }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST"
+    });
+    expect(result.item.status).toBe("published");
   });
 });

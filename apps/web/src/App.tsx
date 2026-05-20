@@ -28,9 +28,17 @@ import {
   type LeadSort
 } from "./data/lead-filters";
 import { createLeadDetailTabCounts, filterLeadDetailEvents, leadDetailTabs, type LeadDetailTab } from "./data/lead-detail-tabs";
-import { createContentCase, createContentExportPath, loadContentListViewModel, type ContentListQuery, type ContentListViewModel } from "./data/api-content";
+import {
+  createContentCase,
+  createContentExportPath,
+  loadContentListViewModel,
+  publishContentCase,
+  type ContentListQuery,
+  type ContentListViewModel
+} from "./data/api-content";
 import { createDocumentExportPath, loadDocumentListViewModel, type DocumentListQuery, type DocumentListViewModel } from "./data/api-documents";
 import {
+  coldTouchActions,
   convertColdTarget,
   loadEntityWorkspaceViewModel,
   logColdTargetTouch,
@@ -703,7 +711,7 @@ export function App() {
     }
   }
 
-  async function handleLogColdTargetTouch(targetId: string) {
+  async function handleLogColdTargetTouch(targetId: string, channel: string) {
     if (!entityWorkspaceName) {
       return;
     }
@@ -712,7 +720,7 @@ export function App() {
     setTargetConversionMessage("");
 
     try {
-      const result = await logColdTargetTouch(targetId, "email", "Outbound cadence touch logged from Cold Targets.");
+      const result = await logColdTargetTouch(targetId, channel, `${channel} cadence touch logged from Cold Targets.`);
       await refreshEntityWorkspace(entityWorkspaceName);
       await refreshTaskQueue();
       setTargetConversionState("saved");
@@ -830,6 +838,21 @@ export function App() {
     } catch (error) {
       setContentSaveState("error");
       setContentSaveMessage(error instanceof Error ? error.message : "Could not create content case");
+    }
+  }
+
+  async function handlePublishContentCase(contentCaseId: string) {
+    setContentSaveState("saving");
+    setContentSaveMessage("");
+
+    try {
+      await publishContentCase(contentCaseId, "linkedin_de");
+      await refreshContentList();
+      setContentSaveState("saved");
+      setContentSaveMessage(`${contentCaseId} published`);
+    } catch (error) {
+      setContentSaveState("error");
+      setContentSaveMessage(error instanceof Error ? error.message : "Could not publish content case");
     }
   }
 
@@ -1424,13 +1447,16 @@ export function App() {
                         <td>{row.note}</td>
                         {entityWorkspaceName === "cold-targets" ? (
                           <td className="row-actions">
-                            <button
-                              disabled={targetConversionState === "saving" || row.status === "responded_interested"}
-                              onClick={() => handleLogColdTargetTouch(row.id)}
-                              type="button"
-                            >
-                              {targetConversionState === "saving" ? "Logging..." : "Log touch"}
-                            </button>
+                            {coldTouchActions.map((action) => (
+                              <button
+                                disabled={targetConversionState === "saving" || row.status === "responded_interested"}
+                                key={action.channel}
+                                onClick={() => handleLogColdTargetTouch(row.id, action.channel)}
+                                type="button"
+                              >
+                                {targetConversionState === "saving" ? "Logging..." : action.label}
+                              </button>
+                            ))}
                             <button
                               disabled={targetConversionState === "saving" || row.status === "responded_interested"}
                               onClick={() => handleConvertColdTarget(row.id)}
@@ -1812,6 +1838,7 @@ export function App() {
                       <th className="col-content-date">Date</th>
                       <th className="col-status">Status</th>
                       <th className="col-owner">Owner</th>
+                      <th className="col-actions">Action</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1827,11 +1854,20 @@ export function App() {
                           <span className="status project">{contentCase.status}</span>
                         </td>
                         <td>{contentCase.owner}</td>
+                        <td>
+                          <button
+                            disabled={contentSaveState === "saving" || contentCase.status === "published"}
+                            onClick={() => handlePublishContentCase(contentCase.id)}
+                            type="button"
+                          >
+                            {contentSaveState === "saving" ? "Publishing..." : "Publish"}
+                          </button>
+                        </td>
                       </tr>
                     ))}
                     {contentList.rows.length === 0 ? (
                       <tr>
-                        <td className="empty-row" colSpan={4}>
+                        <td className="empty-row" colSpan={5}>
                           {contentListState === "loading" ? "Loading content cases..." : "No content cases match this view."}
                         </td>
                       </tr>

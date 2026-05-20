@@ -116,6 +116,53 @@ describe("CRM API", () => {
     expect(byOwner.body.items.map((contentCase: { id: string }) => contentCase.id)).toEqual(["CASE-2026-902"]);
   });
 
+  it("publishes a content case and records a publication activity", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-20T15:30:00.000Z"));
+    const isolatedApp = createApp();
+
+    const response = await request(isolatedApp).post("/api/content/CASE-2026-001/publish").send({ channel: "linkedin_de" });
+    const activities = await request(isolatedApp).get("/api/activities?limit=100");
+
+    expect(response.status).toBe(200);
+    expect(response.body.item).toMatchObject({
+      id: "CASE-2026-001",
+      status: "published",
+      publishedAt: "2026-05-20T15:30:00.000Z"
+    });
+    expect(activities.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "ACT-CONTENT-PUBLISH-CASE-2026-001",
+          caseId: "CASE-2026-001",
+          activityType: "publication",
+          subject: "Content published",
+          summary: "Published CASE-2026-001 to linkedin_de."
+        })
+      ])
+    );
+
+    vi.useRealTimers();
+  });
+
+  it("lists projects with workspace checklist progress", async () => {
+    const isolatedApp = createApp();
+
+    await request(isolatedApp).patch("/api/leads/L-2026-016").send({ status: "won" });
+    const response = await request(isolatedApp).get("/api/projects?limit=100");
+
+    expect(response.status).toBe(200);
+    expect(response.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "P-L-2026-016",
+          openWorkspaceTasks: 1,
+          workspaceChecklist: "1 open setup task"
+        })
+      ])
+    );
+  });
+
   it("filters price table rows by year and BGF range", async () => {
     const response = await request(app).get("/api/price-table?year=2026&bgfM2=146");
 
