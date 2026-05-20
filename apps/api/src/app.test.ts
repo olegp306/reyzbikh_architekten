@@ -100,6 +100,18 @@ describe("CRM API", () => {
     });
   });
 
+  it("exports filtered leads as CSV", async () => {
+    const response = await request(app).get("/api/leads/export.csv?status=needs_info");
+
+    expect(response.status).toBe(200);
+    expect(response.headers["content-type"]).toContain("text/csv");
+    expect(response.headers["content-disposition"]).toContain("reyzbikh-leads.csv");
+    expect(response.text.split("\n")).toEqual([
+      "id,clientName,status,requestType,urgency,bgfM2,followupDate",
+      "L-2026-016,Fam. Ivanov,needs_info,efh_bauvoranfrage,medium,128,"
+    ]);
+  });
+
   it("creates and reads a client", async () => {
     const created = await request(app)
       .post("/api/clients")

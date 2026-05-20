@@ -85,6 +85,20 @@ function paginateList(items: CrmRecord[], query: express.Request["query"]) {
   };
 }
 
+const leadCsvColumns = ["id", "clientName", "status", "requestType", "urgency", "bgfM2", "followupDate"] as const;
+
+function csvValue(value: unknown): string {
+  const text = value === undefined || value === null ? "" : String(value);
+  return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+function createLeadCsv(items: CrmRecord[]): string {
+  return [
+    leadCsvColumns.join(","),
+    ...items.map((lead) => leadCsvColumns.map((column) => csvValue(lead[column])).join(","))
+  ].join("\n");
+}
+
 function recordsByLeadId(store: CrmStore, resourceName: "activities" | "tasks" | "documents" | "projects", leadId: string) {
   return store.list(resourceName).filter((record) => record.leadId === leadId || record.relatedEntityId === leadId);
 }
@@ -268,6 +282,14 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
   });
 
   if (definition.name === "leads") {
+    app.get(`/api/${definition.path}/export.csv`, (request, response) => {
+      const items = applyLeadListQuery(withClientNames(store), request.query);
+      response
+        .type("text/csv")
+        .setHeader("Content-Disposition", 'attachment; filename="reyzbikh-leads.csv"')
+        .send(createLeadCsv(items));
+    });
+
     app.get(`/api/${definition.path}/:id/related`, (request, response) => {
       if (!store.has("leads", request.params.id)) {
         return sendHttpError(response, createHttpError(404, "not_found", `leads record ${request.params.id} was not found`));
