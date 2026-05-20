@@ -97,10 +97,20 @@ export const selectedLead = {
   subtitle: "Standard EFH · LP 1-4 · KP already sent",
   status: "KP sent",
   intelligence: {
-    language: "DE",
-    sourcePrompt: "Answer in DE and keep WhatsApp tone concise.",
+    preferredLanguage: "DE",
+    detectedLanguage: "DE",
+    replyLanguage: "DE",
+    originalInput: "Client wants EFH LP1-4 offer.",
+    summary: "Private EFH client has received an LP1-4 offer and is in the follow-up window.",
+    clientProfile: "Private family planning a standard detached house near Chiemgau.",
+    requestUnderstanding: "Needs a clear, concise follow-up after the KP was sent.",
+    knownFacts: "BGF 145 m2; living area 110 m2; KP sent on 2026-05-13.",
+    missingInformation: "Cadastral number, full client address, desired start date.",
+    risksOrFlags: "Avoid asking for too many details at once; keep the next message focused.",
+    suggestedNextReply: "Write in DE, ask for cadastral number and preferred start date, and keep WhatsApp tone concise.",
+    sourcePrompt: "Use DE, reference the sent KP, human review before sending.",
     importantFacts: ["Request: EFH standard", "BGF: 145 m2", "Missing: Cadastral number", "Client note: Standard EFH inquiry, prefers WhatsApp."],
-    suggestedApproach: "Send a concise follow-up in DE asking only for the missing data."
+    suggestedApproach: "Write in DE, ask for cadastral number and preferred start date, and keep WhatsApp tone concise."
   },
   fields: [
     { label: "Client", value: "C-2026-009 · Fam. Mueller" },

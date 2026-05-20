@@ -2060,17 +2060,47 @@ export function App() {
                   <div className="lead-intelligence-head">
                     <div>
                       <span className="label">Lead intelligence</span>
-                      <strong>{viewModel.selectedLead.intelligence.language} response context</strong>
+                      <strong>{viewModel.selectedLead.intelligence.replyLanguage} response context</strong>
                     </div>
                     <span className="status project">AI ready</span>
                   </div>
-                  <p>{viewModel.selectedLead.intelligence.suggestedApproach}</p>
+                  <div className="language-strip">
+                    <span>Preferred: {viewModel.selectedLead.intelligence.preferredLanguage}</span>
+                    <span>Detected: {viewModel.selectedLead.intelligence.detectedLanguage}</span>
+                    <span>Reply: {viewModel.selectedLead.intelligence.replyLanguage}</span>
+                  </div>
+                  <div className="intelligence-grid">
+                    <div className="intelligence-block full">
+                      <span>Original input</span>
+                      <p>{viewModel.selectedLead.intelligence.originalInput}</p>
+                    </div>
+                    <div className="intelligence-block">
+                      <span>AI summary</span>
+                      <p>{viewModel.selectedLead.intelligence.summary}</p>
+                    </div>
+                    <div className="intelligence-block">
+                      <span>Request understanding</span>
+                      <p>{viewModel.selectedLead.intelligence.requestUnderstanding}</p>
+                    </div>
+                    <div className="intelligence-block">
+                      <span>Missing information</span>
+                      <p>{viewModel.selectedLead.intelligence.missingInformation}</p>
+                    </div>
+                    <div className="intelligence-block">
+                      <span>Suggested next reply</span>
+                      <p>{viewModel.selectedLead.intelligence.suggestedNextReply}</p>
+                    </div>
+                    <div className="intelligence-block full">
+                      <span>Internal prompt notes</span>
+                      <p>{viewModel.selectedLead.intelligence.sourcePrompt}</p>
+                    </div>
+                  </div>
                   <div className="fact-list">
                     {viewModel.selectedLead.intelligence.importantFacts.map((fact) => (
                       <span key={fact}>{fact}</span>
                     ))}
                   </div>
-                  <div className="prompt-preview">{viewModel.selectedLead.intelligence.sourcePrompt}</div>
+                  <div className="prompt-preview">Risks: {viewModel.selectedLead.intelligence.risksOrFlags}</div>
                 </div>
                 <form className="research-form" onSubmit={handleCreateResearchNote}>
                   <div className="lead-intelligence-head">
