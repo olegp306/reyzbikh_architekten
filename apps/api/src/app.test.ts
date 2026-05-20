@@ -338,6 +338,47 @@ describe("CRM API", () => {
     );
   });
 
+  it("creates review-first task plans from a lead prompt", async () => {
+    const isolatedApp = createApp({
+      now: () => new Date("2026-05-20T19:30:00.000Z")
+    });
+
+    const response = await request(isolatedApp)
+      .post("/api/leads/L-2026-014/tasks/from-prompt")
+      .send({
+        prompt: "Follow up next Tuesday morning, mention the timber research hook, and ask only for cadastral number.",
+        dueDate: "2026-05-26"
+      });
+
+    expect(response.status).toBe(201);
+    expect(response.body.task).toMatchObject({
+      id: "TASK-PROMPT-L-2026-014-20260520193000",
+      leadId: "L-2026-014",
+      clientId: "C-2026-009",
+      dueDate: "2026-05-26",
+      taskType: "manual_review",
+      priority: "high",
+      title: "Review prompt task plan",
+      status: "open"
+    });
+    expect(response.body.task.description).toContain("timber research hook");
+    expect(response.body.activity).toMatchObject({
+      id: "ACT-TASK-PROMPT-L-2026-014-20260520193000",
+      leadId: "L-2026-014",
+      subject: "Prompt task plan created"
+    });
+
+    const related = await request(isolatedApp).get("/api/leads/L-2026-014/related");
+    expect(related.body.tasks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "TASK-PROMPT-L-2026-014-20260520193000",
+          title: "Review prompt task plan"
+        })
+      ])
+    );
+  });
+
   it("lists AI action plans for review-first custom approaches", async () => {
     const response = await request(app).get("/api/action-plans");
 

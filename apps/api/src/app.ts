@@ -58,6 +58,10 @@ function createResearchNoteId(leadId: string, date: Date): string {
   return `RN-${leadId}-${createTimestampId(date)}`;
 }
 
+function createPromptTaskId(leadId: string, date: Date): string {
+  return `TASK-PROMPT-${leadId}-${createTimestampId(date)}`;
+}
+
 function createPromptPlaybookId(date: Date): string {
   return `PB-PROMPT-${createTimestampId(date)}`;
 }
@@ -133,6 +137,56 @@ function createPlaybookDraftFromPrompt(input: Record<string, unknown>, now: Date
     generatedOutputs: "draft playbook, draft message, review task, visible activity log",
     status: "draft",
     safetyMode: "review_required"
+  };
+}
+
+function createTaskPlanFromPrompt(lead: CrmRecord, input: Record<string, unknown>, now: Date): { task: CrmRecord; activity: CrmRecord } | HttpError {
+  const prompt = typeof input.prompt === "string" ? input.prompt.trim() : "";
+
+  if (!prompt) {
+    return createHttpError(400, "invalid_body", "prompt must be a non-empty string");
+  }
+
+  if (typeof lead.clientId !== "string") {
+    return createHttpError(422, "missing_relationship", `lead ${lead.id} does not have a clientId`);
+  }
+
+  const createdAt = now.toISOString();
+  const dueDate = typeof input.dueDate === "string" && input.dueDate.trim() ? input.dueDate.trim() : createdAt.slice(0, 10);
+  const taskId = createPromptTaskId(String(lead.id), now);
+
+  return {
+    task: {
+      id: taskId,
+      createdAt,
+      dueDate,
+      owner: "Katya",
+      relatedEntityType: "lead",
+      relatedEntityId: lead.id,
+      clientId: lead.clientId,
+      leadId: lead.id,
+      taskType: "manual_review",
+      priority: lead.urgency ?? "medium",
+      title: "Review prompt task plan",
+      description: `Review-first task generated from prompt: ${prompt}`,
+      sourceWorkflow: "PROMPT_TASK_PLAN",
+      status: "open"
+    },
+    activity: {
+      id: `ACT-${taskId}`,
+      createdAt,
+      activityDate: createdAt.slice(0, 10),
+      relatedEntityType: "lead",
+      relatedEntityId: lead.id,
+      clientId: lead.clientId,
+      leadId: lead.id,
+      activityType: "system_note",
+      direction: "system",
+      channel: "system",
+      subject: "Prompt task plan created",
+      summary: `Created review task ${taskId} from prompt. No client-facing message was sent.`,
+      owner: "Assistant"
+    }
   };
 }
 
@@ -881,6 +935,53 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
       }
 
       return response.status(201).json({ item });
+    });
+
+    app.post(`/api/${definition.path}/:id/tasks/from-prompt`, (request, response) => {
+      const input = requestBodyToObject(request.body);
+
+      if (isHttpError(input)) {
+        return sendHttpError(response, input);
+      }
+
+      const lead = store.get("leads", request.params.id);
+
+      if (!lead) {
+        return sendHttpError(response, createHttpError(404, "not_found", `leads record ${request.params.id} was not found`));
+      }
+
+      const result = createTaskPlanFromPrompt(lead, input, options.now());
+
+      if (isHttpError(result)) {
+        return sendHttpError(response, result);
+      }
+
+      const taskDefinition = crmResources.find((resource) => resource.name === "tasks");
+      const activityDefinition = crmResources.find((resource) => resource.name === "activities");
+      const taskValidationError = taskDefinition ? validateResourceInput(taskDefinition, store, result.task) : undefined;
+      const activityValidationError = activityDefinition ? validateResourceInput(activityDefinition, store, result.activity) : undefined;
+
+      if (taskValidationError) {
+        return sendHttpError(response, taskValidationError);
+      }
+
+      if (activityValidationError) {
+        return sendHttpError(response, activityValidationError);
+      }
+
+      const task = store.create("tasks", result.task);
+
+      if (isHttpError(task)) {
+        return sendHttpError(response, task);
+      }
+
+      const activity = store.create("activities", result.activity);
+
+      if (isHttpError(activity)) {
+        return sendHttpError(response, activity);
+      }
+
+      return response.status(201).json({ task, activity });
     });
   }
 
