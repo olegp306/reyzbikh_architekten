@@ -1,0 +1,121 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createEntityWorkspaceViewModelFromApi, loadEntityWorkspaceViewModel } from "./api-entity-workspaces";
+
+const originalFetch = globalThis.fetch;
+
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+  vi.restoreAllMocks();
+});
+
+describe("entity workspace view models", () => {
+  it("maps clients into contact-focused workspace rows", () => {
+    const viewModel = createEntityWorkspaceViewModelFromApi("clients", {
+      items: [
+        {
+          id: "C-2026-009",
+          name: "Fam. Mueller",
+          clientType: "private",
+          language: "DE",
+          source: "referral",
+          email: "mueller@example.com",
+          whatsapp: "+49 170 000000",
+          notes: "Prefers WhatsApp."
+        }
+      ],
+      meta: { total: 3, limit: 1, offset: 0 }
+    });
+
+    expect(viewModel).toMatchObject({
+      title: "Clients",
+      total: 3,
+      kpis: [
+        { label: "Clients", value: "3", hint: "People and companies" },
+        { label: "Private", value: "1", hint: "Private Bauherrschaft" },
+        { label: "Bautraeger", value: "0", hint: "B2B clients" }
+      ],
+      rows: [
+        {
+          id: "C-2026-009",
+          title: "Fam. Mueller",
+          detail: "private - DE",
+          status: "referral",
+          meta: "mueller@example.com - +49 170 000000",
+          note: "Prefers WhatsApp."
+        }
+      ]
+    });
+  });
+
+  it("maps projects into operational workspace rows", () => {
+    const viewModel = createEntityWorkspaceViewModelFromApi("projects", {
+      items: [
+        {
+          id: "P-2026-004",
+          projectName: "Mueller EFH LP1-4",
+          projectAddress: "Chiemgau",
+          currentPhase: "ecosystem",
+          status: "active",
+          totalGrossEur: 9970,
+          lphScope: "LP1-4"
+        }
+      ]
+    });
+
+    expect(viewModel.kpis).toEqual([
+      { label: "Projects", value: "1", hint: "Signed workspaces" },
+      { label: "Active", value: "1", hint: "In operation" },
+      { label: "Gross", value: "9.970 EUR", hint: "Visible pipeline value" }
+    ]);
+    expect(viewModel.rows[0]).toMatchObject({
+      title: "Mueller EFH LP1-4",
+      detail: "Chiemgau - LP1-4",
+      status: "active",
+      meta: "ecosystem",
+      note: "9.970 EUR gross"
+    });
+  });
+
+  it("maps cold targets into cadence workspace rows", () => {
+    const viewModel = createEntityWorkspaceViewModelFromApi("cold-targets", {
+      items: [
+        {
+          id: "T-2026-001",
+          companyName: "Projektbau Chiemgau GmbH",
+          region: "Chiemgau",
+          contactPerson: "Philipp Buerstlinger",
+          fitScore: 5,
+          priority: "high",
+          currentTouch: 0,
+          outcome: "not_started",
+          notesResearch: "Good fit for LP1-4 planning capacity."
+        }
+      ]
+    });
+
+    expect(viewModel.kpis).toEqual([
+      { label: "Targets", value: "1", hint: "Bautraeger cadence" },
+      { label: "High priority", value: "1", hint: "Best next outreach" },
+      { label: "Interested", value: "0", hint: "Ready to convert" }
+    ]);
+    expect(viewModel.rows[0]).toMatchObject({
+      title: "Projektbau Chiemgau GmbH",
+      detail: "Chiemgau - Philipp Buerstlinger",
+      status: "not_started",
+      meta: "Touch 0 - fit 5",
+      note: "Good fit for LP1-4 planning capacity."
+    });
+  });
+
+  it("loads entity workspace data from the matching API path", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ items: [], meta: { total: 0, limit: 0, offset: 0 } })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    await loadEntityWorkspaceViewModel("projects");
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/projects");
+  });
+});
