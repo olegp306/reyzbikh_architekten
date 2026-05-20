@@ -50,9 +50,14 @@ type ApiLeadListResponse = {
   };
 };
 
+type ApiLeadDetailResponse = {
+  item: ApiLead;
+};
+
 export type ApiCrmPayload = {
   dashboard: ApiDashboardResponse;
   leads: ApiLeadListResponse;
+  selectedLead?: ApiLead;
 };
 
 export type CrmViewModel = {
@@ -164,7 +169,10 @@ function createSelectedLead(lead: ApiLead | undefined) {
 }
 
 export function createCrmViewModelFromApi(payload: ApiCrmPayload, selectedLeadId = "L-2026-014"): CrmViewModel {
-  const selected = payload.leads.items.find((lead) => lead.id === selectedLeadId) ?? payload.leads.items[0];
+  const selectedPageLead = payload.leads.items.find((lead) => lead.id === selectedLeadId);
+  const selectedDetailLead = payload.selectedLead?.id === selectedLeadId ? payload.selectedLead : undefined;
+  const selected = selectedPageLead ?? selectedDetailLead ?? payload.leads.items[0];
+  const selectedRowId = selectedPageLead?.id ?? (selectedDetailLead ? undefined : selected?.id);
 
   return {
     dashboardMetrics: payload.dashboard.metrics.map((metric) => ({
@@ -172,7 +180,7 @@ export function createCrmViewModelFromApi(payload: ApiCrmPayload, selectedLeadId
       value: String(metric.value),
       hint: metric.hint
     })),
-    leadRows: payload.leads.items.map((lead) => createLeadRow(lead, lead.id === selected?.id)),
+    leadRows: payload.leads.items.map((lead) => createLeadRow(lead, lead.id === selectedRowId)),
     leadTotal: payload.leads.meta?.total ?? payload.leads.items.length,
     leadLimit: payload.leads.meta?.limit ?? payload.leads.items.length,
     leadOffset: payload.leads.meta?.offset ?? 0,
@@ -247,12 +255,13 @@ export async function loadCrmViewModel(query?: LeadListQuery): Promise<CrmViewMo
 }
 
 export async function loadCrmViewModelForLead(selectedLeadId: string, query?: LeadListQuery): Promise<CrmViewModel> {
-  const [dashboard, leads] = await Promise.all([
+  const [dashboard, leads, selectedLead] = await Promise.all([
     fetchJson<ApiDashboardResponse>("/api/dashboard"),
-    fetchJson<ApiLeadListResponse>(createLeadListPath(query))
+    fetchJson<ApiLeadListResponse>(createLeadListPath(query)),
+    fetchJson<ApiLeadDetailResponse>(`/api/leads/${selectedLeadId}`)
   ]);
 
-  return createCrmViewModelFromApi({ dashboard, leads }, selectedLeadId);
+  return createCrmViewModelFromApi({ dashboard, leads, selectedLead: selectedLead.item }, selectedLeadId);
 }
 
 export async function createLead(input: CreateLeadInput): Promise<ApiLead> {

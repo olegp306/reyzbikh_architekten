@@ -230,6 +230,47 @@ describe("API CRM view model", () => {
     expect(viewModel.selectedLead.fields.find((field) => field.label === "BGF")?.value).toBe("166 m2");
   });
 
+  it("keeps selected lead details when the selected lead is outside the current page", () => {
+    const viewModel = createCrmViewModelFromApi(
+      {
+        dashboard: { metrics: [] },
+        leads: {
+          items: [
+            {
+              id: "L-2026-014",
+              clientName: "Fam. Mueller",
+              createdDate: "2026-05-10",
+              temperature: "hot",
+              requestType: "efh_standard",
+              urgency: "high",
+              isStandard: true,
+              status: "kp_sent",
+              outcome: "thinking"
+            }
+          ],
+          meta: { total: 3, limit: 1, offset: 0 }
+        },
+        selectedLead: {
+          id: "L-2026-016",
+          clientName: "Fam. Ivanov",
+          createdDate: "2026-05-20",
+          temperature: "warm",
+          requestType: "efh_bauvoranfrage",
+          urgency: "medium",
+          bgfM2: 128,
+          isStandard: false,
+          status: "needs_info",
+          outcome: "unknown"
+        }
+      },
+      "L-2026-016"
+    );
+
+    expect(viewModel.leadRows.map((lead) => lead.selected)).toEqual([false]);
+    expect(viewModel.selectedLead.title).toBe("L-2026-016 · Fam. Ivanov");
+    expect(viewModel.selectedLead.fields.find((field) => field.label === "BGF")?.value).toBe("128 m2");
+  });
+
   it("falls back to the first lead when selected id is not present", () => {
     const viewModel = createCrmViewModelFromApi(
       {
@@ -361,6 +402,57 @@ describe("API CRM view model", () => {
 
     expect(fetchMock).toHaveBeenCalledWith("/api/dashboard");
     expect(fetchMock).toHaveBeenCalledWith("/api/leads?search=ivanov&status=needs_info&sort=client&limit=10&offset=0");
+  });
+
+  it("loads selected lead details outside the current list page", async () => {
+    const fetchMock = vi.fn(async (path: string) => ({
+      ok: true,
+      json: async () => {
+        if (path === "/api/dashboard") {
+          return { metrics: [] };
+        }
+
+        if (path === "/api/leads/L-2026-016") {
+          return {
+            item: {
+              id: "L-2026-016",
+              clientName: "Fam. Ivanov",
+              createdDate: "2026-05-20",
+              temperature: "warm",
+              requestType: "efh_bauvoranfrage",
+              urgency: "medium",
+              isStandard: false,
+              status: "needs_info",
+              outcome: "unknown"
+            }
+          };
+        }
+
+        return {
+          items: [
+            {
+              id: "L-2026-014",
+              clientName: "Fam. Mueller",
+              createdDate: "2026-05-10",
+              temperature: "hot",
+              requestType: "efh_standard",
+              urgency: "high",
+              isStandard: true,
+              status: "kp_sent",
+              outcome: "thinking"
+            }
+          ],
+          meta: { total: 3, limit: 1, offset: 0 }
+        };
+      }
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const viewModel = await loadCrmViewModelForLead("L-2026-016", { limit: 1, offset: 0 });
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/leads/L-2026-016");
+    expect(viewModel.selectedLead.title).toBe("L-2026-016 · Fam. Ivanov");
+    expect(viewModel.leadRows.map((lead) => lead.id)).toEqual(["L-2026-014"]);
   });
 
   it("patches a lead through the CRM API", async () => {
