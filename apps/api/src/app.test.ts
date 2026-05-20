@@ -22,6 +22,38 @@ describe("CRM API", () => {
     });
   });
 
+  it("filters leads by status query", async () => {
+    const response = await request(app).get("/api/leads?status=needs_info");
+
+    expect(response.status).toBe(200);
+    expect(response.body.items).toHaveLength(1);
+    expect(response.body.items[0]).toMatchObject({
+      id: "L-2026-016",
+      status: "needs_info"
+    });
+  });
+
+  it("searches leads by id, client name, and request type", async () => {
+    const byClient = await request(app).get("/api/leads?search=ivanov");
+    const byId = await request(app).get("/api/leads?search=015");
+    const byRequest = await request(app).get("/api/leads?search=bauvoranfrage");
+
+    expect(byClient.body.items.map((lead: { id: string }) => lead.id)).toEqual(["L-2026-016"]);
+    expect(byId.body.items.map((lead: { id: string }) => lead.id)).toEqual(["L-2026-015"]);
+    expect(byRequest.body.items.map((lead: { id: string }) => lead.id)).toEqual(["L-2026-016"]);
+  });
+
+  it("sorts leads by client name", async () => {
+    const response = await request(app).get("/api/leads?sort=client");
+
+    expect(response.status).toBe(200);
+    expect(response.body.items.map((lead: { clientName: string }) => lead.clientName)).toEqual([
+      "Fam. Ivanov",
+      "Fam. Mueller",
+      "Hausbauhaus GmbH"
+    ]);
+  });
+
   it("creates and reads a client", async () => {
     const created = await request(app)
       .post("/api/clients")

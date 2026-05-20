@@ -25,9 +25,45 @@ function withClientNames(store: CrmStore) {
   }));
 }
 
+function queryValue(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+function leadSearchText(lead: CrmRecord): string {
+  return [lead.id, lead.clientName, lead.requestType]
+    .filter((value): value is string => typeof value === "string")
+    .join(" ")
+    .toLocaleLowerCase();
+}
+
+function applyLeadListQuery(items: CrmRecord[], query: express.Request["query"]) {
+  const status = queryValue(query.status);
+  const search = queryValue(query.search)?.toLocaleLowerCase();
+  const sort = queryValue(query.sort);
+  let result = items;
+
+  if (status) {
+    result = result.filter((lead) => lead.status === status);
+  }
+
+  if (search) {
+    result = result.filter((lead) => leadSearchText(lead).includes(search));
+  }
+
+  if (sort === "client") {
+    result = [...result].sort((left, right) => String(left.clientName ?? "").localeCompare(String(right.clientName ?? "")));
+  } else if (sort === "status") {
+    result = [...result].sort((left, right) => String(left.status ?? "").localeCompare(String(right.status ?? "")));
+  } else if (sort === "newest") {
+    result = [...result].sort((left, right) => String(right.id ?? "").localeCompare(String(left.id ?? "")));
+  }
+
+  return result;
+}
+
 function registerResourceRoutes(app: express.Express, store: CrmStore, definition: CrmResourceDefinition) {
-  app.get(`/api/${definition.path}`, (_request, response) => {
-    const items = definition.name === "leads" ? withClientNames(store) : store.list(definition.name);
+  app.get(`/api/${definition.path}`, (request, response) => {
+    const items = definition.name === "leads" ? applyLeadListQuery(withClientNames(store), request.query) : store.list(definition.name);
     response.json({ items });
   });
 
