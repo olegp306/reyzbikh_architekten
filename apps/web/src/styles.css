@@ -187,6 +187,40 @@ button.primary {
   overflow: visible;
 }
 
+.import-panel {
+  overflow: visible;
+}
+
+.import-body {
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+}
+
+.import-body textarea {
+  width: 100%;
+  min-height: 220px;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 10px 12px;
+  background: #fbfcfd;
+  color: var(--ink);
+  font: 13px/1.45 Consolas, "Courier New", monospace;
+}
+
+.import-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.import-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .form-grid {
   padding: 14px;
   display: grid;

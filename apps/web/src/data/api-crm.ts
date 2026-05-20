@@ -37,6 +37,29 @@ export type LeadListQuery = {
   offset?: number;
 };
 
+export type ImportCrmPayload = {
+  resources: Record<string, unknown[]>;
+};
+
+export type ImportCrmResult = {
+  dryRun: boolean;
+  created: number;
+  skipped: number;
+  errors: Array<{
+    resource: string;
+    id?: string;
+    message: string;
+  }>;
+  resources: Record<
+    string,
+    {
+      created: number;
+      skipped: number;
+      errors: number;
+    }
+  >;
+};
+
 type ApiDashboardResponse = {
   metrics: ApiMetric[];
 };
@@ -364,4 +387,18 @@ export async function updateLead(id: string, input: UpdateLeadInput): Promise<Ap
 
   const body = (await response.json()) as { item: ApiLead };
   return body.item;
+}
+
+export async function importCrmJson(input: ImportCrmPayload, dryRun: boolean): Promise<ImportCrmResult> {
+  const response = await fetch("/api/import", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...input, dryRun })
+  });
+
+  if (!response.ok) {
+    throw await createApiError(response);
+  }
+
+  return response.json() as Promise<ImportCrmResult>;
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createCrmViewModelFromApi, createLead, createLeadExportPath, loadCrmViewModelForLead, updateLead } from "./api-crm";
+import { createCrmViewModelFromApi, createLead, createLeadExportPath, importCrmJson, loadCrmViewModelForLead, updateLead } from "./api-crm";
 
 const originalFetch = globalThis.fetch;
 
@@ -604,6 +604,61 @@ describe("API CRM view model", () => {
 
     await expect(updateLead("L-2026-014", { status: "sent_to_mars" })).rejects.toThrow(
       "status must be one of: new, needs_info, kp_manual"
+    );
+  });
+
+  it("previews CRM JSON imports through the API", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        dryRun: true,
+        created: 2,
+        skipped: 0,
+        errors: [],
+        resources: {
+          clients: { created: 1, skipped: 0, errors: 0 },
+          leads: { created: 1, skipped: 0, errors: 0 }
+        }
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await importCrmJson({ resources: { clients: [], leads: [] } }, true);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/import",
+      expect.objectContaining({
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{\"resources\":{\"clients\":[],\"leads\":[]},\"dryRun\":true}"
+      })
+    );
+    expect(result.created).toBe(2);
+  });
+
+  it("applies CRM JSON imports through the API", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        dryRun: false,
+        created: 1,
+        skipped: 0,
+        errors: [],
+        resources: {
+          clients: { created: 1, skipped: 0, errors: 0 }
+        }
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    await importCrmJson({ resources: { clients: [] } }, false);
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/import",
+      expect.objectContaining({
+        method: "POST",
+        body: "{\"resources\":{\"clients\":[]},\"dryRun\":false}"
+      })
     );
   });
 });

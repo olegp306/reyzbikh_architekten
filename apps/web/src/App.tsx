@@ -1,5 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { createLead, createLeadExportPath, loadCrmViewModelForLead, updateLead, type CreateLeadInput, type CrmViewModel } from "./data/api-crm";
+import {
+  createLead,
+  createLeadExportPath,
+  importCrmJson,
+  loadCrmViewModelForLead,
+  updateLead,
+  type CreateLeadInput,
+  type CrmViewModel,
+  type ImportCrmResult
+} from "./data/api-crm";
 import {
   createLeadListQuery,
   createLeadPagination,
@@ -57,13 +66,55 @@ const defaultLeadForm: CreateLeadInput = {
   missingData: ""
 };
 
+const defaultImportText = JSON.stringify(
+  {
+    resources: {
+      clients: [
+        {
+          id: "C-2026-130",
+          createdDate: "2026-05-20",
+          name: "Imported Bauherrschaft",
+          clientType: "private",
+          language: "DE",
+          source: "import"
+        }
+      ],
+      leads: [
+        {
+          id: "L-2026-130",
+          clientId: "C-2026-130",
+          createdDate: "2026-05-20",
+          temperature: "warm",
+          requestType: "efh_standard",
+          urgency: "medium",
+          isStandard: true,
+          status: "new",
+          outcome: "unknown"
+        }
+      ]
+    }
+  },
+  null,
+  2
+);
+
+function formatImportResult(result: ImportCrmResult): string {
+  const mode = result.dryRun ? "Preview" : "Imported";
+  const errorText = result.errors.length > 0 ? `, ${result.errors.length} errors` : "";
+  return `${mode}: ${result.created} created, ${result.skipped} skipped${errorText}`;
+}
+
 export function App() {
   const leadRequestSequencer = useRef(createRequestSequencer());
   const [viewModel, setViewModel] = useState<CrmViewModel>(fallbackViewModel);
   const [syncState, setSyncState] = useState<SyncState>("loading");
   const [selectedLeadId, setSelectedLeadId] = useState("L-2026-014");
   const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [leadForm, setLeadForm] = useState<CreateLeadInput>(defaultLeadForm);
+  const [importText, setImportText] = useState(defaultImportText);
+  const [importStatus, setImportStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [importMessage, setImportMessage] = useState("");
   const [formStatus, setFormStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [formMessage, setFormMessage] = useState("");
   const [statusDraft, setStatusDraft] = useState(fallbackViewModel.selectedLead.statusValue);
@@ -223,6 +274,26 @@ export function App() {
     }
   }
 
+  async function handleImportCrm(dryRun: boolean) {
+    setImportStatus("saving");
+    setImportMessage("");
+
+    try {
+      const parsed = JSON.parse(importText) as { resources: Record<string, unknown[]> };
+      const result = await importCrmJson(parsed, dryRun);
+
+      setImportStatus(result.errors.length > 0 ? "error" : "saved");
+      setImportMessage(formatImportResult(result));
+
+      if (!dryRun && result.errors.length === 0) {
+        await refreshCrmViewModel();
+      }
+    } catch (error) {
+      setImportStatus("error");
+      setImportMessage(error instanceof Error ? error.message : "Could not import CRM JSON");
+    }
+  }
+
   return (
     <div className="app">
       <aside className="sidebar">
@@ -256,7 +327,9 @@ export function App() {
             <button type="button" onClick={handleExportLeads}>
               Export Excel
             </button>
-            <button>Import</button>
+            <button type="button" onClick={() => setIsImportOpen((open) => !open)}>
+              Import
+            </button>
             <button className="primary" onClick={() => setIsNewLeadOpen((open) => !open)}>
               New Lead
             </button>
@@ -345,6 +418,40 @@ export function App() {
                 </button>
               </div>
             </form>
+          ) : null}
+
+          {isImportOpen ? (
+            <section className="panel import-panel">
+              <div className="panel-head">
+                <h2>Import JSON</h2>
+                <button type="button" onClick={() => setIsImportOpen(false)}>
+                  Close
+                </button>
+              </div>
+              <div className="import-body">
+                <textarea
+                  aria-label="CRM import JSON"
+                  onChange={(event) => {
+                    setImportText(event.target.value);
+                    setImportStatus("idle");
+                    setImportMessage("");
+                  }}
+                  spellCheck={false}
+                  value={importText}
+                />
+                <div className="import-summary">
+                  {importMessage ? <span className={`form-message ${importStatus}`}>{importMessage}</span> : <span className="muted">Paste CRM JSON resources.</span>}
+                  <div className="import-actions">
+                    <button disabled={importStatus === "saving"} onClick={() => handleImportCrm(true)} type="button">
+                      Preview
+                    </button>
+                    <button className="primary" disabled={importStatus === "saving"} onClick={() => handleImportCrm(false)} type="button">
+                      {importStatus === "saving" ? "Importing..." : "Import"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
           ) : null}
 
           <div className="kpis">
