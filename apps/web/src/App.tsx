@@ -58,7 +58,9 @@ const fallbackViewModel: CrmViewModel = {
 
 const fallbackTaskQueue: TaskQueueViewModel = {
   rows: [],
-  total: 0
+  total: 0,
+  openTotal: 0,
+  urgentTotal: 0
 };
 
 const defaultLeadForm: CreateLeadInput = {

@@ -9,7 +9,7 @@ afterEach(() => {
 });
 
 describe("API task queue view model", () => {
-  it("maps API tasks into queue rows", () => {
+  it("maps API tasks into queue rows and totals", () => {
     const viewModel = createTaskQueueViewModelFromApi({
       items: [
         {
@@ -22,34 +22,56 @@ describe("API task queue view model", () => {
           description: "Check whether they want to proceed after KP.",
           status: "open",
           leadId: "L-2026-014"
+        },
+        {
+          id: "TASK-2026-002",
+          dueDate: "2026-05-21",
+          owner: "Oleg",
+          taskType: "manual_review",
+          priority: "urgent",
+          title: "Review urgent request",
+          description: "Review urgent request.",
+          status: "open",
+          projectId: "P-2026-004"
         }
       ],
-      meta: { total: 1, limit: 25, offset: 0 }
+      meta: { total: 2, limit: 25, offset: 0 }
     });
 
     expect(viewModel.rows).toEqual([
       {
         id: "TASK-2026-001",
         title: "Follow up Fam. Mueller",
-        detail: "follow up В· L-2026-014",
+        detail: "follow up - L-2026-014",
         dueDate: "20.05",
         owner: "Katya",
         priority: "high",
         status: "open"
+      },
+      {
+        id: "TASK-2026-002",
+        title: "Review urgent request",
+        detail: "manual review - P-2026-004",
+        dueDate: "21.05",
+        owner: "Oleg",
+        priority: "urgent",
+        status: "open"
       }
     ]);
-    expect(viewModel.total).toBe(1);
+    expect(viewModel.total).toBe(2);
+    expect(viewModel.openTotal).toBe(2);
+    expect(viewModel.urgentTotal).toBe(1);
   });
 
-  it("loads open tasks from the CRM API", async () => {
+  it("loads open tasks from the CRM API with filters and sorting", async () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       json: async () => ({ items: [], meta: { total: 0, limit: 25, offset: 0 } })
     }));
     globalThis.fetch = fetchMock as unknown as typeof fetch;
 
-    await loadTaskQueueViewModel({ status: "open", dueDate: "2026-05-20" });
+    await loadTaskQueueViewModel({ status: "open", dueDate: "2026-05-20", owner: "Katya", sort: "priority" });
 
-    expect(fetchMock).toHaveBeenCalledWith("/api/tasks?status=open&dueDate=2026-05-20");
+    expect(fetchMock).toHaveBeenCalledWith("/api/tasks?status=open&dueDate=2026-05-20&owner=Katya&sort=priority");
   });
 });

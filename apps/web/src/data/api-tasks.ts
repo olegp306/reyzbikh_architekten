@@ -2,6 +2,7 @@ export type TaskQueueQuery = {
   status?: string;
   dueDate?: string;
   owner?: string;
+  sort?: "dueDate" | "priority";
 };
 
 type ApiTask = {
@@ -40,6 +41,8 @@ export type TaskQueueRow = {
 export type TaskQueueViewModel = {
   rows: TaskQueueRow[];
   total: number;
+  openTotal: number;
+  urgentTotal: number;
 };
 
 function formatDate(value?: string): string {
@@ -79,22 +82,30 @@ function createTaskPath(query: TaskQueueQuery = {}): string {
     params.set("owner", query.owner);
   }
 
+  if (query.sort) {
+    params.set("sort", query.sort);
+  }
+
   const queryString = params.toString();
   return queryString ? `/api/tasks?${queryString}` : "/api/tasks";
 }
 
 export function createTaskQueueViewModelFromApi(response: ApiTaskListResponse): TaskQueueViewModel {
+  const rows = response.items.map((task) => ({
+    id: task.id,
+    title: task.title,
+    detail: `${formatTaskType(task.taskType)} - ${relatedEntityLabel(task)}`,
+    dueDate: formatDate(task.dueDate),
+    owner: task.owner ?? "-",
+    priority: task.priority ?? "medium",
+    status: task.status ?? "open"
+  }));
+
   return {
-    rows: response.items.map((task) => ({
-      id: task.id,
-      title: task.title,
-      detail: `${formatTaskType(task.taskType)} В· ${relatedEntityLabel(task)}`,
-      dueDate: formatDate(task.dueDate),
-      owner: task.owner ?? "-",
-      priority: task.priority ?? "medium",
-      status: task.status ?? "open"
-    })),
-    total: response.meta?.total ?? response.items.length
+    rows,
+    total: response.meta?.total ?? response.items.length,
+    openTotal: rows.filter((task) => task.status === "open").length,
+    urgentTotal: rows.filter((task) => task.priority === "urgent").length
   };
 }
 
