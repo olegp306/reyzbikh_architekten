@@ -6,6 +6,7 @@ This note prepares the local CRM for the first Telegram + AI intake slice. It do
 
 - API server: `npm run dev:api`
 - Web app: `npm run dev --workspace apps/web`
+- Telegram worker, one polling pass: `npm run worker:telegram --workspace apps/api`
 - API base URL: `http://127.0.0.1:4100`
 - Web dev URL: Vite usually starts on `http://127.0.0.1:5173` or the next free port.
 
@@ -42,7 +43,7 @@ TELEGRAM_POLL_INTERVAL_MS=2500
 1. Create a bot in BotFather.
 2. Put the token into `TELEGRAM_BOT_TOKEN`.
 3. Send a test message to the bot from the account or group you want to allow.
-4. Use the upcoming intake worker command to print the chat id, then copy that id into `TELEGRAM_ALLOWED_CHAT_IDS`.
+4. Copy the chat id into `TELEGRAM_ALLOWED_CHAT_IDS`.
 
 ## First Test Case
 
@@ -50,7 +51,7 @@ Target behavior for the next implementation slice:
 
 1. Telegram message arrives with an architecture lead request.
 2. Worker calls OpenAI with a strict extraction prompt.
-3. Worker creates or previews a CRM lead payload.
+3. Worker creates CRM client and lead records in `review_required` mode.
 4. The CRM stores:
    - original raw input,
    - detected language,
@@ -58,6 +59,15 @@ Target behavior for the next implementation slice:
    - missing-data checklist,
    - suggested response prompt.
 5. UI shows the result in Lead Intelligence.
+
+Run the local test:
+
+```powershell
+npm run dev:api
+npm run worker:telegram --workspace apps/api
+```
+
+The worker currently performs one polling pass per command. Re-run it after sending a new Telegram message, or wrap it in a local loop while testing.
 
 ## Safety Rules
 
