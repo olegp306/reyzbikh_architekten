@@ -353,6 +353,10 @@ button.primary {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.playbook-kpis {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .entity-workspace-kpis {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -582,6 +586,10 @@ tr.selected {
   min-width: 760px;
 }
 
+.playbook-library-panel table {
+  min-width: 940px;
+}
+
 .entity-workspace-panel table {
   min-width: 820px;
 }
@@ -665,6 +673,25 @@ tr.selected {
 
 .price-bgf-filter {
   width: 124px;
+}
+
+.step-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.step-list span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 8px;
+  background: #fbfaf8;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
 }
 
 .task-queue-message {

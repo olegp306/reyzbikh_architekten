@@ -33,13 +33,14 @@ import {
   type EntityWorkspaceViewModel
 } from "./data/api-entity-workspaces";
 import { createFeedback, loadFeedbackInboxViewModel, type FeedbackInboxViewModel } from "./data/api-feedback";
+import { loadPlaybookLibraryViewModel, type PlaybookLibraryViewModel } from "./data/api-playbooks";
 import { loadPriceTableViewModel, type PriceTableQuery, type PriceTableViewModel } from "./data/api-price-table";
 import { createTaskExportPath, loadTaskQueueViewModel, type TaskQueueQuery, type TaskQueueViewModel } from "./data/api-tasks";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
 import { createLeadLoadingLabel, createRequestSequencer, leadSearchDebounceMs, loadingLeadRowsLabel } from "./data/request-state";
 import { syncStateLabel, type SyncState } from "./data/sync-state";
 
-const navigation = ["Leads", "Clients", "Projects", "Cold Targets", "Activities", "Tasks", "Documents", "Content", "Price Table", "Feedback"] as const;
+const navigation = ["Leads", "Clients", "Projects", "Cold Targets", "Activities", "Tasks", "Documents", "Content", "Price Table", "Playbooks", "Feedback"] as const;
 type NavigationItem = (typeof navigation)[number];
 
 const editableLeadStatuses = [
@@ -92,6 +93,14 @@ const fallbackPriceTable: PriceTableViewModel = {
   total: 0,
   minNet: "-",
   maxGross: "-"
+};
+
+const fallbackPlaybookLibrary: PlaybookLibraryViewModel = {
+  rows: [],
+  total: 0,
+  activeTotal: 0,
+  draftTotal: 0,
+  reviewRequiredTotal: 0
 };
 
 const fallbackEntityWorkspace: EntityWorkspaceViewModel = {
@@ -205,6 +214,8 @@ export function App() {
   const [priceTableState, setPriceTableState] = useState<SyncState>("loading");
   const [priceTableYear, setPriceTableYear] = useState("2026");
   const [priceTableBgf, setPriceTableBgf] = useState("");
+  const [playbookLibrary, setPlaybookLibrary] = useState<PlaybookLibraryViewModel>(fallbackPlaybookLibrary);
+  const [playbookLibraryState, setPlaybookLibraryState] = useState<SyncState>("loading");
   const [entityWorkspace, setEntityWorkspace] = useState<EntityWorkspaceViewModel>(fallbackEntityWorkspace);
   const [entityWorkspaceState, setEntityWorkspaceState] = useState<SyncState>("loading");
   const [targetConversionState, setTargetConversionState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -257,11 +268,13 @@ export function App() {
           ? contentListState
           : activeNavigation === "Price Table"
             ? priceTableState
-            : activeNavigation === "Feedback"
-              ? feedbackState
-            : entityWorkspaceName
-              ? entityWorkspaceState
-          : syncState;
+            : activeNavigation === "Playbooks"
+              ? playbookLibraryState
+              : activeNavigation === "Feedback"
+                ? feedbackState
+                : entityWorkspaceName
+                  ? entityWorkspaceState
+                  : syncState;
 
   function createTaskQueueQuery(): TaskQueueQuery {
     return {
@@ -475,6 +488,28 @@ export function App() {
       active = false;
     };
   }, [priceTableBgf, priceTableYear]);
+
+  useEffect(() => {
+    let active = true;
+    setPlaybookLibraryState("loading");
+
+    loadPlaybookLibraryViewModel()
+      .then((nextPlaybookLibrary) => {
+        if (active) {
+          setPlaybookLibrary(nextPlaybookLibrary);
+          setPlaybookLibraryState("loaded");
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setPlaybookLibraryState("error");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!entityWorkspaceName) {
@@ -752,6 +787,7 @@ export function App() {
             activeNavigation === "Documents" ||
             activeNavigation === "Content" ||
             activeNavigation === "Price Table" ||
+            activeNavigation === "Playbooks" ||
             activeNavigation === "Feedback" ||
             entityWorkspaceName ? (
               <span className={`sync-state ${sectionSyncState}`}>{syncStateLabel(sectionSyncState)}</span>
@@ -1475,6 +1511,88 @@ export function App() {
                       <tr>
                         <td className="empty-row" colSpan={6}>
                           {priceTableState === "loading" ? "Loading price rows..." : "No price rows match this view."}
+                        </td>
+                      </tr>
+                    ) : null}
+                  </tbody>
+                </table>
+              </section>
+            </>
+          ) : activeNavigation === "Playbooks" ? (
+            <>
+              <div className="kpis playbook-kpis">
+                <div className="kpi">
+                  <div className="label">Playbooks</div>
+                  <div className="value">{playbookLibrary.total}</div>
+                  <div className="hint">Visible operating mechanics</div>
+                </div>
+                <div className="kpi">
+                  <div className="label">Active</div>
+                  <div className="value">{playbookLibrary.activeTotal}</div>
+                  <div className="hint">Ready for current workflows</div>
+                </div>
+                <div className="kpi">
+                  <div className="label">Review gates</div>
+                  <div className="value">{playbookLibrary.reviewRequiredTotal}</div>
+                  <div className="hint">Human approval before sending</div>
+                </div>
+                <div className="kpi">
+                  <div className="label">Draft</div>
+                  <div className="value">{playbookLibrary.draftTotal}</div>
+                  <div className="hint">Next AI workflow candidates</div>
+                </div>
+              </div>
+
+              <section className="panel playbook-library-panel">
+                <div className="panel-head">
+                  <div>
+                    <h2>Playbook Library</h2>
+                    <span className="table-summary">{playbookLibrary.total} workflow definitions</span>
+                  </div>
+                  <span className={`sync-state ${playbookLibraryState}`}>{syncStateLabel(playbookLibraryState)}</span>
+                </div>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Workflow</th>
+                      <th>Trigger</th>
+                      <th>Steps</th>
+                      <th className="col-status">Status</th>
+                      <th>Templates and outputs</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {playbookLibrary.rows.map((playbook) => (
+                      <tr key={playbook.id}>
+                        <td>
+                          {playbook.name}
+                          <br />
+                          <span className="muted">{playbook.id} - {playbook.objective}</span>
+                        </td>
+                        <td>{playbook.trigger}</td>
+                        <td>
+                          <div className="step-list">
+                            {playbook.steps.map((step) => (
+                              <span key={step}>{step}</span>
+                            ))}
+                          </div>
+                        </td>
+                        <td>
+                          <span className={playbook.status === "active" ? "status active" : "status project"}>{playbook.status}</span>
+                          <br />
+                          <span className="muted">{playbook.safetyMode}</span>
+                        </td>
+                        <td>
+                          {playbook.templatePreview}
+                          <br />
+                          <span className="muted">{playbook.outputs}</span>
+                        </td>
+                      </tr>
+                    ))}
+                    {playbookLibrary.rows.length === 0 ? (
+                      <tr>
+                        <td className="empty-row" colSpan={5}>
+                          {playbookLibraryState === "loading" ? "Loading playbooks..." : "No playbooks defined yet."}
                         </td>
                       </tr>
                     ) : null}
