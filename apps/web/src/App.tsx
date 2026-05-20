@@ -6,8 +6,10 @@ import {
   createLeadTableSummary,
   createVisibleLeadRows,
   leadFilterOptions,
+  leadPageSizeOptions,
   leadSortOptions,
   type LeadFilter,
+  type LeadPageSize,
   type LeadSort
 } from "./data/lead-filters";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
@@ -22,7 +24,6 @@ const editableLeadStatuses = [
   { label: "Won", value: "won" },
   { label: "Lost", value: "lost" }
 ];
-const leadPageSize = 25;
 
 const fallbackViewModel: CrmViewModel = {
   dashboardMetrics,
@@ -69,6 +70,7 @@ export function App() {
   const [leadSearch, setLeadSearch] = useState("");
   const [activeSort, setActiveSort] = useState<LeadSort>("Newest");
   const [leadOffset, setLeadOffset] = useState(0);
+  const [leadPageSize, setLeadPageSize] = useState<LeadPageSize>(25);
   const visibleLeadRows = createVisibleLeadRows(viewModel.leadRows, viewModel.selectedLead.id, {
     applyLocalControls: syncState === "error",
     filter: activeFilter,
@@ -138,6 +140,11 @@ export function App() {
 
   function handleSortChange(sort: LeadSort) {
     setActiveSort(sort);
+    setLeadOffset(0);
+  }
+
+  function handlePageSizeChange(pageSize: LeadPageSize) {
+    setLeadPageSize(pageSize);
     setLeadOffset(0);
   }
 
@@ -335,6 +342,18 @@ export function App() {
                     {leadSortOptions.map((sort) => (
                       <option key={sort} value={sort}>
                         {sort}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="Page size"
+                    className="lead-sort"
+                    onChange={(event) => handlePageSizeChange(Number(event.target.value) as LeadPageSize)}
+                    value={leadPageSize}
+                  >
+                    {leadPageSizeOptions.map((pageSize) => (
+                      <option key={pageSize} value={pageSize}>
+                        {pageSize} / page
                       </option>
                     ))}
                   </select>

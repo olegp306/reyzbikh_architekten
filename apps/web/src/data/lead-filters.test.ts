@@ -8,6 +8,7 @@ import {
   filterLeadRows,
   leadFilterToApiStatus,
   leadFilterOptions,
+  leadPageSizeOptions,
   leadSortToApiSort,
   leadSortOptions,
   markSelectedLeadRows,
@@ -118,6 +119,10 @@ describe("lead filters", () => {
 
   it("exposes the approved sort order", () => {
     expect(leadSortOptions).toEqual(["Newest", "Client", "Status"]);
+  });
+
+  it("exposes the approved lead page sizes", () => {
+    expect(leadPageSizeOptions).toEqual([10, 25, 50]);
   });
 
   it("maps visible filters to API status parameters", () => {

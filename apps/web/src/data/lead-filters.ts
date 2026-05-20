@@ -7,6 +7,9 @@ export type LeadFilter = (typeof leadFilterOptions)[number];
 export const leadSortOptions = ["Newest", "Client", "Status"] as const;
 export type LeadSort = (typeof leadSortOptions)[number];
 
+export const leadPageSizeOptions = [10, 25, 50] as const;
+export type LeadPageSize = (typeof leadPageSizeOptions)[number];
+
 type VisibleLeadRowsOptions = {
   applyLocalControls: boolean;
   filter: LeadFilter;
