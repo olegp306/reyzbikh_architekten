@@ -21,7 +21,7 @@ export type TelegramWorkerResult = {
   lastUpdateId?: number;
 };
 
-async function postCrmRecord(baseUrl: string, resource: "clients" | "leads" | "activities", body: unknown, fetchImpl: typeof fetch): Promise<void> {
+async function postCrmRecord(baseUrl: string, resource: "clients" | "leads" | "activities" | "tasks", body: unknown, fetchImpl: typeof fetch): Promise<void> {
   const response = await fetchImpl(`${baseUrl}/api/${resource}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -35,6 +35,7 @@ async function postCrmRecord(baseUrl: string, resource: "clients" | "leads" | "a
 
 async function persistLeadDraft(draft: LeadDraft, config: TelegramWorkerConfig): Promise<void> {
   const fetchImpl = config.fetchImpl ?? fetch;
+  const taskId = `TASK-${draft.lead.id}`;
   await postCrmRecord(config.crmApiBaseUrl, "clients", draft.client, fetchImpl);
   await postCrmRecord(config.crmApiBaseUrl, "leads", draft.lead, fetchImpl);
   await postCrmRecord(
@@ -57,6 +58,29 @@ async function persistLeadDraft(draft: LeadDraft, config: TelegramWorkerConfig):
     },
     fetchImpl
   );
+  await postCrmRecord(
+    config.crmApiBaseUrl,
+    "tasks",
+    {
+      id: taskId,
+      createdAt: `${draft.lead.createdDate}T00:00:00.000Z`,
+      dueDate: draft.lead.createdDate,
+      owner: "Katya",
+      relatedEntityType: "lead",
+      relatedEntityId: draft.lead.id,
+      clientId: draft.client.id,
+      leadId: draft.lead.id,
+      taskType: "manual_review",
+      priority: draft.lead.urgency,
+      title: "Review Telegram lead draft",
+      description: `${draft.lead.leadIntelligence.summary} Suggested reply: ${draft.lead.leadIntelligence.suggestedNextReply}`,
+      sourceWorkflow: "TELEGRAM_INTAKE",
+      status: "open"
+    },
+    fetchImpl
+  );
+
+  return;
 }
 
 export async function processTelegramUpdates(updates: TelegramUpdate[], config: TelegramWorkerConfig): Promise<TelegramWorkerResult> {
@@ -70,7 +94,7 @@ export async function processTelegramUpdates(updates: TelegramUpdate[], config: 
     await sendTelegramMessage({
       botToken: config.botToken,
       chatId: message.chatId,
-      text: `Lead draft ${draft.lead.id} created for review. Safety mode: ${draft.safetyMode}.`,
+      text: `Lead draft ${draft.lead.id} created for review with review task TASK-${draft.lead.id}. Safety mode: ${draft.safetyMode}.`,
       fetchImpl
     });
     processed += 1;

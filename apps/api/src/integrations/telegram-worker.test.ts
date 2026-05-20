@@ -17,6 +17,10 @@ describe("Telegram worker", () => {
         return { ok: true, json: async () => ({ item: JSON.parse(String(init?.body)) }) };
       }
 
+      if (url === "http://127.0.0.1:4100/api/tasks") {
+        return { ok: true, json: async () => ({ item: JSON.parse(String(init?.body)) }) };
+      }
+
       if (url.includes("/sendMessage")) {
         return { ok: true, json: async () => ({ ok: true }) };
       }
@@ -83,10 +87,17 @@ describe("Telegram worker", () => {
       })
     );
     expect(fetchMock).toHaveBeenCalledWith(
+      "http://127.0.0.1:4100/api/tasks",
+      expect.objectContaining({
+        method: "POST",
+        body: expect.stringContaining("\"title\":\"Review Telegram lead draft\"")
+      })
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
       "https://api.telegram.org/bottelegram-token/sendMessage",
       expect.objectContaining({
         method: "POST",
-        body: expect.stringContaining("Lead draft L-TG-12345-5 created for review")
+        body: expect.stringContaining("review task TASK-L-TG-12345-5")
       })
     );
   });
