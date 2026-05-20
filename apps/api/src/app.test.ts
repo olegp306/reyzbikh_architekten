@@ -203,6 +203,43 @@ describe("CRM API", () => {
     });
   });
 
+  it("lists editable message templates", async () => {
+    const response = await request(app).get("/api/message-templates");
+
+    expect(response.status).toBe(200);
+    expect(response.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "MT-KP-FOLLOW-UP-DE",
+          name: "KP follow-up German",
+          language: "DE",
+          status: "active",
+          safetyMode: "review_required"
+        })
+      ])
+    );
+  });
+
+  it("updates editable message template copy", async () => {
+    const isolatedApp = createApp();
+
+    const response = await request(isolatedApp)
+      .patch("/api/message-templates/MT-KP-FOLLOW-UP-DE")
+      .send({
+        subject: "Kurze Nachfrage zu unserem Angebot",
+        body: "Guten Tag {{clientName}}, ich wollte freundlich nachfragen, ob es Rueckfragen zum Angebot gibt.",
+        status: "active"
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.item).toMatchObject({
+      id: "MT-KP-FOLLOW-UP-DE",
+      subject: "Kurze Nachfrage zu unserem Angebot",
+      body: "Guten Tag {{clientName}}, ich wollte freundlich nachfragen, ob es Rueckfragen zum Angebot gibt.",
+      status: "active"
+    });
+  });
+
   it("lists research notes for lead context", async () => {
     const response = await request(app).get("/api/research-notes");
 

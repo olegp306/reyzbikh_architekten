@@ -14,6 +14,7 @@ import {
   leadOutcomes,
   leadStatuses,
   leadTemperatures,
+  messageTemplateStatuses,
   playbookSafetyModes,
   playbookStatuses,
   priorities,
@@ -173,6 +174,16 @@ export const crmResources: CrmResourceDefinition[] = [
       { field: "safetyMode", values: playbookSafetyModes }
     ],
     relationshipRules: []
+  },
+  {
+    name: "message-templates",
+    path: "message-templates",
+    enumRules: [
+      { field: "language", values: languages },
+      { field: "status", values: messageTemplateStatuses },
+      { field: "safetyMode", values: playbookSafetyModes }
+    ],
+    relationshipRules: [{ field: "playbookId", resource: "playbooks" }]
   },
   {
     name: "research-notes",

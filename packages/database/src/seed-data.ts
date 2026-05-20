@@ -16,6 +16,7 @@ import type {
   LeadOutcome,
   LeadStatus,
   LeadTemperature,
+  MessageTemplateStatus,
   MilestoneStatus,
   PlaybookSafetyMode,
   PlaybookStatus,
@@ -263,6 +264,19 @@ export type SampleActionPlan = {
   safetyMode: PlaybookSafetyMode;
 };
 
+export type SampleMessageTemplate = {
+  id: string;
+  name: string;
+  playbookId: string;
+  channel: string;
+  language: Language;
+  subject: string;
+  body: string;
+  variables: string;
+  status: MessageTemplateStatus;
+  safetyMode: PlaybookSafetyMode;
+};
+
 export const sampleClients: SampleClient[] = [
   {
     id: "C-2026-009",
@@ -424,6 +438,45 @@ export const sampleActionPlans: SampleActionPlan[] = [
     draftMessage: "Здравствуйте! Сначала коротко объясню: Bauvoranfrage нужна, когда есть сомнения по возможности строительства или параметрам участка. Пришлите, пожалуйста, адрес и данные участка, и мы сможем понять, нужен ли этот шаг.",
     status: "draft",
     safetyMode: "review_required"
+  }
+];
+
+export const sampleMessageTemplates: SampleMessageTemplate[] = [
+  {
+    id: "MT-KP-FOLLOW-UP-DE",
+    name: "KP follow-up German",
+    playbookId: "PB-KP-FOLLOW-UP",
+    channel: "email",
+    language: "DE",
+    subject: "Kurze Nachfrage zu unserem Angebot",
+    body: "Guten Tag {{clientName}}, ich wollte kurz nachfragen, ob Sie Fragen zu unserem Angebot haben oder ob wir den naechsten Schritt vorbereiten sollen.",
+    variables: "clientName,kpLink,followupDate",
+    status: "active",
+    safetyMode: "review_required"
+  },
+  {
+    id: "MT-MISSING-DATA-RU",
+    name: "Missing data Russian",
+    playbookId: "PB-LEAD-INTAKE",
+    channel: "telegram",
+    language: "RU",
+    subject: "Уточнение по проекту",
+    body: "Здравствуйте, {{clientName}}! Чтобы корректно оценить следующий шаг, пришлите, пожалуйста: {{missingData}}.",
+    variables: "clientName,missingData,projectAddress",
+    status: "active",
+    safetyMode: "review_required"
+  },
+  {
+    id: "MT-RESEARCH-HOOK-EN",
+    name: "Research hook English",
+    playbookId: "PB-LEAD-RESEARCH",
+    channel: "email",
+    language: "EN",
+    subject: "A thought on your project context",
+    body: "Hi {{clientName}}, I noticed {{researchHook}} and thought it may be useful to connect this with the early planning scope.",
+    variables: "clientName,researchHook,leadSummary",
+    status: "draft",
+    safetyMode: "task_only"
   }
 ];
 

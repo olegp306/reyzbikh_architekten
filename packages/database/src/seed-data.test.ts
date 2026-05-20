@@ -6,12 +6,22 @@ import {
   feedbackSources,
   feedbackStatuses,
   leadStatuses,
+  messageTemplateStatuses,
   playbookSafetyModes,
   playbookStatuses,
   projectStatuses,
   researchStatuses
 } from "./enums";
-import { sampleActionPlans, sampleClients, sampleFeedbackItems, sampleLeads, samplePlaybooks, sampleProjects, sampleResearchNotes } from "./seed-data";
+import {
+  sampleActionPlans,
+  sampleClients,
+  sampleFeedbackItems,
+  sampleLeads,
+  sampleMessageTemplates,
+  samplePlaybooks,
+  sampleProjects,
+  sampleResearchNotes
+} from "./seed-data";
 
 describe("seed data", () => {
   it("links every sample lead to an existing client", () => {
@@ -37,6 +47,13 @@ describe("seed data", () => {
     expect(samplePlaybooks.every((playbook) => playbookStatuses.includes(playbook.status))).toBe(true);
     expect(samplePlaybooks.every((playbook) => playbookSafetyModes.includes(playbook.safetyMode))).toBe(true);
     expect(samplePlaybooks.every((playbook) => playbook.steps.length > 0 && playbook.templates.length > 0)).toBe(true);
+  });
+
+  it("uses editable message templates for visible workflow copy", () => {
+    expect(sampleMessageTemplates).toHaveLength(3);
+    expect(sampleMessageTemplates.every((template) => messageTemplateStatuses.includes(template.status))).toBe(true);
+    expect(sampleMessageTemplates.every((template) => template.subject.length > 0 && template.body.length > 0)).toBe(true);
+    expect(sampleMessageTemplates.every((template) => template.variables.length > 0)).toBe(true);
   });
 
   it("links research notes to leads and uses normalized statuses", () => {

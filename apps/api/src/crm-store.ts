@@ -7,6 +7,7 @@ import {
   sampleDocuments,
   sampleFeedbackItems,
   sampleLeads,
+  sampleMessageTemplates,
   samplePlaybooks,
   samplePriceRows,
   sampleProjects,
@@ -32,6 +33,7 @@ export type ResourceName =
   | "content"
   | "feedback-items"
   | "playbooks"
+  | "message-templates"
   | "research-notes"
   | "action-plans";
 
@@ -49,6 +51,7 @@ const seedData: Record<ResourceName, CrmRecord[]> = {
   content: sampleContentCases as CrmRecord[],
   "feedback-items": sampleFeedbackItems as CrmRecord[],
   playbooks: samplePlaybooks as CrmRecord[],
+  "message-templates": sampleMessageTemplates as CrmRecord[],
   "research-notes": sampleResearchNotes as CrmRecord[],
   "action-plans": sampleActionPlans as CrmRecord[]
 };

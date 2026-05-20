@@ -197,6 +197,9 @@ export type PlaybookStatus = (typeof playbookStatuses)[number];
 export const playbookSafetyModes = ["review_required", "task_only", "manual_send", "auto_allowed_later"] as const;
 export type PlaybookSafetyMode = (typeof playbookSafetyModes)[number];
 
+export const messageTemplateStatuses = ["draft", "active", "archived"] as const;
+export type MessageTemplateStatus = (typeof messageTemplateStatuses)[number];
+
 export const researchStatuses = ["draft", "reviewed", "used", "stale"] as const;
 export type ResearchStatus = (typeof researchStatuses)[number];
 
