@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { createLead, loadCrmViewModelForLead, updateLead, type CreateLeadInput, type CrmViewModel } from "./data/api-crm";
+import { createLead, createLeadExportPath, loadCrmViewModelForLead, updateLead, type CreateLeadInput, type CrmViewModel } from "./data/api-crm";
 import {
   createLeadListQuery,
   createLeadPagination,
@@ -178,6 +178,13 @@ export function App() {
     setLeadOffset(0);
   }
 
+  function handleExportLeads() {
+    const exportUrl = createLeadExportPath(
+      createLeadListQuery(debouncedLeadSearch, activeFilter, activeSort, { limit: leadPageSize, offset: leadOffset })
+    );
+    window.location.assign(exportUrl);
+  }
+
   async function handleCreateLead(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormStatus("saving");
@@ -246,7 +253,9 @@ export function App() {
             <span className={`sync-state ${syncState}`}>
               {syncStateLabel(syncState)}
             </span>
-            <button>Export Excel</button>
+            <button type="button" onClick={handleExportLeads}>
+              Export Excel
+            </button>
             <button>Import</button>
             <button className="primary" onClick={() => setIsNewLeadOpen((open) => !open)}>
               New Lead
