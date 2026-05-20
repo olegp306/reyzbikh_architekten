@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createCrmViewModelFromApi, createLead, loadCrmViewModelForLead, updateLead } from "./api-crm";
+import { createCrmViewModelFromApi, createLead, createLeadExportPath, loadCrmViewModelForLead, updateLead } from "./api-crm";
 
 const originalFetch = globalThis.fetch;
 
@@ -402,6 +402,16 @@ describe("API CRM view model", () => {
 
     expect(fetchMock).toHaveBeenCalledWith("/api/dashboard");
     expect(fetchMock).toHaveBeenCalledWith("/api/leads?search=ivanov&status=needs_info&sort=client&limit=10&offset=0");
+  });
+
+  it("builds lead export URLs from query parameters", () => {
+    expect(createLeadExportPath({ search: "ivanov", status: "needs_info", sort: "client" })).toBe(
+      "/api/leads/export.csv?search=ivanov&status=needs_info&sort=client"
+    );
+  });
+
+  it("builds a base lead export URL without table controls", () => {
+    expect(createLeadExportPath()).toBe("/api/leads/export.csv");
   });
 
   it("loads selected lead details outside the current list page", async () => {

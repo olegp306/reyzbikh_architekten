@@ -276,7 +276,7 @@ async function createApiError(response: Response): Promise<Error> {
   return new Error(`CRM API request failed: ${response.status} ${response.statusText}`);
 }
 
-function createLeadListPath(query: LeadListQuery = {}): string {
+function createLeadQueryParams(query: LeadListQuery = {}): URLSearchParams {
   const params = new URLSearchParams();
 
   if (query.search) {
@@ -299,8 +299,21 @@ function createLeadListPath(query: LeadListQuery = {}): string {
     params.set("offset", String(query.offset));
   }
 
+  return params;
+}
+
+function createLeadPath(basePath: string, query: LeadListQuery = {}): string {
+  const params = createLeadQueryParams(query);
   const queryString = params.toString();
-  return queryString ? `/api/leads?${queryString}` : "/api/leads";
+  return queryString ? `${basePath}?${queryString}` : basePath;
+}
+
+function createLeadListPath(query: LeadListQuery = {}): string {
+  return createLeadPath("/api/leads", query);
+}
+
+export function createLeadExportPath(query: LeadListQuery = {}): string {
+  return createLeadPath("/api/leads/export.csv", query);
 }
 
 export async function loadCrmViewModel(query?: LeadListQuery): Promise<CrmViewModel> {
