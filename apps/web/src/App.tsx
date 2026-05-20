@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createLead, loadCrmViewModelForLead, updateLead, type CreateLeadInput, type CrmViewModel } from "./data/api-crm";
 import {
+  createLeadTableSummary,
   filterLeadRows,
   leadFilterOptions,
   leadSortOptions,
@@ -64,6 +65,7 @@ export function App() {
   const filteredLeadRows = filterLeadRows(viewModel.leadRows, activeFilter);
   const searchedLeadRows = searchLeadRows(filteredLeadRows, leadSearch);
   const visibleLeadRows = sortLeadRows(searchedLeadRows, activeSort);
+  const leadTableSummary = createLeadTableSummary(viewModel.leadRows.length, visibleLeadRows.length);
 
   function refreshCrmViewModel() {
     return loadCrmViewModelForLead(selectedLeadId)
@@ -276,7 +278,10 @@ export function App() {
           <div className="content-grid">
             <section className="panel">
               <div className="panel-head">
-                <h2>Lead pipeline</h2>
+                <div>
+                  <h2>Lead pipeline</h2>
+                  <span className="table-summary">{leadTableSummary}</span>
+                </div>
                 <div className="table-tools">
                   <input
                     aria-label="Search leads"

@@ -314,6 +314,14 @@ button.primary {
   margin: 0;
 }
 
+.table-summary {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
 .table-tools {
   display: flex;
   justify-content: flex-end;

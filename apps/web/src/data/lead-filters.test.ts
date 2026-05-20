@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { LeadRow } from "./sample-crm";
-import { filterLeadRows, leadFilterOptions, leadSortOptions, searchLeadRows, sortLeadRows } from "./lead-filters";
+import {
+  createLeadTableSummary,
+  filterLeadRows,
+  leadFilterOptions,
+  leadSortOptions,
+  searchLeadRows,
+  sortLeadRows
+} from "./lead-filters";
 
 const rows: LeadRow[] = [
   {
@@ -96,5 +103,13 @@ describe("lead filters", () => {
     ];
 
     expect(sortLeadRows(unsortedRows, "Client").map((lead) => lead.client)).toEqual(["Alpha Bau", "Mitte Haus", "Zephyr GmbH"]);
+  });
+
+  it("summarizes visible lead rows against the full table", () => {
+    expect(createLeadTableSummary(3, 1)).toBe("Showing 1 of 3 leads");
+  });
+
+  it("uses a singular label for one total lead", () => {
+    expect(createLeadTableSummary(1, 1)).toBe("Showing 1 of 1 lead");
   });
 });

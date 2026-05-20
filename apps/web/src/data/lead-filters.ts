@@ -46,3 +46,8 @@ export function sortLeadRows(rows: LeadRow[], sort: LeadSort): LeadRow[] {
     return right.id.localeCompare(left.id);
   });
 }
+
+export function createLeadTableSummary(totalRows: number, visibleRows: number): string {
+  const label = totalRows === 1 ? "lead" : "leads";
+  return `Showing ${visibleRows} of ${totalRows} ${label}`;
+}
