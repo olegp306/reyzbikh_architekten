@@ -85,6 +85,10 @@ export type MessageTemplateLibraryViewModel = {
 
 export type UpdateMessageTemplateInput = Partial<Pick<MessageTemplateRow, "subject" | "body" | "status">>;
 
+type CreatePlaybookFromPromptResponse = {
+  item: ApiPlaybookItem;
+};
+
 function splitWorkflowList(value: string): string[] {
   return value
     .split(";")
@@ -149,6 +153,27 @@ export async function loadPlaybookLibraryViewModel(): Promise<PlaybookLibraryVie
   }
 
   return createPlaybookLibraryViewModelFromApi((await response.json()) as ApiPlaybookListResponse);
+}
+
+export async function createPlaybookFromPrompt(prompt: string): Promise<PlaybookLibraryRow> {
+  const response = await fetch("/api/playbooks/from-prompt", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt })
+  });
+
+  if (!response.ok) {
+    throw fetchPlaybookError(response);
+  }
+
+  const body = (await response.json()) as CreatePlaybookFromPromptResponse;
+  const row = createPlaybookLibraryViewModelFromApi({ items: [body.item] }).rows[0];
+
+  if (!row) {
+    throw new Error("CRM API response did not include a draft playbook");
+  }
+
+  return row;
 }
 
 export async function loadMessageTemplateLibraryViewModel(): Promise<MessageTemplateLibraryViewModel> {

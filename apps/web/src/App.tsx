@@ -37,6 +37,7 @@ import {
 } from "./data/api-entity-workspaces";
 import { createFeedback, loadFeedbackInboxViewModel, type FeedbackInboxViewModel } from "./data/api-feedback";
 import {
+  createPlaybookFromPrompt,
   loadMessageTemplateLibraryViewModel,
   loadPlaybookLibraryViewModel,
   updateMessageTemplate,
@@ -244,6 +245,9 @@ export function App() {
   const [playbookLibrary, setPlaybookLibrary] = useState<PlaybookLibraryViewModel>(fallbackPlaybookLibrary);
   const [messageTemplateLibrary, setMessageTemplateLibrary] = useState<MessageTemplateLibraryViewModel>(fallbackMessageTemplateLibrary);
   const [playbookLibraryState, setPlaybookLibraryState] = useState<SyncState>("loading");
+  const [playbookPrompt, setPlaybookPrompt] = useState("");
+  const [playbookPromptState, setPlaybookPromptState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [playbookPromptMessage, setPlaybookPromptMessage] = useState("");
   const [selectedMessageTemplateId, setSelectedMessageTemplateId] = useState("");
   const [messageTemplateDraft, setMessageTemplateDraft] = useState<MessageTemplateDraft>(createMessageTemplateDraft(undefined));
   const [messageTemplateSaveState, setMessageTemplateSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -680,6 +684,12 @@ export function App() {
     setMessageTemplateMessage("");
   }
 
+  function updatePlaybookPrompt(value: string) {
+    setPlaybookPrompt(value);
+    setPlaybookPromptState("idle");
+    setPlaybookPromptMessage("");
+  }
+
   function resetLeadTableView() {
     setLeadSearch("");
     setActiveFilter("All");
@@ -799,6 +809,32 @@ export function App() {
     } catch (error) {
       setResearchState("error");
       setResearchMessage(error instanceof Error ? error.message : "Could not create research note");
+    }
+  }
+
+  async function handleCreatePlaybookFromPrompt(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const prompt = playbookPrompt.trim();
+
+    if (!prompt) {
+      setPlaybookPromptState("error");
+      setPlaybookPromptMessage("Describe the workflow first");
+      return;
+    }
+
+    setPlaybookPromptState("saving");
+    setPlaybookPromptMessage("");
+
+    try {
+      const playbook = await createPlaybookFromPrompt(prompt);
+      const nextLibrary = await loadPlaybookLibraryViewModel();
+      setPlaybookLibrary(nextLibrary);
+      setPlaybookPrompt("");
+      setPlaybookPromptState("saved");
+      setPlaybookPromptMessage(`${playbook.id} saved as draft`);
+    } catch (error) {
+      setPlaybookPromptState("error");
+      setPlaybookPromptMessage(error instanceof Error ? error.message : "Could not create playbook");
     }
   }
 
@@ -1705,6 +1741,36 @@ export function App() {
                   <div className="hint">Next AI workflow candidates</div>
                 </div>
               </div>
+
+              <section className="panel playbook-prompt-panel">
+                <div className="panel-head">
+                  <div>
+                    <h2>Prompt to Playbook</h2>
+                    <span className="table-summary">Describe a custom pipeline and save it as a review-first draft</span>
+                  </div>
+                  <span className={`sync-state ${playbookPromptState === "error" ? "error" : playbookPromptState === "saved" ? "loaded" : playbookLibraryState}`}>
+                    {playbookPromptState === "saving" ? "Saving" : playbookPromptState === "saved" ? "Saved" : syncStateLabel(playbookLibraryState)}
+                  </span>
+                </div>
+                <form className="playbook-prompt-form" onSubmit={handleCreatePlaybookFromPrompt}>
+                  <label>
+                    Workflow prompt
+                    <textarea
+                      aria-label="Playbook prompt"
+                      onChange={(event) => updatePlaybookPrompt(event.target.value)}
+                      placeholder="Example: Every 10 days check a client's LinkedIn URL for a new post, draft a relevant email, and create a review task before anything is sent."
+                      rows={4}
+                      value={playbookPrompt}
+                    />
+                  </label>
+                  <div className="form-actions">
+                    {playbookPromptMessage ? <span className={`form-message ${playbookPromptState}`}>{playbookPromptMessage}</span> : null}
+                    <button className="primary" disabled={playbookPromptState === "saving"} type="submit">
+                      {playbookPromptState === "saving" ? "Saving..." : "Save Draft Playbook"}
+                    </button>
+                  </div>
+                </form>
+              </section>
 
               <section className="panel playbook-library-panel">
                 <div className="panel-head">

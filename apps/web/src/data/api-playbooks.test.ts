@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  createPlaybookFromPrompt,
   createMessageTemplateLibraryViewModelFromApi,
   createPlaybookLibraryViewModelFromApi,
   loadMessageTemplateLibraryViewModel,
@@ -75,6 +76,45 @@ describe("playbook API view model", () => {
     await loadPlaybookLibraryViewModel();
 
     expect(fetchMock).toHaveBeenCalledWith("/api/playbooks");
+  });
+
+  it("creates a draft playbook from a prompt", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        item: {
+          id: "PB-PROMPT-20260520200000",
+          name: "Prompt workflow draft",
+          objective: "Check LinkedIn every 10 days and create a review task.",
+          trigger: "Manual prompt-created workflow draft",
+          steps: "Parse prompt; Draft message; Create review task",
+          templates: "Draft message",
+          requiredData: "prompt, public source URL",
+          generatedOutputs: "draft playbook, review task",
+          status: "draft",
+          safetyMode: "review_required"
+        }
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const row = await createPlaybookFromPrompt("Check LinkedIn every 10 days and create a review task.");
+
+    expect(row).toMatchObject({
+      id: "PB-PROMPT-20260520200000",
+      name: "Prompt workflow draft",
+      status: "draft",
+      safetyMode: "review_required",
+      steps: ["Parse prompt", "Draft message", "Create review task"]
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/playbooks/from-prompt",
+      expect.objectContaining({
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{\"prompt\":\"Check LinkedIn every 10 days and create a review task.\"}"
+      })
+    );
   });
 
   it("maps message template API items into editable rows", () => {

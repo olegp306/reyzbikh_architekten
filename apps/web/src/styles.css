@@ -590,6 +590,36 @@ tr.selected {
   min-width: 940px;
 }
 
+.playbook-prompt-form {
+  display: grid;
+  gap: 12px;
+}
+
+.playbook-prompt-form label {
+  display: grid;
+  gap: 8px;
+  padding: 14px 14px 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+.playbook-prompt-form textarea {
+  min-height: 118px;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 13px 14px;
+  background: #fbfaf8;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+  text-transform: none;
+}
+
 .template-editor-grid {
   display: grid;
   grid-template-columns: minmax(220px, 0.74fr) minmax(0, 1.26fr);
