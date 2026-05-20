@@ -718,6 +718,62 @@ function convertColdTarget(store: CrmStore, target: CrmRecord) {
   return { client, lead, target: updatedTarget, created };
 }
 
+function logColdTargetTouch(store: CrmStore, target: CrmRecord, input: CrmRecord, now: Date) {
+  const currentTouch = typeof target.currentTouch === "number" && Number.isFinite(target.currentTouch) ? target.currentTouch : 0;
+  const nextTouch = currentTouch + 1;
+  const nextTouchDate = datePlusDays(now, 7);
+  const channel = typeof input.channel === "string" && input.channel.trim() ? input.channel.trim() : "email";
+  const summary =
+    typeof input.summary === "string" && input.summary.trim()
+      ? input.summary.trim()
+      : `Logged cold outreach touch ${nextTouch}.`;
+  const targetId = String(target.id);
+  const companyName = typeof target.companyName === "string" ? target.companyName : "Cold target";
+  const updatedTarget = store.update("cold-targets", targetId, {
+    ...target,
+    currentTouch: nextTouch,
+    outcome: target.outcome === "responded_interested" ? target.outcome : "contacted",
+    lastTouchDate: now.toISOString().slice(0, 10),
+    nextTouchDate
+  });
+
+  store.create("activities", {
+    id: `ACT-COLD-TOUCH-${targetId}-${nextTouch}`,
+    createdAt: now.toISOString(),
+    activityDate: now.toISOString().slice(0, 10),
+    relatedEntityType: "cold-target",
+    relatedEntityId: targetId,
+    targetId,
+    activityType: "cold_outreach",
+    direction: "outbound",
+    channel,
+    subject: `Cold outreach touch ${nextTouch}`,
+    summary,
+    owner: "Katya"
+  });
+
+  store.create("tasks", {
+    id: `TASK-COLD-NEXT-${targetId}-${nextTouch}`,
+    createdAt: now.toISOString(),
+    dueDate: nextTouchDate,
+    owner: "Katya",
+    relatedEntityType: "cold-target",
+    relatedEntityId: targetId,
+    targetId,
+    taskType: "cold_touch",
+    priority: target.priority ?? "medium",
+    title: `Next cold touch: ${companyName}`,
+    description: `Review response and prepare touch ${nextTouch + 1} for ${companyName}.`,
+    sourceWorkflow: "L02",
+    status: "open"
+  });
+
+  return {
+    target: updatedTarget,
+    nextTaskId: `TASK-COLD-NEXT-${targetId}-${nextTouch}`
+  };
+}
+
 function completeTask(store: CrmStore, task: CrmRecord, input: CrmRecord) {
   const now = new Date();
   const completedAt = now.toISOString();
@@ -991,6 +1047,22 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
   }
 
   if (definition.name === "cold-targets") {
+    app.post(`/api/${definition.path}/:id/touch`, (request, response) => {
+      const target = store.get("cold-targets", request.params.id);
+
+      if (!target) {
+        return sendHttpError(response, createHttpError(404, "not_found", `cold-targets record ${request.params.id} was not found`));
+      }
+
+      const input = requestBodyToRecord(request.body);
+
+      if (isHttpError(input)) {
+        return sendHttpError(response, input);
+      }
+
+      return response.json(logColdTargetTouch(store, target, input, options.now()));
+    });
+
     app.post(`/api/${definition.path}/:id/convert`, (request, response) => {
       const target = store.get("cold-targets", request.params.id);
 

@@ -33,6 +33,7 @@ import { createDocumentExportPath, loadDocumentListViewModel, type DocumentListQ
 import {
   convertColdTarget,
   loadEntityWorkspaceViewModel,
+  logColdTargetTouch,
   type EntityWorkspaceName,
   type EntityWorkspaceViewModel
 } from "./data/api-entity-workspaces";
@@ -51,6 +52,7 @@ import { loadScheduledActionViewModel, type ScheduledActionViewModel } from "./d
 import { createTaskExportPath, loadTaskQueueViewModel, type TaskQueueQuery, type TaskQueueViewModel } from "./data/api-tasks";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
 import { createLeadLoadingLabel, createRequestSequencer, leadSearchDebounceMs, loadingLeadRowsLabel } from "./data/request-state";
+import { createSupportContext, pickSupportPlaceholder } from "./data/support-widget";
 import { syncStateLabel, type SyncState } from "./data/sync-state";
 
 const navigation = ["Leads", "Clients", "Projects", "Cold Targets", "Activities", "Tasks", "Documents", "Content", "Price Table", "Playbooks", "Schedule", "Feedback"] as const;
@@ -273,6 +275,8 @@ export function App() {
   const [feedbackText, setFeedbackText] = useState("");
   const [feedbackSaveState, setFeedbackSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [feedbackMessage, setFeedbackMessage] = useState("");
+  const [isSupportOpen, setIsSupportOpen] = useState(false);
+  const [isLeadDetailOpen, setIsLeadDetailOpen] = useState(false);
   const [selectedLeadId, setSelectedLeadId] = useState("L-2026-014");
   const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
@@ -322,6 +326,14 @@ export function App() {
   const visibleDetailEvents = filterLeadDetailEvents(viewModel.selectedLeadEvents, activeDetailTab);
   const selectedMessageTemplate = messageTemplateLibrary.rows.find((template) => template.id === selectedMessageTemplateId);
   const entityWorkspaceName = entityWorkspaceNameForNavigation(activeNavigation);
+  const supportContext = createSupportContext({
+    activeNavigation,
+    selectedEntityId: activeNavigation === "Leads" ? selectedLeadId : undefined,
+    searchText: activeNavigation === "Leads" ? leadSearch : undefined,
+    filter: activeNavigation === "Leads" ? activeFilter : undefined,
+    sort: activeNavigation === "Leads" ? activeSort : undefined
+  });
+  const supportPlaceholder = pickSupportPlaceholder(activeNavigation);
   const sectionSyncState =
     activeNavigation === "Tasks"
       ? taskQueueState
@@ -670,6 +682,26 @@ export function App() {
     }
   }
 
+  async function handleLogColdTargetTouch(targetId: string) {
+    if (!entityWorkspaceName) {
+      return;
+    }
+
+    setTargetConversionState("saving");
+    setTargetConversionMessage("");
+
+    try {
+      const result = await logColdTargetTouch(targetId, "email", "Outbound cadence touch logged from Cold Targets.");
+      await refreshEntityWorkspace(entityWorkspaceName);
+      await refreshTaskQueue();
+      setTargetConversionState("saved");
+      setTargetConversionMessage(`${result.target.id} touch logged; next task ${result.nextTaskId}`);
+    } catch (error) {
+      setTargetConversionState("error");
+      setTargetConversionMessage(error instanceof Error ? error.message : "Could not log cold target touch");
+    }
+  }
+
   function updateLeadForm(field: keyof CreateLeadInput, value: string | boolean | number | undefined) {
     setLeadForm((current) => ({ ...current, [field]: value }));
   }
@@ -989,6 +1021,11 @@ export function App() {
     }
   }
 
+  function openLeadDetail(leadId: string) {
+    setSelectedLeadId(leadId);
+    setIsLeadDetailOpen(true);
+  }
+
   async function handleCreateFeedback(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFeedbackSaveState("saving");
@@ -999,15 +1036,18 @@ export function App() {
         appSection: activeNavigation,
         rawText: feedbackText,
         summary: feedbackText.length > 96 ? `${feedbackText.slice(0, 93)}...` : feedbackText,
-        lastUserActions: `Submitted from ${activeNavigation} screen.`,
+        lastUserActions: supportContext,
         userName: "Internal user",
-        requestType: "feature",
+        entityType: activeNavigation === "Leads" ? "lead" : undefined,
+        entityId: activeNavigation === "Leads" ? selectedLeadId : undefined,
+        requestType: "question",
         priority: "medium"
       });
       setFeedbackText("");
       await refreshFeedbackInbox();
       setFeedbackSaveState("saved");
-      setFeedbackMessage("Feedback captured");
+      setFeedbackMessage("Support request captured");
+      setIsSupportOpen(false);
     } catch (error) {
       setFeedbackSaveState("error");
       setFeedbackMessage(error instanceof Error ? error.message : "Could not save feedback");
@@ -1221,7 +1261,7 @@ export function App() {
                 <form className="panel feedback-form" onSubmit={handleCreateFeedback}>
                   <div className="panel-head">
                     <div>
-                      <h2>Send feedback</h2>
+                      <h2>Support intake</h2>
                       <span className="table-summary">Context: {activeNavigation}</span>
                     </div>
                   </div>
@@ -1233,13 +1273,13 @@ export function App() {
                         setFeedbackSaveState("idle");
                         setFeedbackMessage("");
                       }}
-                      placeholder="Tell us what would make this screen easier..."
+                      placeholder={supportPlaceholder}
                       value={feedbackText}
                     />
                     <div className="form-actions">
                       {feedbackMessage ? <span className={`form-message ${feedbackSaveState}`}>{feedbackMessage}</span> : null}
                       <button className="primary" disabled={feedbackSaveState === "saving" || !feedbackText.trim()} type="submit">
-                        {feedbackSaveState === "saving" ? "Saving..." : "Capture Feedback"}
+                        {feedbackSaveState === "saving" ? "Saving..." : "Send to Support"}
                       </button>
                     </div>
                   </div>
@@ -1339,7 +1379,14 @@ export function App() {
                         <td>{row.meta}</td>
                         <td>{row.note}</td>
                         {entityWorkspaceName === "cold-targets" ? (
-                          <td>
+                          <td className="row-actions">
+                            <button
+                              disabled={targetConversionState === "saving" || row.status === "responded_interested"}
+                              onClick={() => handleLogColdTargetTouch(row.id)}
+                              type="button"
+                            >
+                              {targetConversionState === "saving" ? "Logging..." : "Log touch"}
+                            </button>
                             <button
                               disabled={targetConversionState === "saving" || row.status === "responded_interested"}
                               onClick={() => handleConvertColdTarget(row.id)}
@@ -2060,8 +2107,8 @@ export function App() {
             ))}
           </div>
 
-          <div className="content-grid">
-            <section className="panel">
+          <div className="lead-workspace-grid">
+            <section className="panel lead-pipeline-panel">
               <div className="panel-head">
                 <div>
                   <h2>Lead pipeline</h2>
@@ -2143,7 +2190,7 @@ export function App() {
                     <tr
                       className={lead.selected ? "selected" : undefined}
                       key={lead.id}
-                      onClick={() => setSelectedLeadId(lead.id)}
+                      onClick={() => openLeadDetail(lead.id)}
                     >
                       <td>{lead.id}</td>
                       <td>
@@ -2175,7 +2222,21 @@ export function App() {
               </table>
             </section>
 
-            <aside className="detail">
+          </div>
+
+          {isLeadDetailOpen ? (
+            <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Lead detail">
+              <div className="lead-detail-modal">
+                <div className="modal-head">
+                  <div>
+                    <h2>{viewModel.selectedLead.title}</h2>
+                    <span className="table-summary">Lead intake workspace</span>
+                  </div>
+                  <button aria-label="Close lead detail" onClick={() => setIsLeadDetailOpen(false)} type="button">
+                    Close
+                  </button>
+                </div>
+                <aside className="detail modal-detail">
               <section className="panel entity-card">
                 <div className="entity-top">
                   <div>
@@ -2405,12 +2466,54 @@ export function App() {
                   {planApprovalMessage ? <span className={`form-message ${planApprovalState}`}>{planApprovalMessage}</span> : null}
                 </div>
               </section>
-            </aside>
-          </div>
+                </aside>
+              </div>
+            </div>
+          ) : null}
             </>
           )}
         </section>
       </main>
+
+      <button className="support-fab" onClick={() => setIsSupportOpen(true)} type="button">
+        Help
+      </button>
+
+      {isSupportOpen ? (
+        <div className="support-popover" role="dialog" aria-modal="true" aria-label="Help and support">
+          <form className="support-card" onSubmit={handleCreateFeedback}>
+            <div className="support-card-head">
+              <div>
+                <h2>Help & feedback</h2>
+                <span>Support, bugs, feature requests, and improvement ideas</span>
+              </div>
+              <button aria-label="Close support" onClick={() => setIsSupportOpen(false)} type="button">
+                Close
+              </button>
+            </div>
+            <textarea
+              aria-label="Support message"
+              onChange={(event) => {
+                setFeedbackText(event.target.value);
+                setFeedbackSaveState("idle");
+                setFeedbackMessage("");
+              }}
+              placeholder={supportPlaceholder}
+              value={feedbackText}
+            />
+            <div className="support-context">
+              <span>Context</span>
+              <strong>{supportContext}</strong>
+            </div>
+            <div className="form-actions">
+              {feedbackMessage ? <span className={`form-message ${feedbackSaveState}`}>{feedbackMessage}</span> : null}
+              <button className="primary" disabled={feedbackSaveState === "saving" || !feedbackText.trim()} type="submit">
+                {feedbackSaveState === "saving" ? "Sending..." : "Send to Support"}
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : null}
     </div>
   );
 }

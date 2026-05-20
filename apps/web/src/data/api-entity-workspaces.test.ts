@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { convertColdTarget, createEntityWorkspaceViewModelFromApi, loadEntityWorkspaceViewModel } from "./api-entity-workspaces";
+import { convertColdTarget, createEntityWorkspaceViewModelFromApi, loadEntityWorkspaceViewModel, logColdTargetTouch } from "./api-entity-workspaces";
 
 const originalFetch = globalThis.fetch;
 
@@ -136,5 +136,25 @@ describe("entity workspace view models", () => {
 
     expect(fetchMock).toHaveBeenCalledWith("/api/cold-targets/T-2026-001/convert", { method: "POST" });
     expect(result.lead.id).toBe("L-T-2026-001");
+  });
+
+  it("logs cold target cadence touches through the CRM API workflow", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        target: { id: "T-2026-002", currentTouch: 1, nextTouchDate: "2026-05-27" },
+        nextTaskId: "TASK-COLD-NEXT-T-2026-002-1"
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await logColdTargetTouch("T-2026-002", "linkedin", "LinkedIn request sent.");
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/cold-targets/T-2026-002/touch", {
+      body: JSON.stringify({ channel: "linkedin", summary: "LinkedIn request sent." }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST"
+    });
+    expect(result.nextTaskId).toBe("TASK-COLD-NEXT-T-2026-002-1");
   });
 });

@@ -45,6 +45,15 @@ export type ConvertColdTargetResult = {
   };
 };
 
+export type LogColdTargetTouchResult = {
+  target: {
+    id: string;
+    currentTouch?: number;
+    nextTouchDate?: string;
+  };
+  nextTaskId: string;
+};
+
 const titles: Record<EntityWorkspaceName, EntityWorkspaceViewModel["title"]> = {
   clients: "Clients",
   projects: "Projects",
@@ -174,4 +183,18 @@ export async function convertColdTarget(id: string): Promise<ConvertColdTargetRe
   }
 
   return response.json() as Promise<ConvertColdTargetResult>;
+}
+
+export async function logColdTargetTouch(id: string, channel: string, summary: string): Promise<LogColdTargetTouchResult> {
+  const response = await fetch(`/api/cold-targets/${id}/touch`, {
+    body: JSON.stringify({ channel, summary }),
+    headers: { "Content-Type": "application/json" },
+    method: "POST"
+  });
+
+  if (!response.ok) {
+    throw new Error(`CRM API request failed: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json() as Promise<LogColdTargetTouchResult>;
 }

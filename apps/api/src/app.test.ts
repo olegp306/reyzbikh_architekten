@@ -1224,6 +1224,49 @@ describe("CRM API", () => {
     );
   });
 
+  it("logs a cold outreach touch and schedules the next cadence task", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-20T10:00:00.000Z"));
+    const isolatedApp = createApp();
+
+    const response = await request(isolatedApp)
+      .post("/api/cold-targets/T-2026-002/touch")
+      .send({ channel: "email", summary: "First outreach email sent." });
+    const activities = await request(isolatedApp).get("/api/activities?limit=100");
+    const tasks = await request(isolatedApp).get("/api/tasks?limit=100");
+
+    expect(response.status).toBe(200);
+    expect(response.body.target).toMatchObject({
+      id: "T-2026-002",
+      currentTouch: 1,
+      outcome: "contacted",
+      nextTouchDate: "2026-05-27"
+    });
+    expect(activities.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "ACT-COLD-TOUCH-T-2026-002-1",
+          targetId: "T-2026-002",
+          channel: "email",
+          subject: "Cold outreach touch 1"
+        })
+      ])
+    );
+    expect(tasks.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "TASK-COLD-NEXT-T-2026-002-1",
+          dueDate: "2026-05-27",
+          targetId: "T-2026-002",
+          sourceWorkflow: "L02",
+          title: "Next cold touch: Vario Wohnbau GmbH"
+        })
+      ])
+    );
+
+    vi.useRealTimers();
+  });
+
   it("returns 404 for missing records", async () => {
     const response = await request(app).get("/api/projects/P-2026-404");
 
