@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createLead, loadCrmViewModelForLead, updateLead, type CreateLeadInput, type CrmViewModel } from "./data/api-crm";
+import { filterLeadRows, leadFilterOptions, type LeadFilter } from "./data/lead-filters";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
 
 const navigation = ["Leads", "Clients", "Projects", "Cold Targets", "Activities", "Tasks", "Documents", "Content", "Price Table"];
-const filters = ["All", "KP sent", "Needs info", "Manual price", "Won"];
 const editableLeadStatuses = [
   { label: "New", value: "new" },
   { label: "Needs info", value: "needs_info" },
@@ -50,6 +50,8 @@ export function App() {
   const [statusDraft, setStatusDraft] = useState(fallbackViewModel.selectedLead.statusValue);
   const [statusSaveState, setStatusSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [statusMessage, setStatusMessage] = useState("");
+  const [activeFilter, setActiveFilter] = useState<LeadFilter>("All");
+  const visibleLeadRows = filterLeadRows(viewModel.leadRows, activeFilter);
 
   function refreshCrmViewModel() {
     return loadCrmViewModelForLead(selectedLeadId)
@@ -264,10 +266,15 @@ export function App() {
               <div className="panel-head">
                 <h2>Lead pipeline</h2>
                 <div className="filters">
-                  {filters.map((filter) => (
-                    <span className={filter === "All" ? "pill active" : "pill"} key={filter}>
+                  {leadFilterOptions.map((filter) => (
+                    <button
+                      className={filter === activeFilter ? "pill active" : "pill"}
+                      key={filter}
+                      onClick={() => setActiveFilter(filter)}
+                      type="button"
+                    >
                       {filter}
-                    </span>
+                    </button>
                   ))}
                 </div>
               </div>
@@ -284,7 +291,7 @@ export function App() {
                   </tr>
                 </thead>
                 <tbody>
-                  {viewModel.leadRows.map((lead) => (
+                  {visibleLeadRows.map((lead) => (
                     <tr
                       className={lead.selected ? "selected" : undefined}
                       key={lead.id}
@@ -309,6 +316,13 @@ export function App() {
                       <td>{lead.owner}</td>
                     </tr>
                   ))}
+                  {visibleLeadRows.length === 0 ? (
+                    <tr>
+                      <td className="empty-row" colSpan={7}>
+                        No leads match this view.
+                      </td>
+                    </tr>
+                  ) : null}
                 </tbody>
               </table>
             </section>

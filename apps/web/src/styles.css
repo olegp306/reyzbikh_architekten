@@ -329,12 +329,19 @@ button.primary {
   color: var(--muted);
   font-size: 12px;
   font-weight: 650;
+  cursor: pointer;
 }
 
 .pill.active {
   background: var(--blue-soft);
   border-color: #bdd4dd;
   color: var(--navy);
+}
+
+.empty-row {
+  height: 76px;
+  color: var(--muted);
+  text-align: center;
 }
 
 table {
