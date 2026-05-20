@@ -1,6 +1,8 @@
 import {
   clientTypes,
   coldOutcomes,
+  activityDirections,
+  activityTypes,
   contentStatuses,
   documentStatuses,
   languages,
@@ -80,6 +82,21 @@ export const crmResources: CrmResourceDefinition[] = [
       { field: "outcome", values: coldOutcomes }
     ],
     relationshipRules: []
+  },
+  {
+    name: "activities",
+    path: "activities",
+    enumRules: [
+      { field: "activityType", values: activityTypes },
+      { field: "direction", values: activityDirections }
+    ],
+    relationshipRules: [
+      { field: "clientId", resource: "clients" },
+      { field: "leadId", resource: "leads" },
+      { field: "projectId", resource: "projects" },
+      { field: "targetId", resource: "cold-targets" },
+      { field: "caseId", resource: "content" }
+    ]
   },
   {
     name: "tasks",

@@ -32,6 +32,17 @@ describe("CRM API", () => {
     });
   });
 
+  it("lists sample activities", async () => {
+    const response = await request(app).get("/api/activities");
+
+    expect(response.status).toBe(200);
+    expect(response.body.items[0]).toMatchObject({
+      id: "ACT-2026-001",
+      leadId: "L-2026-014",
+      subject: "KP generated from Price Table"
+    });
+  });
+
   it("filters leads by status query", async () => {
     const response = await request(app).get("/api/leads?status=needs_info");
 
