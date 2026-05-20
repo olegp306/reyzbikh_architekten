@@ -107,6 +107,12 @@ export function App() {
     setLeadForm((current) => ({ ...current, [field]: value }));
   }
 
+  function handleStatusDraftChange(value: string) {
+    setStatusDraft(value);
+    setStatusSaveState("idle");
+    setStatusMessage("");
+  }
+
   async function handleCreateLead(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormStatus("saving");
@@ -378,7 +384,7 @@ export function App() {
                 </div>
                 <div className="status-editor">
                   <label htmlFor="lead-status">Lead status</label>
-                  <select id="lead-status" value={statusDraft} onChange={(event) => setStatusDraft(event.target.value)}>
+                  <select id="lead-status" value={statusDraft} onChange={(event) => handleStatusDraftChange(event.target.value)}>
                     {editableLeadStatuses.map((status) => (
                       <option key={status.value} value={status.value}>
                         {status.label}
