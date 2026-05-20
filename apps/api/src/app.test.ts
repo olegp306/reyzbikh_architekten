@@ -227,6 +227,19 @@ describe("CRM API", () => {
     );
   });
 
+  it("does not duplicate the KP sent workflow when the lead is already marked sent", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-20T10:00:00.000Z"));
+    const isolatedApp = createApp();
+
+    const updated = await request(isolatedApp).patch("/api/leads/L-2026-014").send({ status: "kp_sent" });
+    const related = await request(isolatedApp).get("/api/leads/L-2026-014/related");
+
+    expect(updated.status).toBe(200);
+    expect(related.body.tasks.filter((task: { id: string }) => task.id.startsWith("TASK-FOLLOW-UP-"))).toHaveLength(0);
+    expect(related.body.activities.filter((activity: { id: string }) => activity.id.startsWith("ACT-KP-SENT-"))).toHaveLength(0);
+  });
+
   it("returns 404 for missing records", async () => {
     const response = await request(app).get("/api/projects/P-2026-404");
 

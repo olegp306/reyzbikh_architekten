@@ -208,7 +208,7 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
 
     const currentLead = definition.name === "leads" ? store.get("leads", request.params.id) : undefined;
     const patch =
-      currentLead && input.status === "kp_sent"
+      currentLead && currentLead.status !== "kp_sent" && input.status === "kp_sent"
         ? createLeadKpSentWorkflowRecords(store, { ...currentLead, ...input, id: request.params.id })
         : input;
     const item = store.update(definition.name, request.params.id, patch);
