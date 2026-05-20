@@ -47,6 +47,36 @@ describe("CRM API", () => {
     });
   });
 
+  it("filters documents by status, type, and lead", async () => {
+    const isolatedApp = createApp();
+
+    await request(isolatedApp)
+      .post("/api/documents")
+      .send({
+        id: "DOC-2026-901",
+        createdAt: "2026-05-14T09:00:00.000Z",
+        documentDate: "2026-05-14",
+        documentType: "vertrag",
+        documentStatus: "draft",
+        title: "Draft contract Fam. Ivanov",
+        clientId: "C-2026-011",
+        leadId: "L-2026-016",
+        templateSource: "Contract_Template",
+        fileLink: "docs://contracts/DOC-2026-901",
+        version: "v1",
+        language: "DE",
+        owner: "Katya"
+      });
+
+    const byStatus = await request(isolatedApp).get("/api/documents?documentStatus=sent");
+    const byType = await request(isolatedApp).get("/api/documents?documentType=vertrag");
+    const byLead = await request(isolatedApp).get("/api/documents?leadId=L-2026-016");
+
+    expect(byStatus.body.items.map((document: { id: string }) => document.id)).toEqual(["DOC-2026-018"]);
+    expect(byType.body.items.map((document: { id: string }) => document.id)).toEqual(["DOC-2026-901"]);
+    expect(byLead.body.items.map((document: { id: string }) => document.id)).toEqual(["DOC-2026-901"]);
+  });
+
   it("returns related lead activities, tasks, and documents", async () => {
     const response = await request(app).get("/api/leads/L-2026-014/related");
 
