@@ -319,6 +319,10 @@ button.primary {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.content-kpis {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .kpi {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -528,6 +532,10 @@ tr.selected {
   min-width: 760px;
 }
 
+.content-list-panel table {
+  min-width: 720px;
+}
+
 .col-task-due {
   width: 120px;
 }
@@ -548,6 +556,10 @@ tr.selected {
   width: 124px;
 }
 
+.col-content-date {
+  width: 116px;
+}
+
 .task-date-filter {
   width: 152px;
 }
@@ -561,6 +573,14 @@ tr.selected {
 }
 
 .document-lead-filter {
+  width: 150px;
+}
+
+.content-type-filter {
+  width: 156px;
+}
+
+.content-owner-filter {
   width: 150px;
 }
 

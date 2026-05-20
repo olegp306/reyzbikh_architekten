@@ -24,6 +24,7 @@ import {
   type LeadSort
 } from "./data/lead-filters";
 import { createLeadDetailTabCounts, filterLeadDetailEvents, leadDetailTabs, type LeadDetailTab } from "./data/lead-detail-tabs";
+import { loadContentListViewModel, type ContentListQuery, type ContentListViewModel } from "./data/api-content";
 import { createDocumentExportPath, loadDocumentListViewModel, type DocumentListQuery, type DocumentListViewModel } from "./data/api-documents";
 import { createTaskExportPath, loadTaskQueueViewModel, type TaskQueueQuery, type TaskQueueViewModel } from "./data/api-tasks";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
@@ -69,6 +70,13 @@ const fallbackDocumentList: DocumentListViewModel = {
   total: 0,
   sentTotal: 0,
   draftTotal: 0
+};
+
+const fallbackContentList: ContentListViewModel = {
+  rows: [],
+  total: 0,
+  ideaTotal: 0,
+  reviewTotal: 0
 };
 
 const defaultLeadForm: CreateLeadInput = {
@@ -139,6 +147,11 @@ export function App() {
   const [documentStatusFilter, setDocumentStatusFilter] = useState("");
   const [documentTypeFilter, setDocumentTypeFilter] = useState("");
   const [documentLeadFilter, setDocumentLeadFilter] = useState("");
+  const [contentList, setContentList] = useState<ContentListViewModel>(fallbackContentList);
+  const [contentListState, setContentListState] = useState<SyncState>("loading");
+  const [contentStatusFilter, setContentStatusFilter] = useState("");
+  const [contentTypeFilter, setContentTypeFilter] = useState("");
+  const [contentOwnerFilter, setContentOwnerFilter] = useState("");
   const [selectedLeadId, setSelectedLeadId] = useState("L-2026-014");
   const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
@@ -172,6 +185,14 @@ export function App() {
   const leadLoadingLabel = createLeadLoadingLabel(syncState === "loading");
   const detailTabCounts = createLeadDetailTabCounts(viewModel.selectedLeadEvents);
   const visibleDetailEvents = filterLeadDetailEvents(viewModel.selectedLeadEvents, activeDetailTab);
+  const sectionSyncState =
+    activeNavigation === "Tasks"
+      ? taskQueueState
+      : activeNavigation === "Documents"
+        ? documentListState
+        : activeNavigation === "Content"
+          ? contentListState
+          : syncState;
 
   function createTaskQueueQuery(): TaskQueueQuery {
     return {
@@ -187,6 +208,14 @@ export function App() {
       documentStatus: documentStatusFilter || undefined,
       documentType: documentTypeFilter || undefined,
       leadId: documentLeadFilter || undefined
+    };
+  }
+
+  function createContentListQuery(): ContentListQuery {
+    return {
+      status: contentStatusFilter || undefined,
+      contentType: contentTypeFilter || undefined,
+      owner: contentOwnerFilter || undefined
     };
   }
 
@@ -300,6 +329,28 @@ export function App() {
       active = false;
     };
   }, [documentLeadFilter, documentStatusFilter, documentTypeFilter]);
+
+  useEffect(() => {
+    let active = true;
+    setContentListState("loading");
+
+    loadContentListViewModel(createContentListQuery())
+      .then((nextContentList) => {
+        if (active) {
+          setContentList(nextContentList);
+          setContentListState("loaded");
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setContentListState("error");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [contentOwnerFilter, contentStatusFilter, contentTypeFilter]);
 
   function updateLeadForm(field: keyof CreateLeadInput, value: string | boolean | number | undefined) {
     setLeadForm((current) => ({ ...current, [field]: value }));
@@ -476,10 +527,8 @@ export function App() {
             ))}
           </select>
           <div className="header-actions">
-            {activeNavigation === "Tasks" || activeNavigation === "Documents" ? (
-              <span className={`sync-state ${activeNavigation === "Tasks" ? taskQueueState : documentListState}`}>
-                {syncStateLabel(activeNavigation === "Tasks" ? taskQueueState : documentListState)}
-              </span>
+            {activeNavigation === "Tasks" || activeNavigation === "Documents" || activeNavigation === "Content" ? (
+              <span className={`sync-state ${sectionSyncState}`}>{syncStateLabel(sectionSyncState)}</span>
             ) : (
               <>
                 <span className={`sync-state ${syncState}`}>{syncStateLabel(syncState)}</span>
@@ -832,6 +881,115 @@ export function App() {
                       <tr>
                         <td className="empty-row" colSpan={5}>
                           {documentListState === "loading" ? "Loading documents..." : "No documents match this view."}
+                        </td>
+                      </tr>
+                    ) : null}
+                  </tbody>
+                </table>
+              </section>
+            </>
+          ) : activeNavigation === "Content" ? (
+            <>
+              <div className="kpis content-kpis">
+                <div className="kpi">
+                  <div className="label">Content cases</div>
+                  <div className="value">{contentList.total}</div>
+                  <div className="hint">Current filtered set</div>
+                </div>
+                <div className="kpi">
+                  <div className="label">Ideas</div>
+                  <div className="value">{contentList.ideaTotal}</div>
+                  <div className="hint">Raw observations</div>
+                </div>
+                <div className="kpi">
+                  <div className="label">Review</div>
+                  <div className="value">{contentList.reviewTotal}</div>
+                  <div className="hint">Needs editorial pass</div>
+                </div>
+              </div>
+
+              <section className="panel content-list-panel">
+                <div className="panel-head">
+                  <div>
+                    <h2>Content</h2>
+                    <span className="table-summary">{contentList.total} cases</span>
+                  </div>
+                  <div className="table-tools">
+                    <select
+                      aria-label="Content status"
+                      className="lead-sort"
+                      onChange={(event) => setContentStatusFilter(event.target.value)}
+                      value={contentStatusFilter}
+                    >
+                      <option value="">All status</option>
+                      <option value="idea">Idea</option>
+                      <option value="drafted">Drafted</option>
+                      <option value="review">Review</option>
+                      <option value="scheduled">Scheduled</option>
+                      <option value="published">Published</option>
+                    </select>
+                    <select
+                      aria-label="Content type"
+                      className="lead-sort content-type-filter"
+                      onChange={(event) => setContentTypeFilter(event.target.value)}
+                      value={contentTypeFilter}
+                    >
+                      <option value="">All types</option>
+                      <option value="technical_solution">Technical</option>
+                      <option value="case_study">Case study</option>
+                      <option value="client_story">Client story</option>
+                      <option value="professional_thought">Thought</option>
+                    </select>
+                    <input
+                      aria-label="Content owner"
+                      className="lead-search content-owner-filter"
+                      onChange={(event) => setContentOwnerFilter(event.target.value)}
+                      placeholder="Owner"
+                      value={contentOwnerFilter}
+                    />
+                    <button
+                      className="ghost"
+                      disabled={!contentStatusFilter && !contentTypeFilter && !contentOwnerFilter}
+                      onClick={() => {
+                        setContentStatusFilter("");
+                        setContentTypeFilter("");
+                        setContentOwnerFilter("");
+                      }}
+                      type="button"
+                    >
+                      Reset
+                    </button>
+                    <span className={`sync-state ${contentListState}`}>{syncStateLabel(contentListState)}</span>
+                  </div>
+                </div>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Idea</th>
+                      <th className="col-content-date">Date</th>
+                      <th className="col-status">Status</th>
+                      <th className="col-owner">Owner</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {contentList.rows.map((contentCase) => (
+                      <tr key={contentCase.id}>
+                        <td>
+                          {contentCase.coreIdea}
+                          <br />
+                          <span className="muted">{contentCase.detail}</span>
+                        </td>
+                        <td>{contentCase.caseDate}</td>
+                        <td>
+                          <span className="status project">{contentCase.status}</span>
+                        </td>
+                        <td>{contentCase.owner}</td>
+                      </tr>
+                    ))}
+                    {contentList.rows.length === 0 ? (
+                      <tr>
+                        <td className="empty-row" colSpan={4}>
+                          {contentListState === "loading" ? "Loading content cases..." : "No content cases match this view."}
                         </td>
                       </tr>
                     ) : null}
