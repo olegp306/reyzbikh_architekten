@@ -216,8 +216,49 @@ function convertColdTarget(store: CrmStore, target: CrmRecord) {
       missingData: "Scope, exact site, phasing, project complexity"
     });
   const updatedTarget = store.update("cold-targets", target.id, { ...target, outcome: "responded_interested" });
+  const created = !existingClient || !existingLead;
 
-  return { client, lead, target: updatedTarget, created: !existingClient || !existingLead };
+  if (created) {
+    const now = new Date();
+    const today = now.toISOString().slice(0, 10);
+
+    store.create("activities", {
+      id: `ACT-COLD-CONVERT-${target.id}`,
+      createdAt: now.toISOString(),
+      activityDate: today,
+      relatedEntityType: "cold-target",
+      relatedEntityId: target.id,
+      clientId,
+      leadId,
+      targetId: target.id,
+      activityType: "system_note",
+      direction: "system",
+      channel: "system",
+      subject: "Cold target converted",
+      summary: `Converted ${target.companyName} into client ${clientId} and lead ${leadId}.`,
+      owner: "Katya"
+    });
+
+    store.create("tasks", {
+      id: `TASK-QUALIFY-${target.id}`,
+      createdAt: now.toISOString(),
+      dueDate: datePlusDays(now, 1),
+      owner: "Katya",
+      relatedEntityType: "lead",
+      relatedEntityId: leadId,
+      clientId,
+      leadId,
+      targetId: target.id,
+      taskType: "manual_review",
+      priority: target.priority ?? "medium",
+      title: `Qualify ${target.companyName}`,
+      description: "Clarify scope, site, timeline, and whether this should become a manual KP.",
+      sourceWorkflow: "L02",
+      status: "open"
+    });
+  }
+
+  return { client, lead, target: updatedTarget, created };
 }
 
 function registerResourceRoutes(app: express.Express, store: CrmStore, definition: CrmResourceDefinition) {

@@ -320,6 +320,37 @@ describe("CRM API", () => {
     expect(leads.body.items.filter((lead: { id: string }) => lead.id === "L-T-2026-001")).toHaveLength(1);
   });
 
+  it("logs a conversion activity and qualification task for converted cold targets", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-20T10:00:00.000Z"));
+    const isolatedApp = createApp();
+
+    await request(isolatedApp).post("/api/cold-targets/T-2026-001/convert").send();
+    const activities = await request(isolatedApp).get("/api/activities?limit=100");
+    const tasks = await request(isolatedApp).get("/api/tasks?limit=100");
+
+    expect(activities.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "ACT-COLD-CONVERT-T-2026-001",
+          targetId: "T-2026-001",
+          leadId: "L-T-2026-001",
+          subject: "Cold target converted"
+        })
+      ])
+    );
+    expect(tasks.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "TASK-QUALIFY-T-2026-001",
+          dueDate: "2026-05-21",
+          leadId: "L-T-2026-001",
+          title: "Qualify Projektbau Chiemgau GmbH"
+        })
+      ])
+    );
+  });
+
   it("returns 404 for missing records", async () => {
     const response = await request(app).get("/api/projects/P-2026-404");
 
