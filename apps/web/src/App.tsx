@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createLead, loadCrmViewModelForLead, updateLead, type CreateLeadInput, type CrmViewModel } from "./data/api-crm";
 import {
   createLeadListQuery,
@@ -14,6 +14,7 @@ import {
   type LeadSort
 } from "./data/lead-filters";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
+import { createLeadLoadingLabel, createRequestSequencer, leadSearchDebounceMs, loadingLeadRowsLabel } from "./data/request-state";
 import { syncStateLabel, type SyncState } from "./data/sync-state";
 
 const navigation = ["Leads", "Clients", "Projects", "Cold Targets", "Activities", "Tasks", "Documents", "Content", "Price Table"];
@@ -57,6 +58,7 @@ const defaultLeadForm: CreateLeadInput = {
 };
 
 export function App() {
+  const leadRequestSequencer = useRef(createRequestSequencer());
   const [viewModel, setViewModel] = useState<CrmViewModel>(fallbackViewModel);
   const [syncState, setSyncState] = useState<SyncState>("loading");
   const [selectedLeadId, setSelectedLeadId] = useState("L-2026-014");
@@ -69,48 +71,66 @@ export function App() {
   const [statusMessage, setStatusMessage] = useState("");
   const [activeFilter, setActiveFilter] = useState<LeadFilter>("All");
   const [leadSearch, setLeadSearch] = useState("");
+  const [debouncedLeadSearch, setDebouncedLeadSearch] = useState("");
   const [activeSort, setActiveSort] = useState<LeadSort>("Newest");
   const [leadOffset, setLeadOffset] = useState(0);
   const [leadPageSize, setLeadPageSize] = useState<LeadPageSize>(25);
   const visibleLeadRows = createVisibleLeadRows(viewModel.leadRows, viewModel.selectedLead.id, {
     applyLocalControls: syncState === "error",
     filter: activeFilter,
-    searchText: leadSearch,
+    searchText: syncState === "error" ? leadSearch : debouncedLeadSearch,
     sort: activeSort
   });
   const leadTableSummary = createLeadTableSummary(viewModel.leadTotal, visibleLeadRows.length, viewModel.leadOffset);
   const leadPagination = createLeadPagination(viewModel.leadTotal, viewModel.leadLimit, viewModel.leadOffset);
   const hasActiveTableControls = hasActiveLeadControls(leadSearch, activeFilter, activeSort, leadPageSize);
-
-  function refreshCrmViewModel() {
-    setSyncState("loading");
-
-    return loadCrmViewModelForLead(selectedLeadId, createLeadListQuery(leadSearch, activeFilter, activeSort, { limit: leadPageSize, offset: leadOffset }))
-      .then((nextViewModel) => {
-        setViewModel(nextViewModel);
-        setStatusDraft(nextViewModel.selectedLead.statusValue);
-        setSyncState("loaded");
-      })
-      .catch(() => {
-        setSyncState("error");
-      });
-  }
+  const leadLoadingLabel = createLeadLoadingLabel(syncState === "loading");
 
   useEffect(() => {
-    let active = true;
+    const timeoutId = window.setTimeout(() => {
+      setDebouncedLeadSearch(leadSearch);
+    }, leadSearchDebounceMs);
 
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [leadSearch]);
+
+  function refreshCrmViewModel() {
+    const requestId = leadRequestSequencer.current.next();
     setSyncState("loading");
 
-    loadCrmViewModelForLead(selectedLeadId, createLeadListQuery(leadSearch, activeFilter, activeSort, { limit: leadPageSize, offset: leadOffset }))
+    return loadCrmViewModelForLead(selectedLeadId, createLeadListQuery(debouncedLeadSearch, activeFilter, activeSort, { limit: leadPageSize, offset: leadOffset }))
       .then((nextViewModel) => {
-        if (active) {
+        if (leadRequestSequencer.current.isLatest(requestId)) {
           setViewModel(nextViewModel);
           setStatusDraft(nextViewModel.selectedLead.statusValue);
           setSyncState("loaded");
         }
       })
       .catch(() => {
-        if (active) {
+        if (leadRequestSequencer.current.isLatest(requestId)) {
+          setSyncState("error");
+        }
+      });
+  }
+
+  useEffect(() => {
+    let active = true;
+    const requestId = leadRequestSequencer.current.next();
+
+    setSyncState("loading");
+
+    loadCrmViewModelForLead(selectedLeadId, createLeadListQuery(debouncedLeadSearch, activeFilter, activeSort, { limit: leadPageSize, offset: leadOffset }))
+      .then((nextViewModel) => {
+        if (active && leadRequestSequencer.current.isLatest(requestId)) {
+          setViewModel(nextViewModel);
+          setStatusDraft(nextViewModel.selectedLead.statusValue);
+          setSyncState("loaded");
+        }
+      })
+      .catch(() => {
+        if (active && leadRequestSequencer.current.isLatest(requestId)) {
           setSyncState("error");
         }
       });
@@ -118,7 +138,7 @@ export function App() {
     return () => {
       active = false;
     };
-  }, [selectedLeadId, leadSearch, activeFilter, activeSort, leadOffset]);
+  }, [selectedLeadId, debouncedLeadSearch, activeFilter, activeSort, leadOffset, leadPageSize]);
 
   function updateLeadForm(field: keyof CreateLeadInput, value: string | boolean | number | undefined) {
     setLeadForm((current) => ({ ...current, [field]: value }));
@@ -389,6 +409,7 @@ export function App() {
                   Prev
                 </button>
                 <span>{leadPagination.label}</span>
+                {leadLoadingLabel ? <span className="loading-label">{leadLoadingLabel}</span> : null}
                 <button disabled={!leadPagination.canNext || syncState === "loading"} onClick={() => setLeadOffset(leadPagination.nextOffset)} type="button">
                   Next
                 </button>
@@ -434,7 +455,7 @@ export function App() {
                   {visibleLeadRows.length === 0 ? (
                     <tr>
                       <td className="empty-row" colSpan={7}>
-                        No leads match this view.
+                        {syncState === "loading" ? loadingLeadRowsLabel : "No leads match this view."}
                       </td>
                     </tr>
                   ) : null}

@@ -375,6 +375,10 @@ button.primary {
   min-width: 62px;
 }
 
+.loading-label {
+  color: var(--navy);
+}
+
 .pill {
   min-height: 30px;
   border: 1px solid var(--line);
