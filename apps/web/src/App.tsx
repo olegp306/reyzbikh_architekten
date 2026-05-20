@@ -74,6 +74,7 @@ import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./
 import { createLeadLoadingLabel, createRequestSequencer, leadSearchDebounceMs, loadingLeadRowsLabel } from "./data/request-state";
 import { createSupportContext, pickSupportPlaceholder } from "./data/support-widget";
 import { syncStateLabel, type SyncState } from "./data/sync-state";
+import { getNavigationSubtitle } from "./data/workflow-priorities";
 
 const navigation = ["Leads", "Clients", "Projects", "Cold Targets", "Activities", "Tasks", "Documents", "Content", "Price Table", "Playbooks", "Schedule", "Feedback"] as const;
 type NavigationItem = (typeof navigation)[number];
@@ -1431,7 +1432,7 @@ export function App() {
         <header className="topbar">
           <div className="page-title">
             <h1>{activeNavigation}</h1>
-            <p>Единая рабочая таблица: входящие заявки, КП, follow-up и переход в проект.</p>
+            <p className="workflow-subtitle">{getNavigationSubtitle(activeNavigation)}</p>
           </div>
           <select
             aria-label="Section"
@@ -1721,7 +1722,7 @@ export function App() {
             </>
           ) : entityWorkspaceName ? (
             <>
-              <div className="kpis entity-workspace-kpis">
+              <div className="kpis workflow-kpis entity-workspace-kpis">
                 {entityWorkspace.kpis.map((metric) => (
                   <div className="kpi" key={metric.label}>
                     <div className="label">{metric.label}</div>
@@ -2061,7 +2062,7 @@ export function App() {
             </>
           ) : activeNavigation === "Content" ? (
             <>
-              <div className="kpis content-kpis">
+              <div className="kpis workflow-kpis content-kpis">
                 <div className="kpi">
                   <div className="label">Content cases</div>
                   <div className="value">{contentList.total}</div>
@@ -2619,7 +2620,7 @@ export function App() {
             </>
           ) : (
             <>
-          <div className="kpis">
+          <div className="kpis workflow-kpis lead-kpis">
             {viewModel.dashboardMetrics.map((metric) => (
               <div className="kpi" key={metric.label}>
                 <div className="label">{metric.label}</div>

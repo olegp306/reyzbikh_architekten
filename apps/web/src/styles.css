@@ -178,6 +178,11 @@ button.primary {
   font-size: 13px;
 }
 
+.workflow-subtitle {
+  max-width: 640px;
+  line-height: 1.35;
+}
+
 .header-actions {
   display: flex;
   gap: 8px;
@@ -282,15 +287,27 @@ button.primary {
 }
 
 .form-grid input,
-.form-grid select {
+.form-grid select,
+.form-grid textarea {
   min-height: 36px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 18px;
   padding: 8px 10px;
   background: #fff;
   color: var(--ink);
   font: inherit;
   text-transform: none;
+}
+
+.form-grid input,
+.form-grid select {
+  border-radius: 999px;
+}
+
+.form-grid textarea {
+  min-height: 94px;
+  line-height: 1.45;
+  resize: vertical;
 }
 
 .form-wide {
@@ -387,6 +404,42 @@ button.primary {
   border-right: 0;
 }
 
+.workflow-kpis {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  box-shadow: 0 8px 22px rgba(34, 34, 34, 0.05);
+}
+
+.workflow-kpis .kpi {
+  min-width: 116px;
+  padding: 7px 10px;
+  border-right: 0;
+  border-radius: 999px;
+  background: #fbfaf8;
+}
+
+.workflow-kpis .label {
+  margin-bottom: 2px;
+  font-size: 11px;
+}
+
+.workflow-kpis .value {
+  font-size: 16px;
+  line-height: 1.1;
+}
+
+.workflow-kpis .hint {
+  overflow: hidden;
+  margin-top: 1px;
+  font-size: 11px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .label {
   color: var(--muted);
   font-size: 12px;
@@ -423,10 +476,16 @@ button.primary {
 
 .row-actions {
   min-width: 174px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .row-actions button {
-  margin: 2px 4px 2px 0;
+  height: 30px;
+  margin: 0;
+  padding: 0 10px;
+  font-size: 12px;
 }
 
 .panel {
@@ -1518,6 +1577,16 @@ tr.selected {
 
   .kpi {
     padding: 14px;
+  }
+
+  .workflow-kpis {
+    border-radius: 22px;
+    align-items: stretch;
+  }
+
+  .workflow-kpis .kpi {
+    flex: 1 0 132px;
+    padding: 8px 10px;
   }
 
   .form-wide {
