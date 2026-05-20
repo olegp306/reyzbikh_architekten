@@ -14,6 +14,8 @@ type VisibleLeadRowsOptions = {
   sort: LeadSort;
 };
 
+type LeadListPagination = Pick<LeadListQuery, "limit" | "offset">;
+
 const filterStatus: Record<Exclude<LeadFilter, "All">, LeadRow["status"]> = {
   New: "New",
   "KP sent": "KP sent",
@@ -46,14 +48,21 @@ export function leadSortToApiSort(sort: LeadSort): "newest" | "client" | "status
   return apiSort[sort];
 }
 
-export function createLeadListQuery(searchText: string, filter: LeadFilter, sort: LeadSort): LeadListQuery {
+export function createLeadListQuery(
+  searchText: string,
+  filter: LeadFilter,
+  sort: LeadSort,
+  pagination: LeadListPagination = {}
+): LeadListQuery {
   const search = searchText.trim();
   const status = leadFilterToApiStatus(filter);
 
   return {
     ...(search ? { search } : {}),
     ...(status ? { status } : {}),
-    sort: leadSortToApiSort(sort)
+    sort: leadSortToApiSort(sort),
+    ...(pagination.limit !== undefined ? { limit: pagination.limit } : {}),
+    ...(pagination.offset !== undefined ? { offset: pagination.offset } : {})
   };
 }
 

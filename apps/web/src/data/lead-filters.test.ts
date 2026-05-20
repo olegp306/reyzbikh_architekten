@@ -149,6 +149,14 @@ describe("lead filters", () => {
     });
   });
 
+  it("adds pagination parameters to lead list queries", () => {
+    expect(createLeadListQuery("", "All", "Newest", { limit: 25, offset: 50 })).toEqual({
+      sort: "newest",
+      limit: 25,
+      offset: 50
+    });
+  });
+
   it("sorts rows by newest lead id first", () => {
     const unsortedRows: LeadRow[] = [
       { ...rows[0]!, id: "L-2026-014" },

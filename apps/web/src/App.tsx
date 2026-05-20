@@ -21,6 +21,7 @@ const editableLeadStatuses = [
   { label: "Won", value: "won" },
   { label: "Lost", value: "lost" }
 ];
+const leadPageSize = 25;
 
 const fallbackViewModel: CrmViewModel = {
   dashboardMetrics,
@@ -75,7 +76,7 @@ export function App() {
   function refreshCrmViewModel() {
     setSyncState("loading");
 
-    return loadCrmViewModelForLead(selectedLeadId, createLeadListQuery(leadSearch, activeFilter, activeSort))
+    return loadCrmViewModelForLead(selectedLeadId, createLeadListQuery(leadSearch, activeFilter, activeSort, { limit: leadPageSize, offset: 0 }))
       .then((nextViewModel) => {
         setViewModel(nextViewModel);
         setStatusDraft(nextViewModel.selectedLead.statusValue);
@@ -91,7 +92,7 @@ export function App() {
 
     setSyncState("loading");
 
-    loadCrmViewModelForLead(selectedLeadId, createLeadListQuery(leadSearch, activeFilter, activeSort))
+    loadCrmViewModelForLead(selectedLeadId, createLeadListQuery(leadSearch, activeFilter, activeSort, { limit: leadPageSize, offset: 0 }))
       .then((nextViewModel) => {
         if (active) {
           setViewModel(nextViewModel);
