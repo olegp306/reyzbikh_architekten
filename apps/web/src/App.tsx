@@ -24,11 +24,14 @@ import {
   type LeadSort
 } from "./data/lead-filters";
 import { createLeadDetailTabCounts, filterLeadDetailEvents, leadDetailTabs, type LeadDetailTab } from "./data/lead-detail-tabs";
+import { loadTaskQueueViewModel, type TaskQueueViewModel } from "./data/api-tasks";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
 import { createLeadLoadingLabel, createRequestSequencer, leadSearchDebounceMs, loadingLeadRowsLabel } from "./data/request-state";
 import { syncStateLabel, type SyncState } from "./data/sync-state";
 
-const navigation = ["Leads", "Clients", "Projects", "Cold Targets", "Activities", "Tasks", "Documents", "Content", "Price Table"];
+const navigation = ["Leads", "Clients", "Projects", "Cold Targets", "Activities", "Tasks", "Documents", "Content", "Price Table"] as const;
+type NavigationItem = (typeof navigation)[number];
+
 const editableLeadStatuses = [
   { label: "New", value: "new" },
   { label: "Needs info", value: "needs_info" },
@@ -51,6 +54,11 @@ const fallbackViewModel: CrmViewModel = {
     statusValue: "kp_sent"
   },
   selectedLeadEvents
+};
+
+const fallbackTaskQueue: TaskQueueViewModel = {
+  rows: [],
+  total: 0
 };
 
 const defaultLeadForm: CreateLeadInput = {
@@ -108,8 +116,11 @@ function formatImportResult(result: ImportCrmResult): string {
 
 export function App() {
   const leadRequestSequencer = useRef(createRequestSequencer());
+  const [activeNavigation, setActiveNavigation] = useState<NavigationItem>("Leads");
   const [viewModel, setViewModel] = useState<CrmViewModel>(fallbackViewModel);
   const [syncState, setSyncState] = useState<SyncState>("loading");
+  const [taskQueue, setTaskQueue] = useState<TaskQueueViewModel>(fallbackTaskQueue);
+  const [taskQueueState, setTaskQueueState] = useState<SyncState>("loading");
   const [selectedLeadId, setSelectedLeadId] = useState("L-2026-014");
   const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
@@ -143,6 +154,19 @@ export function App() {
   const leadLoadingLabel = createLeadLoadingLabel(syncState === "loading");
   const detailTabCounts = createLeadDetailTabCounts(viewModel.selectedLeadEvents);
   const visibleDetailEvents = filterLeadDetailEvents(viewModel.selectedLeadEvents, activeDetailTab);
+
+  function refreshTaskQueue() {
+    setTaskQueueState("loading");
+
+    return loadTaskQueueViewModel({ status: "open" })
+      .then((nextTaskQueue) => {
+        setTaskQueue(nextTaskQueue);
+        setTaskQueueState("loaded");
+      })
+      .catch(() => {
+        setTaskQueueState("error");
+      });
+  }
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -197,6 +221,28 @@ export function App() {
       active = false;
     };
   }, [selectedLeadId, debouncedLeadSearch, activeFilter, activeSort, leadOffset, leadPageSize]);
+
+  useEffect(() => {
+    let active = true;
+    setTaskQueueState("loading");
+
+    loadTaskQueueViewModel({ status: "open" })
+      .then((nextTaskQueue) => {
+        if (active) {
+          setTaskQueue(nextTaskQueue);
+          setTaskQueueState("loaded");
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setTaskQueueState("error");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function updateLeadForm(field: keyof CreateLeadInput, value: string | boolean | number | undefined) {
     setLeadForm((current) => ({ ...current, [field]: value }));
@@ -317,6 +363,7 @@ export function App() {
         summary: "Follow-up completed from lead detail."
       });
       await refreshCrmViewModel();
+      await refreshTaskQueue();
       setTaskActionState("saved");
       setTaskActionMessage("Task completed");
     } catch (error) {
@@ -337,10 +384,10 @@ export function App() {
         </div>
         <nav className="nav">
           {navigation.map((item) => (
-            <div className={item === "Leads" ? "nav-item active" : "nav-item"} key={item}>
+            <button className={item === activeNavigation ? "nav-item active" : "nav-item"} key={item} onClick={() => setActiveNavigation(item)} type="button">
               <span className="dot" />
               {item}
-            </div>
+            </button>
           ))}
         </nav>
       </aside>
@@ -348,27 +395,43 @@ export function App() {
       <main className="main">
         <header className="topbar">
           <div className="page-title">
-            <h1>Leads</h1>
+            <h1>{activeNavigation}</h1>
             <p>Единая рабочая таблица: входящие заявки, КП, follow-up и переход в проект.</p>
           </div>
+          <select
+            aria-label="Section"
+            className="mobile-nav-select"
+            onChange={(event) => setActiveNavigation(event.target.value as NavigationItem)}
+            value={activeNavigation}
+          >
+            {navigation.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
           <div className="header-actions">
-            <span className={`sync-state ${syncState}`}>
-              {syncStateLabel(syncState)}
-            </span>
-            <button type="button" onClick={handleExportLeads}>
-              Export Excel
-            </button>
-            <button type="button" onClick={() => setIsImportOpen((open) => !open)}>
-              Import
-            </button>
-            <button className="primary" onClick={() => setIsNewLeadOpen((open) => !open)}>
-              New Lead
-            </button>
+            {activeNavigation === "Tasks" ? (
+              <span className={`sync-state ${taskQueueState}`}>{syncStateLabel(taskQueueState)}</span>
+            ) : (
+              <>
+                <span className={`sync-state ${syncState}`}>{syncStateLabel(syncState)}</span>
+                <button type="button" onClick={handleExportLeads}>
+                  Export Excel
+                </button>
+                <button type="button" onClick={() => setIsImportOpen((open) => !open)}>
+                  Import
+                </button>
+                <button className="primary" onClick={() => setIsNewLeadOpen((open) => !open)}>
+                  New Lead
+                </button>
+              </>
+            )}
           </div>
         </header>
 
         <section className="workspace">
-          {isNewLeadOpen ? (
+          {activeNavigation === "Leads" && isNewLeadOpen ? (
             <form className="panel new-lead-form" onSubmit={handleCreateLead}>
               <div className="panel-head">
                 <h2>New lead</h2>
@@ -451,7 +514,7 @@ export function App() {
             </form>
           ) : null}
 
-          {isImportOpen ? (
+          {activeNavigation === "Leads" && isImportOpen ? (
             <section className="panel import-panel">
               <div className="panel-head">
                 <h2>Import JSON</h2>
@@ -485,6 +548,68 @@ export function App() {
             </section>
           ) : null}
 
+          {activeNavigation === "Tasks" ? (
+            <>
+              <div className="kpis task-kpis">
+                <div className="kpi">
+                  <div className="label">Open tasks</div>
+                  <div className="value">{taskQueue.total}</div>
+                  <div className="hint">Filtered from CRM API</div>
+                </div>
+                <div className="kpi">
+                  <div className="label">Visible rows</div>
+                  <div className="value">{taskQueue.rows.length}</div>
+                  <div className="hint">Ready for daily triage</div>
+                </div>
+              </div>
+
+              <section className="panel task-queue-panel">
+                <div className="panel-head">
+                  <div>
+                    <h2>Open tasks</h2>
+                    <span className="table-summary">{taskQueue.total} open tasks</span>
+                  </div>
+                  <span className={`sync-state ${taskQueueState}`}>{syncStateLabel(taskQueueState)}</span>
+                </div>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Task</th>
+                      <th className="col-task-due">Due</th>
+                      <th className="col-task-priority">Priority</th>
+                      <th className="col-owner">Owner</th>
+                      <th className="col-status">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {taskQueue.rows.map((task) => (
+                      <tr key={task.id}>
+                        <td>
+                          {task.title}
+                          <br />
+                          <span className="muted">{task.detail}</span>
+                        </td>
+                        <td>{task.dueDate}</td>
+                        <td>{task.priority}</td>
+                        <td>{task.owner}</td>
+                        <td>
+                          <span className="status active">{task.status}</span>
+                        </td>
+                      </tr>
+                    ))}
+                    {taskQueue.rows.length === 0 ? (
+                      <tr>
+                        <td className="empty-row" colSpan={5}>
+                          {taskQueueState === "loading" ? "Loading tasks..." : "No open tasks in this queue."}
+                        </td>
+                      </tr>
+                    ) : null}
+                  </tbody>
+                </table>
+              </section>
+            </>
+          ) : (
+            <>
           <div className="kpis">
             {viewModel.dashboardMetrics.map((metric) => (
               <div className="kpi" key={metric.label}>
@@ -672,6 +797,8 @@ export function App() {
               </section>
             </aside>
           </div>
+            </>
+          )}
         </section>
       </main>
     </div>

@@ -99,11 +99,17 @@ button.primary {
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
   min-height: 38px;
+  height: auto;
   padding: 8px 10px;
+  border: 0;
   border-radius: 6px;
+  background: transparent;
   color: #d7e8ec;
   font-size: 14px;
+  text-align: left;
+  cursor: pointer;
 }
 
 .nav-item.active {
@@ -150,6 +156,18 @@ button.primary {
   display: flex;
   gap: 8px;
   align-items: center;
+}
+
+.mobile-nav-select {
+  display: none;
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
 }
 
 .sync-state {
@@ -291,6 +309,10 @@ button.primary {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
+}
+
+.task-kpis {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .kpi {
@@ -492,6 +514,18 @@ tr.selected {
 
 .col-owner {
   width: 108px;
+}
+
+.task-queue-panel table {
+  min-width: 720px;
+}
+
+.col-task-due {
+  width: 120px;
+}
+
+.col-task-priority {
+  width: 126px;
 }
 
 .muted {
@@ -711,6 +745,19 @@ tr.selected {
     display: none;
   }
 
+  .topbar {
+    height: auto;
+    min-height: 72px;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px 18px;
+  }
+
+  .mobile-nav-select {
+    display: block;
+    min-width: 180px;
+  }
+
   .content-grid {
     grid-template-columns: 1fr;
   }
@@ -752,6 +799,10 @@ tr.selected {
   }
 
   .lead-sort {
+    width: 100%;
+  }
+
+  .mobile-nav-select {
     width: 100%;
   }
 }
