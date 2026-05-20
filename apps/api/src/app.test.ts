@@ -54,6 +54,18 @@ describe("CRM API", () => {
     ]);
   });
 
+  it("paginates lead lists with total metadata", async () => {
+    const response = await request(app).get("/api/leads?sort=newest&limit=2&offset=1");
+
+    expect(response.status).toBe(200);
+    expect(response.body.items.map((lead: { id: string }) => lead.id)).toEqual(["L-2026-015", "L-2026-014"]);
+    expect(response.body.meta).toEqual({
+      total: 3,
+      limit: 2,
+      offset: 1
+    });
+  });
+
   it("creates and reads a client", async () => {
     const created = await request(app)
       .post("/api/clients")

@@ -29,6 +29,11 @@ function queryValue(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }
 
+function queryInteger(value: unknown, fallback: number): number {
+  const parsed = Number(queryValue(value));
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
 function leadSearchText(lead: CrmRecord): string {
   return [lead.id, lead.clientName, lead.requestType]
     .filter((value): value is string => typeof value === "string")
@@ -61,10 +66,25 @@ function applyLeadListQuery(items: CrmRecord[], query: express.Request["query"])
   return result;
 }
 
+function paginateList(items: CrmRecord[], query: express.Request["query"]) {
+  const total = items.length;
+  const offset = queryInteger(query.offset, 0);
+  const limit = queryInteger(query.limit, total);
+
+  return {
+    items: items.slice(offset, offset + limit),
+    meta: {
+      total,
+      limit,
+      offset
+    }
+  };
+}
+
 function registerResourceRoutes(app: express.Express, store: CrmStore, definition: CrmResourceDefinition) {
   app.get(`/api/${definition.path}`, (request, response) => {
     const items = definition.name === "leads" ? applyLeadListQuery(withClientNames(store), request.query) : store.list(definition.name);
-    response.json({ items });
+    response.json(paginateList(items, request.query));
   });
 
   app.get(`/api/${definition.path}/:id`, (request, response) => {
