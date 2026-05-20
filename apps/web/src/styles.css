@@ -1,19 +1,21 @@
 :root {
-  --bg: #f6f7f8;
+  --bg: #f8f7f4;
   --panel: #ffffff;
-  --ink: #1f2933;
-  --muted: #667085;
-  --line: #d9dee7;
-  --navy: #1f4e5f;
-  --teal: #0f766e;
-  --gold: #c49a3a;
-  --red: #b42318;
-  --blue-soft: #e9f2f5;
-  --teal-soft: #e3f3ef;
-  --gold-soft: #f8ecd0;
-  --red-soft: #fee4e2;
-  --shadow: 0 12px 30px rgba(31, 41, 51, 0.08);
-  --radius: 8px;
+  --ink: #222222;
+  --muted: #717171;
+  --line: #e5e2dc;
+  --navy: #31515d;
+  --teal: #0f6f63;
+  --gold: #b8872d;
+  --red: #d33b55;
+  --rose: #ff385c;
+  --blue-soft: #eef5f4;
+  --teal-soft: #e7f4ef;
+  --gold-soft: #f8efd9;
+  --red-soft: #fde8ec;
+  --shadow: 0 18px 44px rgba(34, 34, 34, 0.08);
+  --shadow-soft: 0 8px 24px rgba(34, 34, 34, 0.06);
+  --radius: 18px;
 }
 
 * {
@@ -24,7 +26,9 @@ body {
   margin: 0;
   font-family: Inter, Segoe UI, Arial, sans-serif;
   color: var(--ink);
-  background: var(--bg);
+  background:
+    radial-gradient(circle at top left, rgba(255, 56, 92, 0.05), transparent 28%),
+    var(--bg);
   letter-spacing: 0;
 }
 
@@ -33,15 +37,28 @@ button {
   border: 1px solid var(--line);
   background: #fff;
   color: var(--ink);
-  border-radius: 6px;
+  border-radius: 999px;
   padding: 0 12px;
   font-weight: 650;
   font-size: 13px;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+button:hover:not(:disabled) {
+  border-color: #d7d2ca;
+  box-shadow: var(--shadow-soft);
+  transform: translateY(-1px);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 button.primary {
-  background: var(--teal);
-  border-color: var(--teal);
+  background: var(--rose);
+  border-color: var(--rose);
   color: #fff;
 }
 
@@ -52,10 +69,10 @@ button.primary {
 }
 
 .sidebar {
-  background: #183f4d;
-  color: #eef6f7;
+  background: #ffffff;
+  color: var(--ink);
   padding: 22px 16px;
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  border-right: 1px solid var(--line);
 }
 
 .brand {
@@ -69,12 +86,12 @@ button.primary {
 .brand-mark {
   width: 32px;
   height: 32px;
-  border-radius: 6px;
-  background: var(--gold);
+  border-radius: 999px;
+  background: var(--rose);
   display: grid;
   place-items: center;
   font-weight: 800;
-  color: #1f2933;
+  color: #fff;
 }
 
 .brand strong {
@@ -86,7 +103,7 @@ button.primary {
 .brand span {
   display: block;
   font-size: 12px;
-  color: #b8d5dc;
+  color: var(--muted);
   margin-top: 2px;
 }
 
@@ -104,24 +121,29 @@ button.primary {
   height: auto;
   padding: 8px 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 999px;
   background: transparent;
-  color: #d7e8ec;
+  color: var(--muted);
   font-size: 14px;
   text-align: left;
   cursor: pointer;
 }
 
 .nav-item.active {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
+  background: #fff0f3;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px rgba(255, 56, 92, 0.14);
 }
 
 .dot {
   width: 8px;
   height: 8px;
   border-radius: 99px;
-  background: #7cb7be;
+  background: #d7d2ca;
+}
+
+.nav-item.active .dot {
+  background: var(--rose);
 }
 
 .main {
@@ -138,6 +160,10 @@ button.primary {
   align-items: center;
   justify-content: space-between;
   padding: 0 26px;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  box-shadow: 0 1px 0 rgba(34, 34, 34, 0.02);
 }
 
 .page-title h1 {
@@ -162,7 +188,7 @@ button.primary {
   display: none;
   min-height: 36px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 999px;
   padding: 8px 10px;
   background: #fff;
   color: var(--ink);
@@ -174,7 +200,7 @@ button.primary {
   min-height: 24px;
   display: inline-flex;
   align-items: center;
-  border-radius: 5px;
+  border-radius: 999px;
   padding: 3px 8px;
   font-size: 12px;
   font-weight: 750;
@@ -196,7 +222,7 @@ button.primary {
 }
 
 .workspace {
-  padding: 22px 26px 28px;
+  padding: 24px 28px 32px;
   display: grid;
   gap: 16px;
 }
@@ -220,7 +246,7 @@ button.primary {
   min-height: 220px;
   resize: vertical;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 14px;
   padding: 10px 12px;
   background: #fbfcfd;
   color: var(--ink);
@@ -259,7 +285,7 @@ button.primary {
 .form-grid select {
   min-height: 36px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 999px;
   padding: 8px 10px;
   background: #fff;
   color: var(--ink);
@@ -331,8 +357,8 @@ button.primary {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  padding: 14px;
-  box-shadow: 0 3px 14px rgba(31, 41, 51, 0.04);
+  padding: 16px;
+  box-shadow: var(--shadow-soft);
 }
 
 .label {
@@ -402,7 +428,7 @@ button.primary {
   width: min(260px, 100%);
   min-height: 36px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 999px;
   padding: 8px 10px;
   background: #fff;
   color: var(--ink);
@@ -414,7 +440,7 @@ button.primary {
   width: 124px;
   min-height: 36px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 999px;
   padding: 8px 10px;
   background: #fff;
   color: var(--ink);
@@ -450,7 +476,7 @@ button.primary {
 .pill {
   min-height: 30px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 999px;
   padding: 6px 9px;
   background: #fff;
   color: var(--muted);
@@ -460,9 +486,9 @@ button.primary {
 }
 
 .pill.active {
-  background: var(--blue-soft);
-  border-color: #bdd4dd;
-  color: var(--navy);
+  background: #fff0f3;
+  border-color: rgba(255, 56, 92, 0.28);
+  color: var(--rose);
 }
 
 .empty-row {
@@ -480,8 +506,8 @@ table {
 }
 
 th {
-  background: #f1f4f6;
-  color: #475467;
+  background: #fbfaf8;
+  color: var(--muted);
   font-size: 12px;
   text-align: left;
   padding: 10px 12px;
@@ -499,12 +525,12 @@ tbody tr {
 }
 
 tbody tr:hover {
-  background: #f6fbfc;
+  background: #fff9fa;
 }
 
 tr.selected {
-  background: var(--teal-soft);
-  box-shadow: inset 3px 0 0 var(--teal);
+  background: #fff0f3;
+  box-shadow: inset 3px 0 0 var(--rose);
 }
 
 .col-id {
@@ -618,7 +644,7 @@ tr.selected {
   align-items: center;
   min-height: 22px;
   padding: 3px 7px;
-  border-radius: 5px;
+  border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
@@ -674,14 +700,14 @@ tr.selected {
 
 .status-editor {
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 16px;
   padding: 10px;
   margin-bottom: 14px;
   display: grid;
   grid-template-columns: minmax(180px, 1fr) auto auto;
   align-items: end;
   gap: 10px;
-  background: #fbfcfd;
+  background: #fbfaf8;
 }
 
 .status-editor label {
@@ -698,7 +724,7 @@ tr.selected {
 .status-editor select {
   min-height: 36px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 999px;
   padding: 8px 10px;
   background: #fff;
   color: var(--ink);
@@ -731,7 +757,7 @@ tr.selected {
 .input-like {
   min-height: 36px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 14px;
   padding: 9px 10px;
   background: #fff;
   font-size: 13px;
@@ -742,7 +768,7 @@ tr.selected {
   gap: 4px;
   border-bottom: 1px solid var(--line);
   padding: 0 14px;
-  background: #fbfcfd;
+  background: #fbfaf8;
 }
 
 .tab {
@@ -763,7 +789,7 @@ tr.selected {
 .tab span {
   min-width: 18px;
   min-height: 18px;
-  border-radius: 5px;
+  border-radius: 999px;
   background: #eef3f5;
   display: inline-grid;
   place-items: center;
@@ -771,8 +797,8 @@ tr.selected {
 }
 
 .tab.active {
-  color: var(--teal);
-  border-bottom-color: var(--teal);
+  color: var(--rose);
+  border-bottom-color: var(--rose);
 }
 
 .timeline {
