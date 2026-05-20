@@ -116,6 +116,21 @@ export type CreateResearchNoteInput = {
 
 export type CreateResearchNoteResult = ApiResearchNote;
 
+export type CreateTaskPlanInput = {
+  prompt: string;
+  dueDate?: string;
+};
+
+export type CreateTaskPlanResult = {
+  task: {
+    id: string;
+    status: string;
+  };
+  activity: {
+    id: string;
+  };
+};
+
 type ApiDashboardResponse = {
   metrics: ApiMetric[];
 };
@@ -587,6 +602,20 @@ export async function createResearchNoteFromBrief(leadId: string, input: CreateR
 
   const body = (await response.json()) as { item: ApiResearchNote };
   return body.item;
+}
+
+export async function createTaskPlanFromPrompt(leadId: string, input: CreateTaskPlanInput): Promise<CreateTaskPlanResult> {
+  const response = await fetch(`/api/leads/${leadId}/tasks/from-prompt`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input)
+  });
+
+  if (!response.ok) {
+    throw await createApiError(response);
+  }
+
+  return response.json() as Promise<CreateTaskPlanResult>;
 }
 
 export async function importCrmJson(input: ImportCrmPayload, dryRun: boolean): Promise<ImportCrmResult> {

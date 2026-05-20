@@ -5,6 +5,7 @@ import {
   createActionPlanFromPrompt,
   createLeadExportPath,
   createResearchNoteFromBrief,
+  createTaskPlanFromPrompt,
   completeTask,
   importCrmJson,
   loadCrmViewModelForLead,
@@ -281,6 +282,10 @@ export function App() {
   const [researchBrief, setResearchBrief] = useState("");
   const [researchState, setResearchState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [researchMessage, setResearchMessage] = useState("");
+  const [taskPlanPrompt, setTaskPlanPrompt] = useState("");
+  const [taskPlanDueDate, setTaskPlanDueDate] = useState("");
+  const [taskPlanState, setTaskPlanState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [taskPlanMessage, setTaskPlanMessage] = useState("");
   const [planApprovalState, setPlanApprovalState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [planApprovalMessage, setPlanApprovalMessage] = useState("");
   const [taskActionState, setTaskActionState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -809,6 +814,37 @@ export function App() {
     } catch (error) {
       setResearchState("error");
       setResearchMessage(error instanceof Error ? error.message : "Could not create research note");
+    }
+  }
+
+  async function handleCreateTaskPlan(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const prompt = taskPlanPrompt.trim();
+
+    if (!prompt) {
+      setTaskPlanState("error");
+      setTaskPlanMessage("Describe the task plan first");
+      return;
+    }
+
+    setTaskPlanState("saving");
+    setTaskPlanMessage("");
+
+    try {
+      const result = await createTaskPlanFromPrompt(viewModel.selectedLead.id, {
+        prompt,
+        dueDate: taskPlanDueDate || undefined
+      });
+      setTaskPlanPrompt("");
+      setTaskPlanDueDate("");
+      await refreshCrmViewModel();
+      await refreshTaskQueue();
+      setActiveDetailTab("Tasks");
+      setTaskPlanState("saved");
+      setTaskPlanMessage(`${result.task.id} created for review`);
+    } catch (error) {
+      setTaskPlanState("error");
+      setTaskPlanMessage(error instanceof Error ? error.message : "Could not create task plan");
     }
   }
 
@@ -2150,6 +2186,50 @@ export function App() {
                     {researchMessage ? <span className={`form-message ${researchState}`}>{researchMessage}</span> : <span />}
                     <button disabled={researchState === "saving" || !researchBrief.trim()} type="submit">
                       {researchState === "saving" ? "Creating..." : "Create Research"}
+                    </button>
+                  </div>
+                </form>
+                <form className="task-plan-form" onSubmit={handleCreateTaskPlan}>
+                  <div className="lead-intelligence-head">
+                    <div>
+                      <span className="label">Safe scheduling</span>
+                      <strong>Prompt to task plan</strong>
+                    </div>
+                    <span className="status active">Task only</span>
+                  </div>
+                  <div className="research-input-grid">
+                    <label>
+                      <span>Due date</span>
+                      <input
+                        onChange={(event) => {
+                          setTaskPlanDueDate(event.target.value);
+                          setTaskPlanState("idle");
+                          setTaskPlanMessage("");
+                        }}
+                        type="date"
+                        value={taskPlanDueDate}
+                      />
+                    </label>
+                    <label>
+                      <span>Mode</span>
+                      <input readOnly value="review task, no client send" />
+                    </label>
+                  </div>
+                  <textarea
+                    aria-label="Task plan prompt"
+                    onChange={(event) => {
+                      setTaskPlanPrompt(event.target.value);
+                      setTaskPlanState("idle");
+                      setTaskPlanMessage("");
+                    }}
+                    placeholder="Example: next Tuesday morning, review the timber hook and ask only for the cadastral number."
+                    rows={3}
+                    value={taskPlanPrompt}
+                  />
+                  <div className="action-plan-actions">
+                    {taskPlanMessage ? <span className={`form-message ${taskPlanState}`}>{taskPlanMessage}</span> : <span />}
+                    <button disabled={taskPlanState === "saving" || !taskPlanPrompt.trim()} type="submit">
+                      {taskPlanState === "saving" ? "Creating..." : "Create Task Plan"}
                     </button>
                   </div>
                 </form>

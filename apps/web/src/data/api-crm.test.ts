@@ -7,6 +7,7 @@ import {
   createLead,
   createLeadExportPath,
   createResearchNoteFromBrief,
+  createTaskPlanFromPrompt,
   importCrmJson,
   loadCrmViewModelForLead,
   updateLead
@@ -516,6 +517,39 @@ describe("API CRM view model", () => {
     expect(result).toMatchObject({
       id: "RN-L-2026-014-20260520190000",
       status: "draft"
+    });
+  });
+
+  it("creates review task plans from lead prompts through the CRM API", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        task: {
+          id: "TASK-PROMPT-L-2026-014-20260520193000",
+          status: "open"
+        },
+        activity: {
+          id: "ACT-TASK-PROMPT-L-2026-014-20260520193000"
+        }
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await createTaskPlanFromPrompt("L-2026-014", {
+      prompt: "Follow up next Tuesday morning.",
+      dueDate: "2026-05-26"
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/leads/L-2026-014/tasks/from-prompt",
+      expect.objectContaining({
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{\"prompt\":\"Follow up next Tuesday morning.\",\"dueDate\":\"2026-05-26\"}"
+      })
+    );
+    expect(result).toMatchObject({
+      task: { id: "TASK-PROMPT-L-2026-014-20260520193000", status: "open" }
     });
   });
 

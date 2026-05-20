@@ -1012,7 +1012,8 @@ tr.selected {
 }
 
 .action-plan-form,
-.research-form {
+.research-form,
+.task-plan-form {
   display: grid;
   gap: 10px;
   margin-top: 14px;
@@ -1023,7 +1024,8 @@ tr.selected {
 }
 
 .action-plan-form label,
-.research-form label {
+.research-form label,
+.task-plan-form label {
   display: grid;
   gap: 3px;
 }
@@ -1034,7 +1036,8 @@ tr.selected {
   gap: 10px;
 }
 
-.research-form label span {
+.research-form label span,
+.task-plan-form label span {
   color: var(--muted);
   font-size: 11px;
   font-weight: 750;
@@ -1043,6 +1046,8 @@ tr.selected {
 
 .research-form input,
 .research-form textarea,
+.task-plan-form input,
+.task-plan-form textarea,
 .action-plan-form textarea {
   width: 100%;
   border: 1px solid var(--line);
@@ -1055,11 +1060,13 @@ tr.selected {
   line-height: 1.45;
 }
 
-.research-form input {
+.research-form input,
+.task-plan-form input {
   min-height: 42px;
 }
 
-.research-form textarea {
+.research-form textarea,
+.task-plan-form textarea {
   min-height: 82px;
   resize: vertical;
 }
@@ -1071,6 +1078,8 @@ tr.selected {
 
 .research-form input:focus,
 .research-form textarea:focus,
+.task-plan-form input:focus,
+.task-plan-form textarea:focus,
 .action-plan-form textarea:focus {
   border-color: rgba(255, 56, 92, 0.45);
   box-shadow: 0 0 0 3px rgba(255, 56, 92, 0.09);
