@@ -3,7 +3,9 @@ import type { LeadRow } from "./sample-crm";
 import {
   createLeadTableSummary,
   filterLeadRows,
+  leadFilterToApiStatus,
   leadFilterOptions,
+  leadSortToApiSort,
   leadSortOptions,
   markSelectedLeadRows,
   searchLeadRows,
@@ -113,6 +115,22 @@ describe("lead filters", () => {
 
   it("exposes the approved sort order", () => {
     expect(leadSortOptions).toEqual(["Newest", "Client", "Status"]);
+  });
+
+  it("maps visible filters to API status parameters", () => {
+    expect(leadFilterToApiStatus("All")).toBeUndefined();
+    expect(leadFilterToApiStatus("New")).toBe("new");
+    expect(leadFilterToApiStatus("Needs info")).toBe("needs_info");
+    expect(leadFilterToApiStatus("Manual price")).toBe("kp_manual");
+    expect(leadFilterToApiStatus("KP sent")).toBe("kp_sent");
+    expect(leadFilterToApiStatus("Won")).toBe("won");
+    expect(leadFilterToApiStatus("Lost")).toBe("lost");
+  });
+
+  it("maps visible sort labels to API sort parameters", () => {
+    expect(leadSortToApiSort("Newest")).toBe("newest");
+    expect(leadSortToApiSort("Client")).toBe("client");
+    expect(leadSortToApiSort("Status")).toBe("status");
   });
 
   it("sorts rows by newest lead id first", () => {

@@ -15,6 +15,29 @@ const filterStatus: Record<Exclude<LeadFilter, "All">, LeadRow["status"]> = {
   Lost: "Lost"
 };
 
+const apiFilterStatus: Record<Exclude<LeadFilter, "All">, string> = {
+  New: "new",
+  "Needs info": "needs_info",
+  "Manual price": "kp_manual",
+  "KP sent": "kp_sent",
+  Won: "won",
+  Lost: "lost"
+};
+
+const apiSort: Record<LeadSort, "newest" | "client" | "status"> = {
+  Newest: "newest",
+  Client: "client",
+  Status: "status"
+};
+
+export function leadFilterToApiStatus(filter: LeadFilter): string | undefined {
+  return filter === "All" ? undefined : apiFilterStatus[filter];
+}
+
+export function leadSortToApiSort(sort: LeadSort): "newest" | "client" | "status" {
+  return apiSort[sort];
+}
+
 export function filterLeadRows(rows: LeadRow[], filter: LeadFilter): LeadRow[] {
   if (filter === "All") {
     return rows;
