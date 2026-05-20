@@ -1,4 +1,5 @@
 import {
+  actionPlanStatuses,
   clientTypes,
   coldOutcomes,
   activityDirections,
@@ -177,6 +178,18 @@ export const crmResources: CrmResourceDefinition[] = [
     name: "research-notes",
     path: "research-notes",
     enumRules: [{ field: "status", values: researchStatuses }],
+    relationshipRules: [
+      { field: "clientId", resource: "clients" },
+      { field: "leadId", resource: "leads" }
+    ]
+  },
+  {
+    name: "action-plans",
+    path: "action-plans",
+    enumRules: [
+      { field: "status", values: actionPlanStatuses },
+      { field: "safetyMode", values: playbookSafetyModes }
+    ],
     relationshipRules: [
       { field: "clientId", resource: "clients" },
       { field: "leadId", resource: "leads" }

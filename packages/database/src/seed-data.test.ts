@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  actionPlanStatuses,
   feedbackPriorities,
   feedbackRequestTypes,
   feedbackSources,
@@ -10,7 +11,7 @@ import {
   projectStatuses,
   researchStatuses
 } from "./enums";
-import { sampleClients, sampleFeedbackItems, sampleLeads, samplePlaybooks, sampleProjects, sampleResearchNotes } from "./seed-data";
+import { sampleActionPlans, sampleClients, sampleFeedbackItems, sampleLeads, samplePlaybooks, sampleProjects, sampleResearchNotes } from "./seed-data";
 
 describe("seed data", () => {
   it("links every sample lead to an existing client", () => {
@@ -45,5 +46,15 @@ describe("seed data", () => {
     expect(sampleResearchNotes.every((note) => leadIds.has(note.leadId))).toBe(true);
     expect(sampleResearchNotes.every((note) => researchStatuses.includes(note.status))).toBe(true);
     expect(sampleResearchNotes.every((note) => note.signal.length > 0 && note.suggestedHook.length > 0)).toBe(true);
+  });
+
+  it("links action plans to leads and keeps review-first execution details", () => {
+    const leadIds = new Set(sampleLeads.map((lead) => lead.id));
+
+    expect(sampleActionPlans).toHaveLength(3);
+    expect(sampleActionPlans.every((plan) => leadIds.has(plan.leadId))).toBe(true);
+    expect(sampleActionPlans.every((plan) => actionPlanStatuses.includes(plan.status))).toBe(true);
+    expect(sampleActionPlans.every((plan) => plan.safetyMode === "review_required")).toBe(true);
+    expect(sampleActionPlans.every((plan) => plan.prompt.length > 0 && plan.steps.length > 0 && plan.draftMessage.length > 0)).toBe(true);
   });
 });

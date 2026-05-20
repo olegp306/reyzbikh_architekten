@@ -1,6 +1,7 @@
 import type {
   ActivityDirection,
   ActivityType,
+  ActionPlanStatus,
   ClientType,
   ColdOutcome,
   ContentStatus,
@@ -248,6 +249,20 @@ export type SampleResearchNote = {
   status: ResearchStatus;
 };
 
+export type SampleActionPlan = {
+  id: string;
+  createdAt: string;
+  leadId: string;
+  clientId: string;
+  prompt: string;
+  objective: string;
+  steps: string;
+  schedule: string;
+  draftMessage: string;
+  status: ActionPlanStatus;
+  safetyMode: PlaybookSafetyMode;
+};
+
 export const sampleClients: SampleClient[] = [
   {
     id: "C-2026-009",
@@ -367,6 +382,48 @@ export const sampleResearchNotes: SampleResearchNote[] = [
     summary: "Response should be in Russian and reduce uncertainty before requesting documents.",
     suggestedHook: "Start by explaining the Bauvoranfrage decision in plain Russian, then ask for address and plot details.",
     status: "reviewed"
+  }
+];
+
+export const sampleActionPlans: SampleActionPlan[] = [
+  {
+    id: "AP-2026-001",
+    createdAt: "2026-05-20T11:20:00.000Z",
+    leadId: "L-2026-014",
+    clientId: "C-2026-009",
+    prompt: "Use the timber research hook, send a warm follow-up in German in three days, then check for new posts after ten days.",
+    objective: "Personalized follow-up for Fam. Mueller without auto-sending.",
+    steps: "Draft German follow-up; Schedule human review for 2026-05-23; Re-check public posts after 10 days; Create next reply suggestion if a relevant post appears",
+    schedule: "Review on 2026-05-23; research check every 10 days",
+    draftMessage: "Guten Tag Familie Mueller, ich wollte kurz nachfragen, ob die Holzbau-Richtung fuer Ihr EFH weiterhin im Fokus steht. Dann koennen wir die LP1-2 Schritte so strukturieren, dass Budget und Materialentscheidungen frueh zusammenpassen.",
+    status: "draft",
+    safetyMode: "review_required"
+  },
+  {
+    id: "AP-2026-002",
+    createdAt: "2026-05-20T11:35:00.000Z",
+    leadId: "L-2026-015",
+    clientId: "C-2026-010",
+    prompt: "Offer the developer a compact feasibility review and keep the tone direct.",
+    objective: "B2B outreach follow-up for MFH partner support.",
+    steps: "Draft short email; Attach LP1-4 capacity note; Ask for site and phasing data",
+    schedule: "Manual review today",
+    draftMessage: "Hallo Hausbauhaus Team, Ihre kompakten MFH-Referenzen passen gut zu unserer LP1-4 Unterstuetzung. Wenn Sie mir Standort und grobe Phasen nennen, kann ich eine schnelle Machbarkeitseinschaetzung vorbereiten.",
+    status: "draft",
+    safetyMode: "review_required"
+  },
+  {
+    id: "AP-2026-003",
+    createdAt: "2026-05-20T11:50:00.000Z",
+    leadId: "L-2026-016",
+    clientId: "C-2026-011",
+    prompt: "Reply in Russian, explain Bauvoranfrage simply, and ask only for address and plot details.",
+    objective: "Reduce uncertainty for referral lead before requesting documents.",
+    steps: "Draft Russian explanation; Ask for address; Ask for plot documents; Set follow-up task",
+    schedule: "Review before sending",
+    draftMessage: "Здравствуйте! Сначала коротко объясню: Bauvoranfrage нужна, когда есть сомнения по возможности строительства или параметрам участка. Пришлите, пожалуйста, адрес и данные участка, и мы сможем понять, нужен ли этот шаг.",
+    status: "draft",
+    safetyMode: "review_required"
   }
 ];
 

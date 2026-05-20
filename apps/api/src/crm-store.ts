@@ -1,4 +1,5 @@
 import {
+  sampleActionPlans,
   sampleClients,
   sampleColdTargets,
   sampleActivities,
@@ -31,7 +32,8 @@ export type ResourceName =
   | "content"
   | "feedback-items"
   | "playbooks"
-  | "research-notes";
+  | "research-notes"
+  | "action-plans";
 
 type ResourceMap = Map<string, CrmRecord>;
 
@@ -47,7 +49,8 @@ const seedData: Record<ResourceName, CrmRecord[]> = {
   content: sampleContentCases as CrmRecord[],
   "feedback-items": sampleFeedbackItems as CrmRecord[],
   playbooks: samplePlaybooks as CrmRecord[],
-  "research-notes": sampleResearchNotes as CrmRecord[]
+  "research-notes": sampleResearchNotes as CrmRecord[],
+  "action-plans": sampleActionPlans as CrmRecord[]
 };
 
 function cloneRecord(record: CrmRecord): CrmRecord {

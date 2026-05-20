@@ -219,6 +219,23 @@ describe("CRM API", () => {
     );
   });
 
+  it("lists AI action plans for review-first custom approaches", async () => {
+    const response = await request(app).get("/api/action-plans");
+
+    expect(response.status).toBe(200);
+    expect(response.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "AP-2026-001",
+          leadId: "L-2026-014",
+          status: "draft",
+          safetyMode: "review_required",
+          prompt: expect.stringContaining("timber")
+        })
+      ])
+    );
+  });
+
   it("validates playbook safety mode", async () => {
     const response = await request(app)
       .post("/api/playbooks")
