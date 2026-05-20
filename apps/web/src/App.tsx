@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createLead, loadCrmViewModelForLead, updateLead, type CreateLeadInput, type CrmViewModel } from "./data/api-crm";
 import {
+  createLeadListQuery,
   createLeadTableSummary,
   filterLeadRows,
   leadFilterOptions,
@@ -71,7 +72,7 @@ export function App() {
   const leadTableSummary = createLeadTableSummary(viewModel.leadTotal, visibleLeadRows.length);
 
   function refreshCrmViewModel() {
-    return loadCrmViewModelForLead(selectedLeadId)
+    return loadCrmViewModelForLead(selectedLeadId, createLeadListQuery(leadSearch, activeFilter, activeSort))
       .then((nextViewModel) => {
         setViewModel(nextViewModel);
         setStatusDraft(nextViewModel.selectedLead.statusValue);
@@ -85,7 +86,7 @@ export function App() {
   useEffect(() => {
     let active = true;
 
-    loadCrmViewModelForLead(selectedLeadId)
+    loadCrmViewModelForLead(selectedLeadId, createLeadListQuery(leadSearch, activeFilter, activeSort))
       .then((nextViewModel) => {
         if (active) {
           setViewModel(nextViewModel);
@@ -102,7 +103,7 @@ export function App() {
     return () => {
       active = false;
     };
-  }, [selectedLeadId]);
+  }, [selectedLeadId, leadSearch, activeFilter, activeSort]);
 
   function updateLeadForm(field: keyof CreateLeadInput, value: string | boolean | number | undefined) {
     setLeadForm((current) => ({ ...current, [field]: value }));

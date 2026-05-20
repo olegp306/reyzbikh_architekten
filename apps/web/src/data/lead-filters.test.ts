@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LeadRow } from "./sample-crm";
 import {
+  createLeadListQuery,
   createLeadTableSummary,
   filterLeadRows,
   leadFilterToApiStatus,
@@ -131,6 +132,20 @@ describe("lead filters", () => {
     expect(leadSortToApiSort("Newest")).toBe("newest");
     expect(leadSortToApiSort("Client")).toBe("client");
     expect(leadSortToApiSort("Status")).toBe("status");
+  });
+
+  it("builds lead list query parameters from table controls", () => {
+    expect(createLeadListQuery(" ivanov ", "Needs info", "Client")).toEqual({
+      search: "ivanov",
+      status: "needs_info",
+      sort: "client"
+    });
+  });
+
+  it("omits blank search and all-status query parameters", () => {
+    expect(createLeadListQuery("   ", "All", "Newest")).toEqual({
+      sort: "newest"
+    });
   });
 
   it("sorts rows by newest lead id first", () => {

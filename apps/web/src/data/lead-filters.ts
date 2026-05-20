@@ -1,3 +1,4 @@
+import type { LeadListQuery } from "./api-crm";
 import type { LeadRow } from "./sample-crm";
 
 export const leadFilterOptions = ["All", "New", "Needs info", "Manual price", "KP sent", "Won", "Lost"] as const;
@@ -36,6 +37,17 @@ export function leadFilterToApiStatus(filter: LeadFilter): string | undefined {
 
 export function leadSortToApiSort(sort: LeadSort): "newest" | "client" | "status" {
   return apiSort[sort];
+}
+
+export function createLeadListQuery(searchText: string, filter: LeadFilter, sort: LeadSort): LeadListQuery {
+  const search = searchText.trim();
+  const status = leadFilterToApiStatus(filter);
+
+  return {
+    ...(search ? { search } : {}),
+    ...(status ? { status } : {}),
+    sort: leadSortToApiSort(sort)
+  };
 }
 
 export function filterLeadRows(rows: LeadRow[], filter: LeadFilter): LeadRow[] {
