@@ -3,12 +3,9 @@ import { createLead, loadCrmViewModelForLead, updateLead, type CreateLeadInput, 
 import {
   createLeadListQuery,
   createLeadTableSummary,
-  filterLeadRows,
+  createVisibleLeadRows,
   leadFilterOptions,
   leadSortOptions,
-  markSelectedLeadRows,
-  searchLeadRows,
-  sortLeadRows,
   type LeadFilter,
   type LeadSort
 } from "./data/lead-filters";
@@ -67,9 +64,12 @@ export function App() {
   const [activeFilter, setActiveFilter] = useState<LeadFilter>("All");
   const [leadSearch, setLeadSearch] = useState("");
   const [activeSort, setActiveSort] = useState<LeadSort>("Newest");
-  const filteredLeadRows = filterLeadRows(viewModel.leadRows, activeFilter);
-  const searchedLeadRows = searchLeadRows(filteredLeadRows, leadSearch);
-  const visibleLeadRows = markSelectedLeadRows(sortLeadRows(searchedLeadRows, activeSort), viewModel.selectedLead.id);
+  const visibleLeadRows = createVisibleLeadRows(viewModel.leadRows, viewModel.selectedLead.id, {
+    applyLocalControls: syncState === "error",
+    filter: activeFilter,
+    searchText: leadSearch,
+    sort: activeSort
+  });
   const leadTableSummary = createLeadTableSummary(viewModel.leadTotal, visibleLeadRows.length);
 
   function refreshCrmViewModel() {

@@ -7,6 +7,13 @@ export type LeadFilter = (typeof leadFilterOptions)[number];
 export const leadSortOptions = ["Newest", "Client", "Status"] as const;
 export type LeadSort = (typeof leadSortOptions)[number];
 
+type VisibleLeadRowsOptions = {
+  applyLocalControls: boolean;
+  filter: LeadFilter;
+  searchText: string;
+  sort: LeadSort;
+};
+
 const filterStatus: Record<Exclude<LeadFilter, "All">, LeadRow["status"]> = {
   New: "New",
   "KP sent": "KP sent",
@@ -82,6 +89,16 @@ export function sortLeadRows(rows: LeadRow[], sort: LeadSort): LeadRow[] {
 
     return right.id.localeCompare(left.id);
   });
+}
+
+export function createVisibleLeadRows(rows: LeadRow[], selectedLeadId: string, options: VisibleLeadRowsOptions): LeadRow[] {
+  if (!options.applyLocalControls) {
+    return markSelectedLeadRows(rows, selectedLeadId);
+  }
+
+  const filteredRows = filterLeadRows(rows, options.filter);
+  const searchedRows = searchLeadRows(filteredRows, options.searchText);
+  return markSelectedLeadRows(sortLeadRows(searchedRows, options.sort), selectedLeadId);
 }
 
 export function createLeadTableSummary(totalRows: number, visibleRows: number): string {

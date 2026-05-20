@@ -3,6 +3,7 @@ import type { LeadRow } from "./sample-crm";
 import {
   createLeadListQuery,
   createLeadTableSummary,
+  createVisibleLeadRows,
   filterLeadRows,
   leadFilterToApiStatus,
   leadFilterOptions,
@@ -166,6 +167,41 @@ describe("lead filters", () => {
     ];
 
     expect(sortLeadRows(unsortedRows, "Client").map((lead) => lead.client)).toEqual(["Alpha Bau", "Mitte Haus", "Zephyr GmbH"]);
+  });
+
+  it("keeps API-provided lead rows as-is when local controls are disabled", () => {
+    const apiRows: LeadRow[] = [
+      { ...rows[0]!, id: "L-2026-014", client: "Fam. Mueller", request: "EFH standard" },
+      { ...rows[1]!, id: "L-2026-016", client: "Fam. Ivanov", request: "EFH Bauvoranfrage" }
+    ];
+
+    expect(
+      createVisibleLeadRows(apiRows, "L-2026-016", {
+        applyLocalControls: false,
+        filter: "Needs info",
+        searchText: "missing",
+        sort: "Client"
+      }).map((lead) => ({ id: lead.id, selected: lead.selected }))
+    ).toEqual([
+      { id: "L-2026-014", selected: false },
+      { id: "L-2026-016", selected: true }
+    ]);
+  });
+
+  it("applies local controls for fallback lead rows", () => {
+    const fallbackRows: LeadRow[] = [
+      { ...rows[0]!, id: "L-2026-014", client: "Fam. Mueller", request: "EFH standard" },
+      { ...rows[3]!, id: "L-2026-016", client: "Fam. Ivanov", request: "EFH Bauvoranfrage" }
+    ];
+
+    expect(
+      createVisibleLeadRows(fallbackRows, "L-2026-016", {
+        applyLocalControls: true,
+        filter: "New",
+        searchText: "ivanov",
+        sort: "Newest"
+      }).map((lead) => ({ id: lead.id, selected: lead.selected }))
+    ).toEqual([{ id: "L-2026-016", selected: true }]);
   });
 
   it("summarizes visible lead rows against the full table", () => {
