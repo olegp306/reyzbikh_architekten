@@ -13,6 +13,7 @@ import {
   type LeadSort
 } from "./data/lead-filters";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
+import { syncStateLabel, type SyncState } from "./data/sync-state";
 
 const navigation = ["Leads", "Clients", "Projects", "Cold Targets", "Activities", "Tasks", "Documents", "Content", "Price Table"];
 const editableLeadStatuses = [
@@ -54,7 +55,7 @@ const defaultLeadForm: CreateLeadInput = {
 
 export function App() {
   const [viewModel, setViewModel] = useState<CrmViewModel>(fallbackViewModel);
-  const [syncState, setSyncState] = useState<"fallback" | "loaded" | "error">("fallback");
+  const [syncState, setSyncState] = useState<SyncState>("loading");
   const [selectedLeadId, setSelectedLeadId] = useState("L-2026-014");
   const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
   const [leadForm, setLeadForm] = useState<CreateLeadInput>(defaultLeadForm);
@@ -72,6 +73,8 @@ export function App() {
   const leadTableSummary = createLeadTableSummary(viewModel.leadTotal, visibleLeadRows.length);
 
   function refreshCrmViewModel() {
+    setSyncState("loading");
+
     return loadCrmViewModelForLead(selectedLeadId, createLeadListQuery(leadSearch, activeFilter, activeSort))
       .then((nextViewModel) => {
         setViewModel(nextViewModel);
@@ -85,6 +88,8 @@ export function App() {
 
   useEffect(() => {
     let active = true;
+
+    setSyncState("loading");
 
     loadCrmViewModelForLead(selectedLeadId, createLeadListQuery(leadSearch, activeFilter, activeSort))
       .then((nextViewModel) => {
@@ -181,7 +186,7 @@ export function App() {
           </div>
           <div className="header-actions">
             <span className={`sync-state ${syncState}`}>
-              {syncState === "loaded" ? "API synced" : syncState === "error" ? "Fallback data" : "Loading API"}
+              {syncStateLabel(syncState)}
             </span>
             <button>Export Excel</button>
             <button>Import</button>

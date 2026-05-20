@@ -167,7 +167,7 @@ button.primary {
   color: var(--teal);
 }
 
-.sync-state.fallback {
+.sync-state.loading {
   background: var(--blue-soft);
   color: var(--navy);
 }
