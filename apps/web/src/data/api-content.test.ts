@@ -1,0 +1,71 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createContentListViewModelFromApi, loadContentListViewModel } from "./api-content";
+
+const originalFetch = globalThis.fetch;
+
+afterEach(() => {
+  globalThis.fetch = originalFetch;
+  vi.restoreAllMocks();
+});
+
+describe("API content list view model", () => {
+  it("maps API content cases into table rows and totals", () => {
+    const viewModel = createContentListViewModelFromApi({
+      items: [
+        {
+          id: "CASE-2026-001",
+          caseDate: "2026-05-19",
+          contentType: "technical_solution",
+          coreIdea: "How early BGF clarity prevents offer drift.",
+          recommendedChannels: "telegram_ru,linkedin_de",
+          status: "idea",
+          owner: "Katya"
+        },
+        {
+          id: "CASE-2026-002",
+          caseDate: "2026-05-20",
+          contentType: "case_study",
+          coreIdea: "How a call becomes a publishable case.",
+          recommendedChannels: "linkedin_de",
+          status: "review",
+          owner: "Assistant"
+        }
+      ],
+      meta: { total: 2, limit: 25, offset: 0 }
+    });
+
+    expect(viewModel.rows).toEqual([
+      {
+        id: "CASE-2026-001",
+        coreIdea: "How early BGF clarity prevents offer drift.",
+        detail: "technical_solution - telegram_ru,linkedin_de",
+        caseDate: "19.05",
+        status: "idea",
+        owner: "Katya"
+      },
+      {
+        id: "CASE-2026-002",
+        coreIdea: "How a call becomes a publishable case.",
+        detail: "case_study - linkedin_de",
+        caseDate: "20.05",
+        status: "review",
+        owner: "Assistant"
+      }
+    ]);
+    expect(viewModel.total).toBe(2);
+    expect(viewModel.ideaTotal).toBe(1);
+    expect(viewModel.reviewTotal).toBe(1);
+  });
+
+  it("loads content cases from the CRM API with filters", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ items: [], meta: { total: 0, limit: 25, offset: 0 } })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    await loadContentListViewModel({ status: "review", contentType: "case_study", owner: "Assistant" });
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/content?status=review&contentType=case_study&owner=Assistant");
+  });
+});
