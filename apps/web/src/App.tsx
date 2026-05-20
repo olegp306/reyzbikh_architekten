@@ -26,6 +26,11 @@ import {
 import { createLeadDetailTabCounts, filterLeadDetailEvents, leadDetailTabs, type LeadDetailTab } from "./data/lead-detail-tabs";
 import { createContentExportPath, loadContentListViewModel, type ContentListQuery, type ContentListViewModel } from "./data/api-content";
 import { createDocumentExportPath, loadDocumentListViewModel, type DocumentListQuery, type DocumentListViewModel } from "./data/api-documents";
+import {
+  loadEntityWorkspaceViewModel,
+  type EntityWorkspaceName,
+  type EntityWorkspaceViewModel
+} from "./data/api-entity-workspaces";
 import { loadPriceTableViewModel, type PriceTableQuery, type PriceTableViewModel } from "./data/api-price-table";
 import { createTaskExportPath, loadTaskQueueViewModel, type TaskQueueQuery, type TaskQueueViewModel } from "./data/api-tasks";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
@@ -87,6 +92,17 @@ const fallbackPriceTable: PriceTableViewModel = {
   maxGross: "-"
 };
 
+const fallbackEntityWorkspace: EntityWorkspaceViewModel = {
+  title: "Clients",
+  rows: [],
+  total: 0,
+  kpis: [
+    { label: "Records", value: "0", hint: "Current workspace" },
+    { label: "Focus", value: "0", hint: "Needs attention" },
+    { label: "Ready", value: "0", hint: "Next action" }
+  ]
+};
+
 const defaultLeadForm: CreateLeadInput = {
   id: "L-2026-099",
   clientId: "C-2026-009",
@@ -140,6 +156,22 @@ function formatImportResult(result: ImportCrmResult): string {
   return `${mode}: ${result.created} created, ${result.skipped} skipped${errorText}`;
 }
 
+function entityWorkspaceNameForNavigation(item: NavigationItem): EntityWorkspaceName | undefined {
+  if (item === "Clients") {
+    return "clients";
+  }
+
+  if (item === "Projects") {
+    return "projects";
+  }
+
+  if (item === "Cold Targets") {
+    return "cold-targets";
+  }
+
+  return undefined;
+}
+
 export function App() {
   const leadRequestSequencer = useRef(createRequestSequencer());
   const [activeNavigation, setActiveNavigation] = useState<NavigationItem>("Leads");
@@ -164,6 +196,8 @@ export function App() {
   const [priceTableState, setPriceTableState] = useState<SyncState>("loading");
   const [priceTableYear, setPriceTableYear] = useState("2026");
   const [priceTableBgf, setPriceTableBgf] = useState("");
+  const [entityWorkspace, setEntityWorkspace] = useState<EntityWorkspaceViewModel>(fallbackEntityWorkspace);
+  const [entityWorkspaceState, setEntityWorkspaceState] = useState<SyncState>("loading");
   const [selectedLeadId, setSelectedLeadId] = useState("L-2026-014");
   const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
@@ -197,6 +231,7 @@ export function App() {
   const leadLoadingLabel = createLeadLoadingLabel(syncState === "loading");
   const detailTabCounts = createLeadDetailTabCounts(viewModel.selectedLeadEvents);
   const visibleDetailEvents = filterLeadDetailEvents(viewModel.selectedLeadEvents, activeDetailTab);
+  const entityWorkspaceName = entityWorkspaceNameForNavigation(activeNavigation);
   const sectionSyncState =
     activeNavigation === "Tasks"
       ? taskQueueState
@@ -206,6 +241,8 @@ export function App() {
           ? contentListState
           : activeNavigation === "Price Table"
             ? priceTableState
+            : entityWorkspaceName
+              ? entityWorkspaceState
           : syncState;
 
   function createTaskQueueQuery(): TaskQueueQuery {
@@ -395,6 +432,32 @@ export function App() {
     };
   }, [priceTableBgf, priceTableYear]);
 
+  useEffect(() => {
+    if (!entityWorkspaceName) {
+      return;
+    }
+
+    let active = true;
+    setEntityWorkspaceState("loading");
+
+    loadEntityWorkspaceViewModel(entityWorkspaceName)
+      .then((nextEntityWorkspace) => {
+        if (active) {
+          setEntityWorkspace(nextEntityWorkspace);
+          setEntityWorkspaceState("loaded");
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setEntityWorkspaceState("error");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [entityWorkspaceName]);
+
   function updateLeadForm(field: keyof CreateLeadInput, value: string | boolean | number | undefined) {
     setLeadForm((current) => ({ ...current, [field]: value }));
   }
@@ -574,7 +637,11 @@ export function App() {
             ))}
           </select>
           <div className="header-actions">
-            {activeNavigation === "Tasks" || activeNavigation === "Documents" || activeNavigation === "Content" || activeNavigation === "Price Table" ? (
+            {activeNavigation === "Tasks" ||
+            activeNavigation === "Documents" ||
+            activeNavigation === "Content" ||
+            activeNavigation === "Price Table" ||
+            entityWorkspaceName ? (
               <span className={`sync-state ${sectionSyncState}`}>{syncStateLabel(sectionSyncState)}</span>
             ) : (
               <>
@@ -711,7 +778,64 @@ export function App() {
             </section>
           ) : null}
 
-          {activeNavigation === "Tasks" ? (
+          {entityWorkspaceName ? (
+            <>
+              <div className="kpis entity-workspace-kpis">
+                {entityWorkspace.kpis.map((metric) => (
+                  <div className="kpi" key={metric.label}>
+                    <div className="label">{metric.label}</div>
+                    <div className="value">{metric.value}</div>
+                    <div className="hint">{metric.hint}</div>
+                  </div>
+                ))}
+              </div>
+
+              <section className="panel entity-workspace-panel">
+                <div className="panel-head">
+                  <div>
+                    <h2>{entityWorkspace.title}</h2>
+                    <span className="table-summary">{entityWorkspace.total} records</span>
+                  </div>
+                  <div className="table-tools">
+                    <span className={`sync-state ${entityWorkspaceState}`}>{syncStateLabel(entityWorkspaceState)}</span>
+                  </div>
+                </div>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Record</th>
+                      <th className="col-status">Status</th>
+                      <th>Context</th>
+                      <th>Note</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {entityWorkspace.rows.map((row) => (
+                      <tr key={row.id}>
+                        <td>
+                          {row.title}
+                          <br />
+                          <span className="muted">{row.detail}</span>
+                        </td>
+                        <td>
+                          <span className="status project">{row.status}</span>
+                        </td>
+                        <td>{row.meta}</td>
+                        <td>{row.note}</td>
+                      </tr>
+                    ))}
+                    {entityWorkspace.rows.length === 0 ? (
+                      <tr>
+                        <td className="empty-row" colSpan={4}>
+                          {entityWorkspaceState === "loading" ? `Loading ${entityWorkspace.title.toLowerCase()}...` : "No records yet."}
+                        </td>
+                      </tr>
+                    ) : null}
+                  </tbody>
+                </table>
+              </section>
+            </>
+          ) : activeNavigation === "Tasks" ? (
             <>
               <div className="kpis task-kpis">
                 <div className="kpi">
