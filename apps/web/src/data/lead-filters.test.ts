@@ -170,6 +170,7 @@ describe("lead filters", () => {
     expect(hasActiveLeadControls("", "Needs info", "Newest", 25)).toBe(true);
     expect(hasActiveLeadControls("", "All", "Client", 25)).toBe(true);
     expect(hasActiveLeadControls("", "All", "Newest", 10)).toBe(true);
+    expect(hasActiveLeadControls("", "All", "Newest", 25, 25)).toBe(true);
   });
 
   it("describes the current lead page", () => {

@@ -83,7 +83,7 @@ export function App() {
   });
   const leadTableSummary = createLeadTableSummary(viewModel.leadTotal, visibleLeadRows.length, viewModel.leadOffset);
   const leadPagination = createLeadPagination(viewModel.leadTotal, viewModel.leadLimit, viewModel.leadOffset);
-  const hasActiveTableControls = hasActiveLeadControls(leadSearch, activeFilter, activeSort, leadPageSize);
+  const hasActiveTableControls = hasActiveLeadControls(leadSearch, activeFilter, activeSort, leadPageSize, leadOffset);
   const leadLoadingLabel = createLeadLoadingLabel(syncState === "loading");
 
   useEffect(() => {
