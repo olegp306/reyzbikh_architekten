@@ -1,6 +1,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createLead, loadCrmViewModelForLead, updateLead, type CreateLeadInput, type CrmViewModel } from "./data/api-crm";
-import { filterLeadRows, leadFilterOptions, searchLeadRows, type LeadFilter } from "./data/lead-filters";
+import {
+  filterLeadRows,
+  leadFilterOptions,
+  leadSortOptions,
+  searchLeadRows,
+  sortLeadRows,
+  type LeadFilter,
+  type LeadSort
+} from "./data/lead-filters";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
 
 const navigation = ["Leads", "Clients", "Projects", "Cold Targets", "Activities", "Tasks", "Documents", "Content", "Price Table"];
@@ -52,8 +60,10 @@ export function App() {
   const [statusMessage, setStatusMessage] = useState("");
   const [activeFilter, setActiveFilter] = useState<LeadFilter>("All");
   const [leadSearch, setLeadSearch] = useState("");
+  const [activeSort, setActiveSort] = useState<LeadSort>("Newest");
   const filteredLeadRows = filterLeadRows(viewModel.leadRows, activeFilter);
-  const visibleLeadRows = searchLeadRows(filteredLeadRows, leadSearch);
+  const searchedLeadRows = searchLeadRows(filteredLeadRows, leadSearch);
+  const visibleLeadRows = sortLeadRows(searchedLeadRows, activeSort);
 
   function refreshCrmViewModel() {
     return loadCrmViewModelForLead(selectedLeadId)
@@ -275,6 +285,18 @@ export function App() {
                     placeholder="Search ID, client, request"
                     value={leadSearch}
                   />
+                  <select
+                    aria-label="Sort leads"
+                    className="lead-sort"
+                    onChange={(event) => setActiveSort(event.target.value as LeadSort)}
+                    value={activeSort}
+                  >
+                    {leadSortOptions.map((sort) => (
+                      <option key={sort} value={sort}>
+                        {sort}
+                      </option>
+                    ))}
+                  </select>
                   <div className="filters">
                     {leadFilterOptions.map((filter) => (
                       <button

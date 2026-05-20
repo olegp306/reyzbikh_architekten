@@ -334,6 +334,18 @@ button.primary {
   font-size: 13px;
 }
 
+.lead-sort {
+  width: 124px;
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
 .filters {
   display: flex;
   gap: 8px;
@@ -633,6 +645,10 @@ tr.selected {
   }
 
   .lead-search {
+    width: 100%;
+  }
+
+  .lead-sort {
     width: 100%;
   }
 }

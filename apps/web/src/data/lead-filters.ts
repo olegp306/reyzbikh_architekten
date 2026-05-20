@@ -3,6 +3,9 @@ import type { LeadRow } from "./sample-crm";
 export const leadFilterOptions = ["All", "KP sent", "Needs info", "Manual price", "Won"] as const;
 export type LeadFilter = (typeof leadFilterOptions)[number];
 
+export const leadSortOptions = ["Newest", "Client", "Status"] as const;
+export type LeadSort = (typeof leadSortOptions)[number];
+
 const filterStatus: Record<Exclude<LeadFilter, "All">, LeadRow["status"]> = {
   "KP sent": "KP sent",
   "Needs info": "Needs info",
@@ -28,4 +31,18 @@ export function searchLeadRows(rows: LeadRow[], searchText: string): LeadRow[] {
   return rows.filter((row) =>
     [row.id, row.client, row.request].some((value) => value.toLocaleLowerCase().includes(query))
   );
+}
+
+export function sortLeadRows(rows: LeadRow[], sort: LeadSort): LeadRow[] {
+  return [...rows].sort((left, right) => {
+    if (sort === "Client") {
+      return left.client.localeCompare(right.client);
+    }
+
+    if (sort === "Status") {
+      return left.status.localeCompare(right.status);
+    }
+
+    return right.id.localeCompare(left.id);
+  });
 }

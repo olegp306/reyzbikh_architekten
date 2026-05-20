@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LeadRow } from "./sample-crm";
-import { filterLeadRows, leadFilterOptions, searchLeadRows } from "./lead-filters";
+import { filterLeadRows, leadFilterOptions, leadSortOptions, searchLeadRows, sortLeadRows } from "./lead-filters";
 
 const rows: LeadRow[] = [
   {
@@ -72,5 +72,29 @@ describe("lead filters", () => {
 
   it("keeps all rows for blank search text", () => {
     expect(searchLeadRows(rows, "   ").map((lead) => lead.id)).toEqual(["L-1", "L-2", "L-3"]);
+  });
+
+  it("exposes the approved sort order", () => {
+    expect(leadSortOptions).toEqual(["Newest", "Client", "Status"]);
+  });
+
+  it("sorts rows by newest lead id first", () => {
+    const unsortedRows: LeadRow[] = [
+      { ...rows[0]!, id: "L-2026-014" },
+      { ...rows[1]!, id: "L-2026-016" },
+      { ...rows[2]!, id: "L-2026-015" }
+    ];
+
+    expect(sortLeadRows(unsortedRows, "Newest").map((lead) => lead.id)).toEqual(["L-2026-016", "L-2026-015", "L-2026-014"]);
+  });
+
+  it("sorts rows by client name", () => {
+    const unsortedRows: LeadRow[] = [
+      { ...rows[0]!, client: "Zephyr GmbH" },
+      { ...rows[1]!, client: "Alpha Bau" },
+      { ...rows[2]!, client: "Mitte Haus" }
+    ];
+
+    expect(sortLeadRows(unsortedRows, "Client").map((lead) => lead.client)).toEqual(["Alpha Bau", "Mitte Haus", "Zephyr GmbH"]);
   });
 });
