@@ -27,6 +27,8 @@ export type CreateLeadInput = Omit<ApiLead, "clientName"> & {
   clientId: string;
 };
 
+export type UpdateLeadInput = Partial<Pick<ApiLead, "status" | "outcome" | "temperature" | "urgency" | "missingData" | "followupDate">>;
+
 type ApiDashboardResponse = {
   metrics: ApiMetric[];
 };
@@ -44,9 +46,11 @@ export type CrmViewModel = {
   dashboardMetrics: DashboardMetric[];
   leadRows: LeadRow[];
   selectedLead: {
+    id: string;
     title: string;
     subtitle: string;
     status: string;
+    statusValue: string;
     fields: LeadField[];
   };
   selectedLeadEvents: LeadEvent[];
@@ -130,9 +134,11 @@ function createSelectedLead(lead: ApiLead | undefined) {
   ] satisfies LeadField[];
 
   return {
+    id: current.id,
     title: `${current.id} · ${current.clientName ?? "Unknown client"}`,
     subtitle: `${formatRequestType(current.requestType)} · ${current.isStandard ? "standard" : "manual review"}`,
     status: status.status,
+    statusValue: current.status,
     fields
   };
 }
@@ -202,6 +208,21 @@ export async function loadCrmViewModelForLead(selectedLeadId: string): Promise<C
 export async function createLead(input: CreateLeadInput): Promise<ApiLead> {
   const response = await fetch("/api/leads", {
     method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input)
+  });
+
+  if (!response.ok) {
+    throw await createApiError(response);
+  }
+
+  const body = (await response.json()) as { item: ApiLead };
+  return body.item;
+}
+
+export async function updateLead(id: string, input: UpdateLeadInput): Promise<ApiLead> {
+  const response = await fetch(`/api/leads/${id}`, {
+    method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input)
   });

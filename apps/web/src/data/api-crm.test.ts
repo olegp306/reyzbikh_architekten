@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createCrmViewModelFromApi, createLead } from "./api-crm";
+import { createCrmViewModelFromApi, createLead, updateLead } from "./api-crm";
 
 const originalFetch = globalThis.fetch;
 
@@ -229,5 +229,47 @@ describe("API CRM view model", () => {
         outcome: "unknown"
       })
     ).rejects.toThrow("clientId must reference an existing clients record");
+  });
+
+  it("patches a lead through the CRM API", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        item: {
+          id: "L-2026-014",
+          status: "won"
+        }
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    await updateLead("L-2026-014", { status: "won" });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/leads/L-2026-014",
+      expect.objectContaining({
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: "{\"status\":\"won\"}"
+      })
+    );
+  });
+
+  it("throws readable CRM API errors when update fails", async () => {
+    globalThis.fetch = vi.fn(async () => ({
+      ok: false,
+      status: 400,
+      statusText: "Bad Request",
+      json: async () => ({
+        error: {
+          code: "invalid_enum",
+          message: "status must be one of: new, needs_info, kp_manual"
+        }
+      })
+    })) as unknown as typeof fetch;
+
+    await expect(updateLead("L-2026-014", { status: "sent_to_mars" })).rejects.toThrow(
+      "status must be one of: new, needs_info, kp_manual"
+    );
   });
 });

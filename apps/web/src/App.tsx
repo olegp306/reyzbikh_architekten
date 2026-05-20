@@ -1,14 +1,26 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { createLead, loadCrmViewModelForLead, type CreateLeadInput, type CrmViewModel } from "./data/api-crm";
+import { createLead, loadCrmViewModelForLead, updateLead, type CreateLeadInput, type CrmViewModel } from "./data/api-crm";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
 
 const navigation = ["Leads", "Clients", "Projects", "Cold Targets", "Activities", "Tasks", "Documents", "Content", "Price Table"];
 const filters = ["All", "KP sent", "Needs info", "Manual price", "Won"];
+const editableLeadStatuses = [
+  { label: "New", value: "new" },
+  { label: "Needs info", value: "needs_info" },
+  { label: "Manual price", value: "kp_manual" },
+  { label: "KP sent", value: "kp_sent" },
+  { label: "Won", value: "won" },
+  { label: "Lost", value: "lost" }
+];
 
 const fallbackViewModel: CrmViewModel = {
   dashboardMetrics,
   leadRows,
-  selectedLead,
+  selectedLead: {
+    ...selectedLead,
+    id: "L-2026-014",
+    statusValue: "kp_sent"
+  },
   selectedLeadEvents
 };
 
@@ -35,11 +47,15 @@ export function App() {
   const [leadForm, setLeadForm] = useState<CreateLeadInput>(defaultLeadForm);
   const [formStatus, setFormStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [formMessage, setFormMessage] = useState("");
+  const [statusDraft, setStatusDraft] = useState(fallbackViewModel.selectedLead.statusValue);
+  const [statusSaveState, setStatusSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [statusMessage, setStatusMessage] = useState("");
 
   function refreshCrmViewModel() {
     return loadCrmViewModelForLead(selectedLeadId)
       .then((nextViewModel) => {
         setViewModel(nextViewModel);
+        setStatusDraft(nextViewModel.selectedLead.statusValue);
         setSyncState("loaded");
       })
       .catch(() => {
@@ -54,6 +70,7 @@ export function App() {
       .then((nextViewModel) => {
         if (active) {
           setViewModel(nextViewModel);
+          setStatusDraft(nextViewModel.selectedLead.statusValue);
           setSyncState("loaded");
         }
       })
@@ -92,6 +109,21 @@ export function App() {
     } catch (error) {
       setFormStatus("error");
       setFormMessage(error instanceof Error ? error.message : "Could not create lead");
+    }
+  }
+
+  async function handleSaveLeadStatus() {
+    setStatusSaveState("saving");
+    setStatusMessage("");
+
+    try {
+      await updateLead(viewModel.selectedLead.id, { status: statusDraft });
+      await refreshCrmViewModel();
+      setStatusSaveState("saved");
+      setStatusMessage("Status saved");
+    } catch (error) {
+      setStatusSaveState("error");
+      setStatusMessage(error instanceof Error ? error.message : "Could not update status");
     }
   }
 
@@ -289,6 +321,22 @@ export function App() {
                     <p>{viewModel.selectedLead.subtitle}</p>
                   </div>
                   <span className="status sent">{viewModel.selectedLead.status}</span>
+                </div>
+                <div className="status-editor">
+                  <label>
+                    Lead status
+                    <select value={statusDraft} onChange={(event) => setStatusDraft(event.target.value)}>
+                      {editableLeadStatuses.map((status) => (
+                        <option key={status.value} value={status.value}>
+                          {status.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button disabled={statusSaveState === "saving" || statusDraft === viewModel.selectedLead.statusValue} onClick={handleSaveLeadStatus}>
+                    {statusSaveState === "saving" ? "Saving..." : "Save Status"}
+                  </button>
+                  {statusMessage ? <span className={`form-message ${statusSaveState}`}>{statusMessage}</span> : null}
                 </div>
                 <div className="fields">
                   {viewModel.selectedLead.fields.map((field) => (
