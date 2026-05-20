@@ -455,6 +455,95 @@ describe("API CRM view model", () => {
     expect(viewModel.leadRows.map((lead) => lead.id)).toEqual(["L-2026-014"]);
   });
 
+  it("loads selected lead related records into the detail timeline", async () => {
+    const fetchMock = vi.fn(async (path: string) => ({
+      ok: true,
+      json: async () => {
+        if (path === "/api/dashboard") {
+          return { metrics: [] };
+        }
+
+        if (path === "/api/leads/L-2026-014") {
+          return {
+            item: {
+              id: "L-2026-014",
+              clientName: "Fam. Mueller",
+              createdDate: "2026-05-10",
+              temperature: "hot",
+              requestType: "efh_standard",
+              urgency: "high",
+              isStandard: true,
+              status: "kp_sent",
+              outcome: "thinking"
+            }
+          };
+        }
+
+        if (path === "/api/leads/L-2026-014/related") {
+          return {
+            activities: [
+              {
+                id: "ACT-2026-002",
+                subject: "KP sent via WhatsApp",
+                summary: "Marked by Katya. Follow-up task created for 7 days later."
+              }
+            ],
+            tasks: [
+              {
+                id: "TASK-2026-001",
+                title: "Follow up Fam. Mueller",
+                description: "Check whether they want to proceed after KP.",
+                dueDate: "2026-05-20"
+              }
+            ],
+            documents: [
+              {
+                id: "DOC-2026-018",
+                title: "Angebot LP1-4 Fam. Mueller",
+                documentStatus: "sent"
+              }
+            ]
+          };
+        }
+
+        return {
+          items: [
+            {
+              id: "L-2026-014",
+              clientName: "Fam. Mueller",
+              createdDate: "2026-05-10",
+              temperature: "hot",
+              requestType: "efh_standard",
+              urgency: "high",
+              isStandard: true,
+              status: "kp_sent",
+              outcome: "thinking"
+            }
+          ]
+        };
+      }
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const viewModel = await loadCrmViewModelForLead("L-2026-014");
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/leads/L-2026-014/related");
+    expect(viewModel.selectedLeadEvents).toEqual([
+      {
+        title: "KP sent via WhatsApp",
+        description: "Marked by Katya. Follow-up task created for 7 days later."
+      },
+      {
+        title: "Task: Follow up Fam. Mueller",
+        description: "Due 20.05 · Check whether they want to proceed after KP."
+      },
+      {
+        title: "Document: Angebot LP1-4 Fam. Mueller",
+        description: "Status: sent"
+      }
+    ]);
+  });
+
   it("patches a lead through the CRM API", async () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,

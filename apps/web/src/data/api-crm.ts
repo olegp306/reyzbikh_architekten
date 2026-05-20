@@ -54,10 +54,36 @@ type ApiLeadDetailResponse = {
   item: ApiLead;
 };
 
+type ApiActivity = {
+  id: string;
+  subject: string;
+  summary: string;
+};
+
+type ApiTask = {
+  id: string;
+  title: string;
+  description: string;
+  dueDate?: string;
+};
+
+type ApiDocument = {
+  id: string;
+  title: string;
+  documentStatus: string;
+};
+
+type ApiLeadRelatedResponse = {
+  activities: ApiActivity[];
+  tasks: ApiTask[];
+  documents: ApiDocument[];
+};
+
 export type ApiCrmPayload = {
   dashboard: ApiDashboardResponse;
   leads: ApiLeadListResponse;
   selectedLead?: ApiLead;
+  selectedLeadRelated?: ApiLeadRelatedResponse;
 };
 
 export type CrmViewModel = {
@@ -168,6 +194,32 @@ function createSelectedLead(lead: ApiLead | undefined) {
   };
 }
 
+function createSelectedLeadEvents(related: ApiLeadRelatedResponse | undefined): LeadEvent[] {
+  const events = [
+    ...(related?.activities?.map((activity) => ({
+      title: activity.subject,
+      description: activity.summary
+    })) ?? []),
+    ...(related?.tasks?.map((task) => ({
+      title: `Task: ${task.title}`,
+      description: `${task.dueDate ? `Due ${formatDate(task.dueDate)} · ` : ""}${task.description}`
+    })) ?? []),
+    ...(related?.documents?.map((document) => ({
+      title: `Document: ${document.title}`,
+      description: `Status: ${document.documentStatus}`
+    })) ?? [])
+  ];
+
+  return events.length > 0
+    ? events
+    : [
+        {
+          title: "API data loaded",
+          description: "Dashboard metrics and lead rows are synced from the CRM API."
+        }
+      ];
+}
+
 export function createCrmViewModelFromApi(payload: ApiCrmPayload, selectedLeadId = "L-2026-014"): CrmViewModel {
   const selectedPageLead = payload.leads.items.find((lead) => lead.id === selectedLeadId);
   const selectedDetailLead = payload.selectedLead?.id === selectedLeadId ? payload.selectedLead : undefined;
@@ -185,12 +237,7 @@ export function createCrmViewModelFromApi(payload: ApiCrmPayload, selectedLeadId
     leadLimit: payload.leads.meta?.limit ?? payload.leads.items.length,
     leadOffset: payload.leads.meta?.offset ?? 0,
     selectedLead: createSelectedLead(selected),
-    selectedLeadEvents: [
-      {
-        title: "API data loaded",
-        description: "Dashboard metrics and lead rows are synced from the CRM API."
-      }
-    ]
+    selectedLeadEvents: createSelectedLeadEvents(payload.selectedLeadRelated)
   };
 }
 
@@ -255,13 +302,14 @@ export async function loadCrmViewModel(query?: LeadListQuery): Promise<CrmViewMo
 }
 
 export async function loadCrmViewModelForLead(selectedLeadId: string, query?: LeadListQuery): Promise<CrmViewModel> {
-  const [dashboard, leads, selectedLead] = await Promise.all([
+  const [dashboard, leads, selectedLead, selectedLeadRelated] = await Promise.all([
     fetchJson<ApiDashboardResponse>("/api/dashboard"),
     fetchJson<ApiLeadListResponse>(createLeadListPath(query)),
-    fetchJson<ApiLeadDetailResponse>(`/api/leads/${selectedLeadId}`)
+    fetchJson<ApiLeadDetailResponse>(`/api/leads/${selectedLeadId}`),
+    fetchJson<ApiLeadRelatedResponse>(`/api/leads/${selectedLeadId}/related`)
   ]);
 
-  return createCrmViewModelFromApi({ dashboard, leads, selectedLead: selectedLead.item }, selectedLeadId);
+  return createCrmViewModelFromApi({ dashboard, leads, selectedLead: selectedLead.item, selectedLeadRelated }, selectedLeadId);
 }
 
 export async function createLead(input: CreateLeadInput): Promise<ApiLead> {
