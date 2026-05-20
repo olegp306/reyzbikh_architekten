@@ -22,6 +22,16 @@ describe("CRM API", () => {
     });
   });
 
+  it("returns lead details with related client names", async () => {
+    const response = await request(app).get("/api/leads/L-2026-016");
+
+    expect(response.status).toBe(200);
+    expect(response.body.item).toMatchObject({
+      id: "L-2026-016",
+      clientName: "Fam. Ivanov"
+    });
+  });
+
   it("filters leads by status query", async () => {
     const response = await request(app).get("/api/leads?status=needs_info");
 

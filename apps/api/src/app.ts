@@ -16,13 +16,17 @@ function requestBodyToRecord(body: unknown): CrmRecord | HttpError {
   return body as CrmRecord;
 }
 
-function withClientNames(store: CrmStore) {
+function withClientName(store: CrmStore, lead: CrmRecord): CrmRecord {
   const clientsById = new Map(store.list("clients").map((client) => [client.id, client]));
 
-  return store.list("leads").map((lead) => ({
+  return {
     ...lead,
     clientName: typeof lead.clientId === "string" ? clientsById.get(lead.clientId)?.name ?? "Unknown client" : "Unknown client"
-  }));
+  };
+}
+
+function withClientNames(store: CrmStore) {
+  return store.list("leads").map((lead) => withClientName(store, lead));
 }
 
 function queryValue(value: unknown): string | undefined {
@@ -94,7 +98,7 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
       return sendHttpError(response, createHttpError(404, "not_found", `${definition.name} record ${request.params.id} was not found`));
     }
 
-    return response.json({ item });
+    return response.json({ item: definition.name === "leads" ? withClientName(store, item) : item });
   });
 
   app.post(`/api/${definition.path}`, (request, response) => {
