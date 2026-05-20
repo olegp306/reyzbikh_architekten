@@ -217,7 +217,7 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
       return sendHttpError(response, item);
     }
 
-    return response.json({ item });
+    return response.json({ item: definition.name === "leads" ? withClientName(store, item) : item });
   });
 
   app.delete(`/api/${definition.path}/:id`, (request, response) => {

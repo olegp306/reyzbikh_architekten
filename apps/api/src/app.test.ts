@@ -159,6 +159,19 @@ describe("CRM API", () => {
     });
   });
 
+  it("returns related client names after lead updates", async () => {
+    const isolatedApp = createApp();
+
+    const response = await request(isolatedApp).patch("/api/leads/L-2026-016").send({ urgency: "high" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.item).toMatchObject({
+      id: "L-2026-016",
+      clientName: "Fam. Ivanov",
+      urgency: "high"
+    });
+  });
+
   it("validates lead client relationships", async () => {
     const response = await request(app)
       .post("/api/leads")
