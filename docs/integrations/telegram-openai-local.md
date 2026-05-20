@@ -16,6 +16,8 @@ The API already exposes:
 - `POST /api/leads`
 - `GET /api/leads/:id`
 - `GET /api/leads/:id/related`
+- `POST /api/activities`
+- `POST /api/tasks`
 - `GET /api/playbooks`
 - `GET /api/feedback-items`
 - `POST /api/feedback-items`
@@ -54,11 +56,13 @@ Target behavior for the next implementation slice:
 3. Worker creates CRM client and lead records in `review_required` mode.
 4. The CRM stores:
    - original raw input,
-   - detected language,
+   - preferred, detected, and reply language,
    - extracted important facts,
    - missing-data checklist,
-   - suggested response prompt.
-5. UI shows the result in Lead Intelligence.
+   - suggested response prompt,
+   - lead intelligence summary.
+5. Worker creates a `Telegram lead intake` activity and a `Review Telegram lead draft` task.
+6. UI shows the result in Lead Intelligence, Activities, and Tasks.
 
 Run the local test:
 
@@ -68,6 +72,19 @@ npm run worker:telegram --workspace apps/api
 ```
 
 The worker currently performs one polling pass per command. Re-run it after sending a new Telegram message, or wrap it in a local loop while testing.
+
+Expected confirmation in Telegram:
+
+```text
+Lead draft L-TG-... created for review with review task TASK-L-TG-.... Safety mode: review_required.
+```
+
+After the command finishes, open the CRM Lead detail view and check:
+
+- the selected lead has the raw Telegram text under `Original input`;
+- the `Lead intelligence` panel has language chips and a suggested next reply;
+- the Activities tab includes `Telegram lead intake`;
+- the Tasks queue includes `Review Telegram lead draft`.
 
 ## Safety Rules
 
