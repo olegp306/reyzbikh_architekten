@@ -205,3 +205,9 @@ export type ResearchStatus = (typeof researchStatuses)[number];
 
 export const actionPlanStatuses = ["draft", "approved", "scheduled", "completed", "paused", "archived"] as const;
 export type ActionPlanStatus = (typeof actionPlanStatuses)[number];
+
+export const scheduledActionTypes = ["follow_up", "research_check", "message_draft", "task_review"] as const;
+export type ScheduledActionType = (typeof scheduledActionTypes)[number];
+
+export const scheduledActionStatuses = ["draft", "scheduled", "paused", "completed", "cancelled"] as const;
+export type ScheduledActionStatus = (typeof scheduledActionStatuses)[number];

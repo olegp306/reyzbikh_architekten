@@ -11,7 +11,9 @@ import {
   playbookSafetyModes,
   playbookStatuses,
   projectStatuses,
-  researchStatuses
+  researchStatuses,
+  scheduledActionStatuses,
+  scheduledActionTypes
 } from "./enums";
 import {
   sampleActionPlans,
@@ -21,7 +23,8 @@ import {
   sampleMessageTemplates,
   samplePlaybooks,
   sampleProjects,
-  sampleResearchNotes
+  sampleResearchNotes,
+  sampleScheduledActions
 } from "./seed-data";
 
 describe("seed data", () => {
@@ -91,5 +94,19 @@ describe("seed data", () => {
     expect(sampleActionPlans.every((plan) => actionPlanStatuses.includes(plan.status))).toBe(true);
     expect(sampleActionPlans.every((plan) => plan.safetyMode === "review_required")).toBe(true);
     expect(sampleActionPlans.every((plan) => plan.prompt.length > 0 && plan.steps.length > 0 && plan.draftMessage.length > 0)).toBe(true);
+  });
+
+  it("links scheduled actions to leads and keeps approval gates explicit", () => {
+    const leadIds = new Set(sampleLeads.map((lead) => lead.id));
+    const clientIds = new Set(sampleClients.map((client) => client.id));
+
+    expect(sampleScheduledActions).toHaveLength(3);
+    expect(sampleScheduledActions.every((action) => leadIds.has(action.leadId))).toBe(true);
+    expect(sampleScheduledActions.every((action) => clientIds.has(action.clientId))).toBe(true);
+    expect(sampleScheduledActions.every((action) => scheduledActionTypes.includes(action.actionType))).toBe(true);
+    expect(sampleScheduledActions.every((action) => scheduledActionStatuses.includes(action.status))).toBe(true);
+    expect(sampleScheduledActions.every((action) => action.safetyMode === "review_required")).toBe(true);
+    expect(sampleScheduledActions.every((action) => action.approvalRequired === true)).toBe(true);
+    expect(sampleScheduledActions.every((action) => action.prompt.length > 0 && action.title.length > 0)).toBe(true);
   });
 });

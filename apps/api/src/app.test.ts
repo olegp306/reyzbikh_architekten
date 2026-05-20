@@ -396,6 +396,49 @@ describe("CRM API", () => {
     );
   });
 
+  it("lists scheduled actions with explicit review gates", async () => {
+    const response = await request(app).get("/api/scheduled-actions");
+
+    expect(response.status).toBe(200);
+    expect(response.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "SA-2026-001",
+          leadId: "L-2026-014",
+          actionType: "follow_up",
+          status: "scheduled",
+          safetyMode: "review_required",
+          approvalRequired: true
+        })
+      ])
+    );
+  });
+
+  it("validates scheduled action status values", async () => {
+    const response = await request(app)
+      .post("/api/scheduled-actions")
+      .send({
+        id: "SA-2026-900",
+        createdAt: "2026-05-20T12:00:00.000Z",
+        scheduledFor: "2026-05-26T08:30:00.000Z",
+        leadId: "L-2026-014",
+        clientId: "C-2026-009",
+        actionType: "follow_up",
+        channel: "email",
+        title: "Invalid status check",
+        prompt: "Draft a follow-up after human approval.",
+        status: "auto_sent",
+        safetyMode: "review_required",
+        approvalRequired: true
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toMatchObject({
+      code: "invalid_enum",
+      message: expect.stringContaining("status must be one of")
+    });
+  });
+
   it("creates an AI action plan draft from a lead prompt", async () => {
     const parser = {
       parseActionPlan: vi.fn(async () => ({
@@ -537,6 +580,14 @@ describe("CRM API", () => {
         expect.objectContaining({
           id: "AP-2026-001",
           schedule: expect.stringContaining("research check every 10 days")
+        })
+      ])
+    );
+    expect(response.body.scheduledActions).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "SA-2026-001",
+          approvalRequired: true
         })
       ])
     );

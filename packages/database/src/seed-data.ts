@@ -26,6 +26,8 @@ import type {
   ProjectStatus,
   ResearchStatus,
   RequestType,
+  ScheduledActionStatus,
+  ScheduledActionType,
   TaskStatus,
   TaskType
 } from "./enums";
@@ -277,6 +279,21 @@ export type SampleActionPlan = {
   safetyMode: PlaybookSafetyMode;
 };
 
+export type SampleScheduledAction = {
+  id: string;
+  createdAt: string;
+  scheduledFor: string;
+  leadId: string;
+  clientId: string;
+  actionType: ScheduledActionType;
+  channel: string;
+  title: string;
+  prompt: string;
+  status: ScheduledActionStatus;
+  safetyMode: PlaybookSafetyMode;
+  approvalRequired: boolean;
+};
+
 export type SampleMessageTemplate = {
   id: string;
   name: string;
@@ -490,6 +507,51 @@ export const sampleActionPlans: SampleActionPlan[] = [
     draftMessage: "Здравствуйте! Сначала коротко объясню: Bauvoranfrage нужна, когда есть сомнения по возможности строительства или параметрам участка. Пришлите, пожалуйста, адрес и данные участка, и мы сможем понять, нужен ли этот шаг.",
     status: "draft",
     safetyMode: "review_required"
+  }
+];
+
+export const sampleScheduledActions: SampleScheduledAction[] = [
+  {
+    id: "SA-2026-001",
+    createdAt: "2026-05-20T12:05:00.000Z",
+    scheduledFor: "2026-05-26T08:30:00.000Z",
+    leadId: "L-2026-014",
+    clientId: "C-2026-009",
+    actionType: "follow_up",
+    channel: "email",
+    title: "Review timber-informed follow-up",
+    prompt: "Draft a concise German follow-up that mentions the timber hook and asks only for cadastral number and desired start date.",
+    status: "scheduled",
+    safetyMode: "review_required",
+    approvalRequired: true
+  },
+  {
+    id: "SA-2026-002",
+    createdAt: "2026-05-20T12:15:00.000Z",
+    scheduledFor: "2026-05-30T09:00:00.000Z",
+    leadId: "L-2026-014",
+    clientId: "C-2026-009",
+    actionType: "research_check",
+    channel: "public_research",
+    title: "Check for new public client signals",
+    prompt: "After explicit user approval, review provided public links for new posts and create a draft personalization hook if relevant.",
+    status: "draft",
+    safetyMode: "review_required",
+    approvalRequired: true
+  },
+  {
+    id: "SA-2026-003",
+    createdAt: "2026-05-20T12:25:00.000Z",
+    scheduledFor: "2026-05-22T10:00:00.000Z",
+    leadId: "L-2026-016",
+    clientId: "C-2026-011",
+    actionType: "message_draft",
+    channel: "telegram",
+    title: "Draft RU Bauvoranfrage explanation",
+    prompt: "Prepare a warm Russian explanation of Bauvoranfrage, ask for address and plot number only, and wait for human review.",
+    status: "scheduled",
+    safetyMode: "review_required",
+    approvalRequired: true
   }
 ];
 

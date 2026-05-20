@@ -22,6 +22,8 @@ import {
   projectStatuses,
   researchStatuses,
   requestTypes,
+  scheduledActionStatuses,
+  scheduledActionTypes,
   taskStatuses,
   taskTypes
 } from "@reyzbikh/database";
@@ -202,6 +204,19 @@ export const crmResources: CrmResourceDefinition[] = [
     path: "action-plans",
     enumRules: [
       { field: "status", values: actionPlanStatuses },
+      { field: "safetyMode", values: playbookSafetyModes }
+    ],
+    relationshipRules: [
+      { field: "clientId", resource: "clients" },
+      { field: "leadId", resource: "leads" }
+    ]
+  },
+  {
+    name: "scheduled-actions",
+    path: "scheduled-actions",
+    enumRules: [
+      { field: "actionType", values: scheduledActionTypes },
+      { field: "status", values: scheduledActionStatuses },
       { field: "safetyMode", values: playbookSafetyModes }
     ],
     relationshipRules: [
