@@ -1,0 +1,26 @@
+{
+  "name": "reyzbikh-architekten-crm",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace apps/web",
+    "dev:api": "npm run dev --workspace apps/api",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run typecheck",
+    "db:generate": "npm run db:generate --workspace packages/database",
+    "db:migrate": "npm run db:migrate --workspace packages/database",
+    "db:seed": "npm run db:seed --workspace packages/database"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.10",
+    "eslint": "^9.17.0",
+    "typescript": "^5.7.2"
+  }
+}

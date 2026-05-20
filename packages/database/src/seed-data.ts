@@ -1,0 +1,471 @@
+import type {
+  ActivityDirection,
+  ActivityType,
+  ClientType,
+  ColdOutcome,
+  ContentStatus,
+  ContentType,
+  DocumentStatus,
+  DocumentType,
+  Language,
+  LeadOutcome,
+  LeadStatus,
+  LeadTemperature,
+  MilestoneStatus,
+  Priority,
+  ProjectPhase,
+  ProjectRole,
+  ProjectStatus,
+  RequestType,
+  TaskStatus,
+  TaskType
+} from "./enums";
+
+export type SampleClient = {
+  id: string;
+  createdDate: string;
+  name: string;
+  clientType: ClientType;
+  language: Language;
+  whatsapp?: string;
+  email?: string;
+  phone?: string;
+  address?: string;
+  source: string;
+  referredBy?: string;
+  notes?: string;
+};
+
+export type SampleLead = {
+  id: string;
+  clientId: string;
+  createdDate: string;
+  temperature: LeadTemperature;
+  requestType: RequestType;
+  urgency: Priority;
+  bgfM2?: number;
+  wohnflaecheM2?: number;
+  projectAddress?: string;
+  isStandard: boolean;
+  status: LeadStatus;
+  outcome: LeadOutcome;
+  rawInput?: string;
+  missingData?: string;
+  kpLink?: string;
+  kpSentDate?: string;
+  followupDate?: string;
+  projectId?: string;
+};
+
+export type SampleProject = {
+  id: string;
+  clientId: string;
+  leadId: string;
+  projectName: string;
+  projectAddress: string;
+  bgfM2: number;
+  wohnflaecheM2: number;
+  projectType: RequestType;
+  lphScope: string;
+  hasBauvoranfrage: boolean;
+  hasDenkmalschutz: boolean;
+  hasBefreiung: boolean;
+  totalNetEur: number;
+  totalGrossEur: number;
+  contractDate: string;
+  milestone1Status: MilestoneStatus;
+  milestone2Status: MilestoneStatus;
+  milestone3Status: MilestoneStatus;
+  currentPhase: ProjectPhase;
+  status: ProjectStatus;
+};
+
+export type SampleColdTarget = {
+  id: string;
+  companyName: string;
+  website: string;
+  region: string;
+  address?: string;
+  contactPerson?: string;
+  contactRole?: string;
+  email?: string;
+  phone?: string;
+  fitScore: number;
+  priority: Priority;
+  notesResearch: string;
+  currentTouch: number;
+  outcome: ColdOutcome;
+};
+
+export type SampleActivity = {
+  id: string;
+  createdAt: string;
+  activityDate: string;
+  relatedEntityType: string;
+  relatedEntityId: string;
+  clientId?: string;
+  leadId?: string;
+  projectId?: string;
+  targetId?: string;
+  caseId?: string;
+  activityType: ActivityType;
+  direction: ActivityDirection;
+  channel: string;
+  subject: string;
+  summary: string;
+  owner: string;
+};
+
+export type SampleTask = {
+  id: string;
+  createdAt: string;
+  dueDate: string;
+  owner: string;
+  relatedEntityType: string;
+  relatedEntityId: string;
+  clientId?: string;
+  leadId?: string;
+  projectId?: string;
+  targetId?: string;
+  caseId?: string;
+  taskType: TaskType;
+  priority: Priority;
+  title: string;
+  description: string;
+  sourceWorkflow: string;
+  status: TaskStatus;
+};
+
+export type SampleDocument = {
+  id: string;
+  createdAt: string;
+  documentDate: string;
+  documentType: DocumentType;
+  documentStatus: DocumentStatus;
+  title: string;
+  clientId?: string;
+  leadId?: string;
+  projectId?: string;
+  templateSource?: string;
+  fileLink?: string;
+  version: string;
+  language: Language;
+  amountNetEur?: number;
+  amountGrossEur?: number;
+  owner: string;
+};
+
+export type SampleProjectTeamMember = {
+  id: string;
+  createdAt: string;
+  projectId: string;
+  clientId: string;
+  personName: string;
+  role: ProjectRole;
+  email?: string;
+  activeFrom: string;
+};
+
+export type SampleContentCase = {
+  id: string;
+  createdAt: string;
+  caseDate: string;
+  sourceType: string;
+  clientId?: string;
+  leadId?: string;
+  projectId?: string;
+  contentType: ContentType;
+  coreIdea: string;
+  voiceTranscript?: string;
+  languageSource: Language;
+  recommendedChannels: string;
+  missingMaterials?: string;
+  status: ContentStatus;
+  owner: string;
+};
+
+export type SamplePriceRow = {
+  id: string;
+  year: number;
+  bgfFrom: number;
+  bgfTo: number;
+  wohnflaecheApprox: string;
+  lp13NetEur: number;
+  lp4NetEur: number;
+  totalNetEur: number;
+  vat19Eur: number;
+  totalGrossEur: number;
+};
+
+export const sampleClients: SampleClient[] = [
+  {
+    id: "C-2026-009",
+    createdDate: "2026-05-10",
+    name: "Fam. Mueller",
+    clientType: "private",
+    language: "DE",
+    whatsapp: "+49 170 000000",
+    email: "mueller@example.com",
+    source: "referral",
+    notes: "Standard EFH inquiry, prefers WhatsApp."
+  },
+  {
+    id: "C-2026-010",
+    createdDate: "2026-05-12",
+    name: "Hausbauhaus GmbH",
+    clientType: "bautraeger",
+    language: "DE",
+    email: "info@hausbauhaus.com",
+    phone: "+49 861 16619225",
+    source: "cold_outreach",
+    notes: "Bautraeger partner profile, likely manual pricing."
+  },
+  {
+    id: "C-2026-011",
+    createdDate: "2026-05-14",
+    name: "Fam. Ivanov",
+    clientType: "private",
+    language: "RU",
+    source: "referral",
+    notes: "Needs Bauvoranfrage clarification."
+  }
+];
+
+export const sampleLeads: SampleLead[] = [
+  {
+    id: "L-2026-014",
+    clientId: "C-2026-009",
+    createdDate: "2026-05-10",
+    temperature: "hot",
+    requestType: "efh_standard",
+    urgency: "high",
+    bgfM2: 145,
+    wohnflaecheM2: 110,
+    projectAddress: "Chiemgau, exact address pending",
+    isStandard: true,
+    status: "kp_sent",
+    outcome: "thinking",
+    rawInput: "Client wants EFH LP1-4 offer.",
+    missingData: "Cadastral number, full client address, desired start date",
+    kpLink: "DOC-2026-018",
+    kpSentDate: "2026-05-13",
+    followupDate: "2026-05-20"
+  },
+  {
+    id: "L-2026-015",
+    clientId: "C-2026-010",
+    createdDate: "2026-05-12",
+    temperature: "warm",
+    requestType: "bautraeger_mfh",
+    urgency: "high",
+    bgfM2: 310,
+    isStandard: false,
+    status: "kp_manual",
+    outcome: "unknown",
+    rawInput: "Bautraeger asks for LP1-4 partner support.",
+    missingData: "Scope, exact site, phasing, project complexity"
+  },
+  {
+    id: "L-2026-016",
+    clientId: "C-2026-011",
+    createdDate: "2026-05-14",
+    temperature: "warm",
+    requestType: "efh_bauvoranfrage",
+    urgency: "medium",
+    bgfM2: 128,
+    wohnflaecheM2: 96,
+    isStandard: false,
+    status: "needs_info",
+    outcome: "unknown",
+    rawInput: "Referral lead, needs feasibility check."
+  }
+];
+
+export const sampleProjects: SampleProject[] = [
+  {
+    id: "P-2026-004",
+    clientId: "C-2026-009",
+    leadId: "L-2026-014",
+    projectName: "Mueller EFH LP1-4",
+    projectAddress: "Chiemgau",
+    bgfM2: 145,
+    wohnflaecheM2: 110,
+    projectType: "efh_standard",
+    lphScope: "LP1-4",
+    hasBauvoranfrage: false,
+    hasDenkmalschutz: false,
+    hasBefreiung: false,
+    totalNetEur: 8380,
+    totalGrossEur: 9970,
+    contractDate: "2026-05-18",
+    milestone1Status: "paid",
+    milestone2Status: "not_due",
+    milestone3Status: "not_due",
+    currentPhase: "ecosystem",
+    status: "active"
+  }
+];
+
+export const samplePriceRows: SamplePriceRow[] = [
+  {
+    id: "PRICE-2026-010",
+    year: 2026,
+    bgfFrom: 145,
+    bgfTo: 149,
+    wohnflaecheApprox: "~109-112",
+    lp13NetEur: 5865,
+    lp4NetEur: 2515,
+    totalNetEur: 8380,
+    vat19Eur: 1590,
+    totalGrossEur: 9970
+  },
+  {
+    id: "PRICE-2026-011",
+    year: 2026,
+    bgfFrom: 150,
+    bgfTo: 154,
+    wohnflaecheApprox: "~113-116",
+    lp13NetEur: 5985,
+    lp4NetEur: 2565,
+    totalNetEur: 8550,
+    vat19Eur: 1625,
+    totalGrossEur: 10175
+  }
+];
+
+export const sampleColdTargets: SampleColdTarget[] = [
+  {
+    id: "T-2026-001",
+    companyName: "Projektbau Chiemgau GmbH",
+    website: "https://www.projektbau-chiemgau.de",
+    region: "Chiemgau",
+    address: "Stephanskirchen",
+    contactPerson: "Philipp Buerstlinger",
+    contactRole: "Geschaeftsfuehrer",
+    email: "info@projektbau-chiemgau.de",
+    phone: "+49 8036 3019520",
+    fitScore: 5,
+    priority: "high",
+    notesResearch: "Engineering and project development profile. Good fit for external LP1-4 planning capacity.",
+    currentTouch: 0,
+    outcome: "not_started"
+  },
+  {
+    id: "T-2026-002",
+    companyName: "Vario Wohnbau GmbH",
+    website: "https://www.vario-wohnbau.de",
+    region: "Chiemgau",
+    address: "Traunstein",
+    contactPerson: "Rolf Spar",
+    contactRole: "Geschaeftsfuehrer",
+    email: "info@vario-wohnbau.de",
+    phone: "+49 861 4025",
+    fitScore: 5,
+    priority: "high",
+    notesResearch: "Bautraeger for turnkey houses and apartments in Chiemgau.",
+    currentTouch: 0,
+    outcome: "not_started"
+  }
+];
+
+export const sampleActivities: SampleActivity[] = [
+  {
+    id: "ACT-2026-001",
+    createdAt: "2026-05-13T10:00:00.000Z",
+    activityDate: "2026-05-13",
+    relatedEntityType: "lead",
+    relatedEntityId: "L-2026-014",
+    clientId: "C-2026-009",
+    leadId: "L-2026-014",
+    activityType: "document_created",
+    direction: "internal",
+    channel: "system",
+    subject: "KP generated from Price Table",
+    summary: "Document DOC-2026-018 created from Angebot template. Human review required before send.",
+    owner: "Katya"
+  },
+  {
+    id: "ACT-2026-002",
+    createdAt: "2026-05-13T14:00:00.000Z",
+    activityDate: "2026-05-13",
+    relatedEntityType: "lead",
+    relatedEntityId: "L-2026-014",
+    clientId: "C-2026-009",
+    leadId: "L-2026-014",
+    activityType: "whatsapp",
+    direction: "outbound",
+    channel: "whatsapp",
+    subject: "KP sent via WhatsApp",
+    summary: "Marked by Katya. Follow-up task created for 7 days later.",
+    owner: "Katya"
+  }
+];
+
+export const sampleTasks: SampleTask[] = [
+  {
+    id: "TASK-2026-001",
+    createdAt: "2026-05-13T14:05:00.000Z",
+    dueDate: "2026-05-20",
+    owner: "Katya",
+    relatedEntityType: "lead",
+    relatedEntityId: "L-2026-014",
+    clientId: "C-2026-009",
+    leadId: "L-2026-014",
+    taskType: "follow_up",
+    priority: "high",
+    title: "Follow up Fam. Mueller",
+    description: "Check whether they want to proceed after KP.",
+    sourceWorkflow: "L01",
+    status: "open"
+  }
+];
+
+export const sampleDocuments: SampleDocument[] = [
+  {
+    id: "DOC-2026-018",
+    createdAt: "2026-05-13T10:00:00.000Z",
+    documentDate: "2026-05-13",
+    documentType: "honorarangebot",
+    documentStatus: "sent",
+    title: "Angebot LP1-4 Fam. Mueller",
+    clientId: "C-2026-009",
+    leadId: "L-2026-014",
+    templateSource: "KP_Template_LP1-4",
+    fileLink: "docs://offers/DOC-2026-018",
+    version: "v1",
+    language: "DE",
+    amountNetEur: 8380,
+    amountGrossEur: 9970,
+    owner: "Katya"
+  }
+];
+
+export const sampleProjectTeamMembers: SampleProjectTeamMember[] = [
+  {
+    id: "PT-2026-001",
+    createdAt: "2026-05-18T09:00:00.000Z",
+    projectId: "P-2026-004",
+    clientId: "C-2026-009",
+    personName: "Katya Reyzbikh",
+    role: "informed",
+    email: "ekaterina.reyzbikh@example.com",
+    activeFrom: "2026-05-18"
+  }
+];
+
+export const sampleContentCases: SampleContentCase[] = [
+  {
+    id: "CASE-2026-001",
+    createdAt: "2026-05-19T09:00:00.000Z",
+    caseDate: "2026-05-19",
+    sourceType: "project_observation",
+    projectId: "P-2026-004",
+    contentType: "technical_solution",
+    coreIdea: "How early BGF clarity prevents offer drift.",
+    languageSource: "RU",
+    recommendedChannels: "telegram_ru,linkedin_de",
+    missingMaterials: "Plan screenshot",
+    status: "idea",
+    owner: "Katya"
+  }
+];

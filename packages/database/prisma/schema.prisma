@@ -1,0 +1,334 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Client {
+  id           String   @id
+  createdDate DateTime
+  name         String
+  clientType   String
+  language     String
+  whatsapp     String?
+  email        String?
+  phone        String?
+  address      String?
+  source       String
+  referredBy   String?
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  leads       Lead[]
+  projects    Project[]
+  coldTargets ColdTarget[]
+  documents   Document[]
+  tasks       Task[]
+  activities  Activity[]
+  teamMembers ProjectTeamMember[]
+  content     ContentCase[]
+}
+
+model Lead {
+  id             String   @id
+  clientId       String
+  createdDate    DateTime
+  temperature    String
+  requestType    String
+  urgency        String
+  bgfM2          Float?
+  wohnflaecheM2  Float?
+  projectAddress String?
+  isStandard     Boolean
+  status         String
+  outcome        String
+  rawInput       String?
+  missingData    String?
+  kpLink         String?
+  kpSentDate     DateTime?
+  followupDate   DateTime?
+  projectId      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  client     Client      @relation(fields: [clientId], references: [id])
+  project    Project?
+  documents  Document[]
+  tasks      Task[]
+  activities Activity[]
+  content    ContentCase[]
+
+  @@index([clientId])
+  @@index([status])
+}
+
+model Project {
+  id                   String   @id
+  clientId             String
+  leadId               String   @unique
+  projectName          String
+  projectAddress       String
+  cadastralNr          String?
+  bgfM2                Float
+  wohnflaecheM2        Float
+  projectType          String
+  lphScope             String
+  hasBauvoranfrage     Boolean
+  hasDenkmalschutz     Boolean
+  hasBefreiung         Boolean
+  totalNetEur          Float
+  totalGrossEur        Float
+  contractDate         DateTime
+  contractLink         String?
+  milestone1Status     String
+  milestone2Status     String
+  milestone3Status     String
+  currentPhase         String
+  status               String
+  telegramGroupLink    String?
+  whatsappChatLink     String?
+  driveFolderLink      String?
+  hubstaffProjectLink  String?
+  analysisLink         String?
+  projectFolderStatus  String?
+  teamSetupStatus      String?
+  workspaceReadyDate   DateTime?
+  notes                String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  client      Client              @relation(fields: [clientId], references: [id])
+  lead        Lead                @relation(fields: [leadId], references: [id])
+  documents   Document[]
+  tasks       Task[]
+  activities  Activity[]
+  teamMembers ProjectTeamMember[]
+  content     ContentCase[]
+
+  @@index([clientId])
+  @@index([status])
+}
+
+model PriceRow {
+  id                 String @id
+  year               Int
+  bgfFrom            Float
+  bgfTo              Float
+  wohnflaecheApprox  String
+  lp13NetEur         Float
+  lp4NetEur          Float
+  totalNetEur        Float
+  vat19Eur           Float
+  totalGrossEur      Float
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([year, bgfFrom, bgfTo])
+}
+
+model ColdTarget {
+  id              String   @id
+  clientId        String?
+  companyName     String
+  website         String
+  region          String
+  address         String?
+  contactPerson   String?
+  contactRole     String?
+  email           String?
+  phone           String?
+  linkedinUrl     String?
+  fitScore        Float
+  priority        String
+  notesResearch   String
+  assignedDate    DateTime?
+  currentTouch    Int
+  nextActionDate  DateTime?
+  nextActionType  String?
+  lastTouchDate   DateTime?
+  lastResponse    String?
+  outcome         String
+  nextReviewDate  DateTime?
+  archivedLetters String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  client     Client?    @relation(fields: [clientId], references: [id])
+  tasks      Task[]
+  activities Activity[]
+
+  @@index([priority])
+  @@index([outcome])
+}
+
+model Activity {
+  id                String   @id
+  createdAt         DateTime
+  activityDate      DateTime
+  relatedEntityType String
+  relatedEntityId   String
+  clientId          String?
+  leadId            String?
+  projectId         String?
+  targetId          String?
+  caseId            String?
+  activityType      String
+  direction         String
+  channel           String
+  subject           String
+  summary           String
+  owner             String
+  source            String?
+  documentId        String?
+  nextTaskId        String?
+  status            String?
+  externalLink      String?
+  rawInput          String?
+  notes             String?
+
+  client   Client?      @relation(fields: [clientId], references: [id])
+  lead     Lead?        @relation(fields: [leadId], references: [id])
+  project  Project?     @relation(fields: [projectId], references: [id])
+  target   ColdTarget?  @relation(fields: [targetId], references: [id])
+  content  ContentCase? @relation(fields: [caseId], references: [id])
+  document Document?    @relation(fields: [documentId], references: [id])
+
+  @@index([relatedEntityType, relatedEntityId])
+  @@index([activityDate])
+}
+
+model Task {
+  id                String   @id
+  createdAt         DateTime
+  dueDate           DateTime
+  owner             String
+  relatedEntityType String
+  relatedEntityId   String
+  clientId          String?
+  leadId            String?
+  projectId         String?
+  targetId          String?
+  caseId            String?
+  taskType          String
+  priority          String
+  title             String
+  description       String
+  sourceWorkflow    String
+  status            String
+  completedAt       DateTime?
+  nextAction        String?
+  calendarEventLink String?
+  reminderChannel   String?
+  notes             String?
+
+  client  Client?      @relation(fields: [clientId], references: [id])
+  lead    Lead?        @relation(fields: [leadId], references: [id])
+  project Project?     @relation(fields: [projectId], references: [id])
+  target  ColdTarget?  @relation(fields: [targetId], references: [id])
+  content ContentCase? @relation(fields: [caseId], references: [id])
+
+  @@index([dueDate])
+  @@index([status])
+}
+
+model Document {
+  id             String   @id
+  createdAt      DateTime
+  documentDate   DateTime
+  documentType   String
+  documentStatus String
+  title          String
+  clientId       String?
+  leadId         String?
+  projectId      String?
+  targetId       String?
+  caseId         String?
+  templateSource String?
+  fileLink       String?
+  version        String
+  language       String
+  amountNetEur   Float?
+  amountGrossEur Float?
+  sentDate       DateTime?
+  signedDate     DateTime?
+  submittedDate  DateTime?
+  validUntil     DateTime?
+  owner          String
+  notes          String?
+
+  client     Client?      @relation(fields: [clientId], references: [id])
+  lead       Lead?        @relation(fields: [leadId], references: [id])
+  project    Project?     @relation(fields: [projectId], references: [id])
+  content    ContentCase? @relation(fields: [caseId], references: [id])
+  activities Activity[]
+
+  @@index([documentType])
+  @@index([documentStatus])
+}
+
+model ProjectTeamMember {
+  id                   String   @id
+  createdAt            DateTime
+  projectId            String
+  clientId             String
+  personName           String
+  role                 String
+  telegramUsername     String?
+  email                String?
+  phone                String?
+  accessLevel          String?
+  driveAccessStatus    String?
+  telegramAccessStatus String?
+  hubstaffAccessStatus String?
+  activeFrom           DateTime
+  activeUntil          DateTime?
+  notes                String?
+
+  project Project @relation(fields: [projectId], references: [id])
+  client  Client  @relation(fields: [clientId], references: [id])
+
+  @@index([projectId])
+  @@index([role])
+}
+
+model ContentCase {
+  id                  String   @id
+  createdAt           DateTime
+  caseDate            DateTime
+  sourceType          String
+  sourceLink          String?
+  clientId            String?
+  leadId              String?
+  projectId           String?
+  contentType         String
+  coreIdea            String
+  voiceTranscript     String?
+  languageSource      String
+  recommendedChannels String
+  missingMaterials    String?
+  instagramStatus     String?
+  threadsStatus       String?
+  telegramStatus      String?
+  linkedinStatus      String?
+  instagramLink       String?
+  threadsLink         String?
+  telegramLink        String?
+  linkedinLink        String?
+  owner               String
+  status              String
+  notes               String?
+
+  client     Client?    @relation(fields: [clientId], references: [id])
+  lead       Lead?      @relation(fields: [leadId], references: [id])
+  project    Project?   @relation(fields: [projectId], references: [id])
+  documents  Document[]
+  tasks      Task[]
+  activities Activity[]
+
+  @@index([status])
+  @@index([contentType])
+}
