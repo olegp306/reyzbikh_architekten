@@ -390,7 +390,7 @@ button.primary {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  overflow: hidden;
+  overflow: auto;
 }
 
 .panel-head {
@@ -860,6 +860,10 @@ tr.selected {
     padding: 14px 18px;
   }
 
+  .page-title {
+    min-width: min(100%, 360px);
+  }
+
   .mobile-nav-select {
     display: block;
     min-width: 180px;
@@ -879,9 +883,48 @@ tr.selected {
 }
 
 @media (max-width: 720px) {
+  body {
+    background: var(--bg);
+  }
+
+  .topbar {
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .page-title h1 {
+    font-size: 20px;
+  }
+
+  .page-title p {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .header-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .header-actions button,
+  .header-actions .sync-state {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .workspace {
+    padding: 14px 12px 20px;
+    gap: 12px;
+  }
+
   .form-grid,
   .kpis {
     grid-template-columns: 1fr;
+  }
+
+  .kpi {
+    padding: 14px;
   }
 
   .form-wide {
@@ -895,22 +938,55 @@ tr.selected {
   .panel-head {
     align-items: stretch;
     flex-direction: column;
+    padding: 14px;
   }
 
   .table-tools {
     justify-content: flex-start;
+    gap: 8px;
   }
 
-  .lead-search {
-    width: 100%;
-  }
-
-  .lead-sort {
+  .lead-search,
+  .lead-sort,
+  .task-date-filter,
+  .task-owner-filter,
+  .document-type-filter,
+  .document-lead-filter,
+  .content-type-filter,
+  .content-owner-filter,
+  .price-year-filter,
+  .price-bgf-filter {
     width: 100%;
   }
 
   .mobile-nav-select {
     width: 100%;
+    min-height: 42px;
+    font-weight: 700;
+  }
+
+  table {
+    font-size: 12px;
+  }
+
+  th,
+  td {
+    padding: 10px;
+  }
+
+  .entity-top,
+  .import-summary {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tabs {
+    overflow-x: auto;
+    padding: 0 10px;
+  }
+
+  .tab {
+    white-space: nowrap;
   }
 }
 
