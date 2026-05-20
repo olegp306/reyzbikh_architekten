@@ -26,6 +26,7 @@ import {
 import { createLeadDetailTabCounts, filterLeadDetailEvents, leadDetailTabs, type LeadDetailTab } from "./data/lead-detail-tabs";
 import { createContentExportPath, loadContentListViewModel, type ContentListQuery, type ContentListViewModel } from "./data/api-content";
 import { createDocumentExportPath, loadDocumentListViewModel, type DocumentListQuery, type DocumentListViewModel } from "./data/api-documents";
+import { loadPriceTableViewModel, type PriceTableQuery, type PriceTableViewModel } from "./data/api-price-table";
 import { createTaskExportPath, loadTaskQueueViewModel, type TaskQueueQuery, type TaskQueueViewModel } from "./data/api-tasks";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
 import { createLeadLoadingLabel, createRequestSequencer, leadSearchDebounceMs, loadingLeadRowsLabel } from "./data/request-state";
@@ -77,6 +78,13 @@ const fallbackContentList: ContentListViewModel = {
   total: 0,
   ideaTotal: 0,
   reviewTotal: 0
+};
+
+const fallbackPriceTable: PriceTableViewModel = {
+  rows: [],
+  total: 0,
+  minNet: "-",
+  maxGross: "-"
 };
 
 const defaultLeadForm: CreateLeadInput = {
@@ -152,6 +160,10 @@ export function App() {
   const [contentStatusFilter, setContentStatusFilter] = useState("");
   const [contentTypeFilter, setContentTypeFilter] = useState("");
   const [contentOwnerFilter, setContentOwnerFilter] = useState("");
+  const [priceTable, setPriceTable] = useState<PriceTableViewModel>(fallbackPriceTable);
+  const [priceTableState, setPriceTableState] = useState<SyncState>("loading");
+  const [priceTableYear, setPriceTableYear] = useState("2026");
+  const [priceTableBgf, setPriceTableBgf] = useState("");
   const [selectedLeadId, setSelectedLeadId] = useState("L-2026-014");
   const [isNewLeadOpen, setIsNewLeadOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
@@ -192,6 +204,8 @@ export function App() {
         ? documentListState
         : activeNavigation === "Content"
           ? contentListState
+          : activeNavigation === "Price Table"
+            ? priceTableState
           : syncState;
 
   function createTaskQueueQuery(): TaskQueueQuery {
@@ -216,6 +230,13 @@ export function App() {
       status: contentStatusFilter || undefined,
       contentType: contentTypeFilter || undefined,
       owner: contentOwnerFilter || undefined
+    };
+  }
+
+  function createPriceTableQuery(): PriceTableQuery {
+    return {
+      year: priceTableYear ? Number(priceTableYear) : undefined,
+      bgfM2: priceTableBgf ? Number(priceTableBgf) : undefined
     };
   }
 
@@ -351,6 +372,28 @@ export function App() {
       active = false;
     };
   }, [contentOwnerFilter, contentStatusFilter, contentTypeFilter]);
+
+  useEffect(() => {
+    let active = true;
+    setPriceTableState("loading");
+
+    loadPriceTableViewModel(createPriceTableQuery())
+      .then((nextPriceTable) => {
+        if (active) {
+          setPriceTable(nextPriceTable);
+          setPriceTableState("loaded");
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setPriceTableState("error");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [priceTableBgf, priceTableYear]);
 
   function updateLeadForm(field: keyof CreateLeadInput, value: string | boolean | number | undefined) {
     setLeadForm((current) => ({ ...current, [field]: value }));
@@ -531,7 +574,7 @@ export function App() {
             ))}
           </select>
           <div className="header-actions">
-            {activeNavigation === "Tasks" || activeNavigation === "Documents" || activeNavigation === "Content" ? (
+            {activeNavigation === "Tasks" || activeNavigation === "Documents" || activeNavigation === "Content" || activeNavigation === "Price Table" ? (
               <span className={`sync-state ${sectionSyncState}`}>{syncStateLabel(sectionSyncState)}</span>
             ) : (
               <>
@@ -997,6 +1040,94 @@ export function App() {
                       <tr>
                         <td className="empty-row" colSpan={4}>
                           {contentListState === "loading" ? "Loading content cases..." : "No content cases match this view."}
+                        </td>
+                      </tr>
+                    ) : null}
+                  </tbody>
+                </table>
+              </section>
+            </>
+          ) : activeNavigation === "Price Table" ? (
+            <>
+              <div className="kpis price-kpis">
+                <div className="kpi">
+                  <div className="label">Price rows</div>
+                  <div className="value">{priceTable.total}</div>
+                  <div className="hint">Current filtered set</div>
+                </div>
+                <div className="kpi">
+                  <div className="label">Min netto</div>
+                  <div className="value">{priceTable.minNet}</div>
+                  <div className="hint">LP1-4 baseline</div>
+                </div>
+                <div className="kpi">
+                  <div className="label">Max brutto</div>
+                  <div className="value">{priceTable.maxGross}</div>
+                  <div className="hint">Client-facing estimate</div>
+                </div>
+              </div>
+
+              <section className="panel price-table-panel">
+                <div className="panel-head">
+                  <div>
+                    <h2>Price Table</h2>
+                    <span className="table-summary">{priceTable.total} rows</span>
+                  </div>
+                  <div className="table-tools">
+                    <input
+                      aria-label="Price year"
+                      className="lead-search price-year-filter"
+                      onChange={(event) => setPriceTableYear(event.target.value)}
+                      placeholder="Year"
+                      value={priceTableYear}
+                    />
+                    <input
+                      aria-label="Price BGF"
+                      className="lead-search price-bgf-filter"
+                      onChange={(event) => setPriceTableBgf(event.target.value)}
+                      placeholder="BGF m2"
+                      value={priceTableBgf}
+                    />
+                    <button
+                      className="ghost"
+                      disabled={priceTableYear === "2026" && !priceTableBgf}
+                      onClick={() => {
+                        setPriceTableYear("2026");
+                        setPriceTableBgf("");
+                      }}
+                      type="button"
+                    >
+                      Reset
+                    </button>
+                    <span className={`sync-state ${priceTableState}`}>{syncStateLabel(priceTableState)}</span>
+                  </div>
+                </div>
+                <table>
+                  <thead>
+                    <tr>
+                      <th className="col-price-range">BGF</th>
+                      <th>Wohnflaeche</th>
+                      <th>LP1-3</th>
+                      <th>LP4</th>
+                      <th>Total netto</th>
+                      <th>Total brutto</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {priceTable.rows.map((priceRow) => (
+                      <tr key={priceRow.id}>
+                        <td>{priceRow.bgfRange}</td>
+                        <td>{priceRow.wohnflaecheApprox}</td>
+                        <td>{priceRow.lp13Net}</td>
+                        <td>{priceRow.lp4Net}</td>
+                        <td>{priceRow.totalNet}</td>
+                        <td>{priceRow.totalGross}</td>
+                      </tr>
+                    ))}
+                    {priceTable.rows.length === 0 ? (
+                      <tr>
+                        <td className="empty-row" colSpan={6}>
+                          {priceTableState === "loading" ? "Loading price rows..." : "No price rows match this view."}
                         </td>
                       </tr>
                     ) : null}

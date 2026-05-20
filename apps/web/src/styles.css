@@ -323,6 +323,10 @@ button.primary {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.price-kpis {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .kpi {
   background: var(--panel);
   border: 1px solid var(--line);
@@ -536,6 +540,10 @@ tr.selected {
   min-width: 720px;
 }
 
+.price-table-panel table {
+  min-width: 760px;
+}
+
 .col-task-due {
   width: 120px;
 }
@@ -560,6 +568,10 @@ tr.selected {
   width: 116px;
 }
 
+.col-price-range {
+  width: 126px;
+}
+
 .task-date-filter {
   width: 152px;
 }
@@ -582,6 +594,14 @@ tr.selected {
 
 .content-owner-filter {
   width: 150px;
+}
+
+.price-year-filter {
+  width: 104px;
+}
+
+.price-bgf-filter {
+  width: 124px;
 }
 
 .task-queue-message {
