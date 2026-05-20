@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LeadRow } from "./sample-crm";
-import { filterLeadRows, leadFilterOptions } from "./lead-filters";
+import { filterLeadRows, leadFilterOptions, searchLeadRows } from "./lead-filters";
 
 const rows: LeadRow[] = [
   {
@@ -56,5 +56,21 @@ describe("lead filters", () => {
 
   it("exposes the approved filter order", () => {
     expect(leadFilterOptions).toEqual(["All", "KP sent", "Needs info", "Manual price", "Won"]);
+  });
+
+  it("searches by id, client, and request text without case sensitivity", () => {
+    const searchableRows: LeadRow[] = [
+      { ...rows[0]!, id: "L-2026-014", client: "Fam. Mueller", request: "EFH standard" },
+      { ...rows[1]!, id: "L-2026-015", client: "Hausbauhaus GmbH", request: "Bautraeger MFH" },
+      { ...rows[2]!, id: "L-2026-016", client: "Fam. Ivanov", request: "EFH Bauvoranfrage" }
+    ];
+
+    expect(searchLeadRows(searchableRows, "mueller").map((lead) => lead.id)).toEqual(["L-2026-014"]);
+    expect(searchLeadRows(searchableRows, "015").map((lead) => lead.id)).toEqual(["L-2026-015"]);
+    expect(searchLeadRows(searchableRows, "bauvoranfrage").map((lead) => lead.id)).toEqual(["L-2026-016"]);
+  });
+
+  it("keeps all rows for blank search text", () => {
+    expect(searchLeadRows(rows, "   ").map((lead) => lead.id)).toEqual(["L-1", "L-2", "L-3"]);
   });
 });

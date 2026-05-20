@@ -314,6 +314,26 @@ button.primary {
   margin: 0;
 }
 
+.table-tools {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.lead-search {
+  width: min(260px, 100%);
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
 .filters {
   display: flex;
   gap: 8px;
@@ -601,6 +621,19 @@ tr.selected {
 
   .status-editor {
     grid-template-columns: 1fr;
+  }
+
+  .panel-head {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .table-tools {
+    justify-content: flex-start;
+  }
+
+  .lead-search {
+    width: 100%;
   }
 }
 

@@ -17,3 +17,15 @@ export function filterLeadRows(rows: LeadRow[], filter: LeadFilter): LeadRow[] {
 
   return rows.filter((row) => row.status === filterStatus[filter]);
 }
+
+export function searchLeadRows(rows: LeadRow[], searchText: string): LeadRow[] {
+  const query = searchText.trim().toLocaleLowerCase();
+
+  if (!query) {
+    return rows;
+  }
+
+  return rows.filter((row) =>
+    [row.id, row.client, row.request].some((value) => value.toLocaleLowerCase().includes(query))
+  );
+}

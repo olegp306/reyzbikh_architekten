@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createLead, loadCrmViewModelForLead, updateLead, type CreateLeadInput, type CrmViewModel } from "./data/api-crm";
-import { filterLeadRows, leadFilterOptions, type LeadFilter } from "./data/lead-filters";
+import { filterLeadRows, leadFilterOptions, searchLeadRows, type LeadFilter } from "./data/lead-filters";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
 
 const navigation = ["Leads", "Clients", "Projects", "Cold Targets", "Activities", "Tasks", "Documents", "Content", "Price Table"];
@@ -51,7 +51,9 @@ export function App() {
   const [statusSaveState, setStatusSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [statusMessage, setStatusMessage] = useState("");
   const [activeFilter, setActiveFilter] = useState<LeadFilter>("All");
-  const visibleLeadRows = filterLeadRows(viewModel.leadRows, activeFilter);
+  const [leadSearch, setLeadSearch] = useState("");
+  const filteredLeadRows = filterLeadRows(viewModel.leadRows, activeFilter);
+  const visibleLeadRows = searchLeadRows(filteredLeadRows, leadSearch);
 
   function refreshCrmViewModel() {
     return loadCrmViewModelForLead(selectedLeadId)
@@ -265,17 +267,26 @@ export function App() {
             <section className="panel">
               <div className="panel-head">
                 <h2>Lead pipeline</h2>
-                <div className="filters">
-                  {leadFilterOptions.map((filter) => (
-                    <button
-                      className={filter === activeFilter ? "pill active" : "pill"}
-                      key={filter}
-                      onClick={() => setActiveFilter(filter)}
-                      type="button"
-                    >
-                      {filter}
-                    </button>
-                  ))}
+                <div className="table-tools">
+                  <input
+                    aria-label="Search leads"
+                    className="lead-search"
+                    onChange={(event) => setLeadSearch(event.target.value)}
+                    placeholder="Search ID, client, request"
+                    value={leadSearch}
+                  />
+                  <div className="filters">
+                    {leadFilterOptions.map((filter) => (
+                      <button
+                        className={filter === activeFilter ? "pill active" : "pill"}
+                        key={filter}
+                        onClick={() => setActiveFilter(filter)}
+                        type="button"
+                      >
+                        {filter}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
               <table>
