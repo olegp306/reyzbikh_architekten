@@ -19,6 +19,7 @@ import {
   playbookStatuses,
   priorities,
   projectPhases,
+  projectRoles,
   projectStatuses,
   researchStatuses,
   requestTypes,
@@ -86,6 +87,15 @@ export const crmResources: CrmResourceDefinition[] = [
     relationshipRules: [
       { field: "clientId", resource: "clients" },
       { field: "leadId", resource: "leads" }
+    ]
+  },
+  {
+    name: "project-team-members",
+    path: "project-team-members",
+    enumRules: [{ field: "role", values: projectRoles }],
+    relationshipRules: [
+      { field: "clientId", resource: "clients" },
+      { field: "projectId", resource: "projects" }
     ]
   },
   {

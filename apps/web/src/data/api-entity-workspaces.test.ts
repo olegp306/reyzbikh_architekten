@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   coldTouchActions,
+  assignProjectTeamMember,
   convertColdTarget,
   createEntityWorkspaceViewModelFromApi,
   loadEntityWorkspaceViewModel,
@@ -205,5 +206,35 @@ describe("entity workspace view models", () => {
       method: "POST"
     });
     expect(result.item.workspaceChecklist).toBe("0 open setup tasks");
+  });
+
+  it("assigns project team members through the CRM API workflow", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 201,
+      json: async () => ({
+        item: { id: "PT-P-L-2026-016-main_architect", role: "main_architect" },
+        project: { id: "P-L-2026-016", currentPhase: "client_onboarding" }
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await assignProjectTeamMember("P-L-2026-016", {
+      personName: "Katya Reyzbikh",
+      role: "main_architect",
+      email: "katya@example.com"
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/projects/P-L-2026-016/team-members", {
+      body: JSON.stringify({
+        personName: "Katya Reyzbikh",
+        role: "main_architect",
+        email: "katya@example.com"
+      }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST"
+    });
+    expect(result.item.role).toBe("main_architect");
+    expect(result.project.currentPhase).toBe("client_onboarding");
   });
 });

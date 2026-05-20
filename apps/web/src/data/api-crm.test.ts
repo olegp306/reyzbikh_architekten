@@ -11,6 +11,7 @@ import {
   createTaskPlanFromPrompt,
   importCrmJson,
   loadCrmViewModelForLead,
+  sendKp,
   updateLead
 } from "./api-crm";
 
@@ -832,6 +833,27 @@ describe("API CRM view model", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/leads/L-2026-014/generate-kp", { method: "POST" });
     expect(result.item.documentStatus).toBe("draft");
     expect(result.lead.status).toBe("kp_draft_created");
+  });
+
+  it("marks KP documents as sent through the CRM API workflow", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        lead: { id: "L-2026-014", status: "kp_sent" },
+        document: { id: "DOC-KP-SENT-L-2026-014-2026-05-20", documentStatus: "sent" }
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await sendKp("L-2026-014", "whatsapp");
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/leads/L-2026-014/send-kp", {
+      body: JSON.stringify({ channel: "whatsapp" }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST"
+    });
+    expect(result.lead.status).toBe("kp_sent");
+    expect(result.document?.documentStatus).toBe("sent");
   });
 
   it("throws readable CRM API errors when update fails", async () => {

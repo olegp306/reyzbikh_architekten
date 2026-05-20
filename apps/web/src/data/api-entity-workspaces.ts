@@ -74,6 +74,23 @@ export type SaveProjectWorkspaceLinksResult = {
   };
 };
 
+export type AssignProjectTeamMemberInput = {
+  personName: string;
+  role: string;
+  email?: string;
+};
+
+export type AssignProjectTeamMemberResult = {
+  item: {
+    id: string;
+    role: string;
+  };
+  project: {
+    id: string;
+    currentPhase?: string;
+  };
+};
+
 export const coldTouchActions = [
   { channel: "email", label: "Email" },
   { channel: "linkedin", label: "LinkedIn" },
@@ -242,4 +259,21 @@ export async function saveProjectWorkspaceLinks(
   }
 
   return response.json() as Promise<SaveProjectWorkspaceLinksResult>;
+}
+
+export async function assignProjectTeamMember(
+  id: string,
+  input: AssignProjectTeamMemberInput
+): Promise<AssignProjectTeamMemberResult> {
+  const response = await fetch(`/api/projects/${id}/team-members`, {
+    body: JSON.stringify(input),
+    headers: { "Content-Type": "application/json" },
+    method: "POST"
+  });
+
+  if (!response.ok) {
+    throw new Error(`CRM API request failed: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json() as Promise<AssignProjectTeamMemberResult>;
 }

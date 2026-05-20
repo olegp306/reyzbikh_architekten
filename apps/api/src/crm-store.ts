@@ -11,6 +11,7 @@ import {
   samplePlaybooks,
   samplePriceRows,
   sampleProjects,
+  sampleProjectTeamMembers,
   sampleResearchNotes,
   sampleScheduledActions,
   sampleTasks
@@ -26,6 +27,7 @@ export type ResourceName =
   | "clients"
   | "leads"
   | "projects"
+  | "project-team-members"
   | "price-table"
   | "cold-targets"
   | "activities"
@@ -45,6 +47,7 @@ const seedData: Record<ResourceName, CrmRecord[]> = {
   clients: sampleClients as CrmRecord[],
   leads: sampleLeads as CrmRecord[],
   projects: sampleProjects as CrmRecord[],
+  "project-team-members": sampleProjectTeamMembers as CrmRecord[],
   "price-table": samplePriceRows as CrmRecord[],
   "cold-targets": sampleColdTargets as CrmRecord[],
   activities: sampleActivities as CrmRecord[],

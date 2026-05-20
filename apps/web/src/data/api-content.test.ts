@@ -5,6 +5,7 @@ import {
   createContentListViewModelFromApi,
   loadContentListViewModel,
   publishContentCase,
+  scheduleContentCase,
   submitContentCaseForReview
 } from "./api-content";
 
@@ -141,5 +142,26 @@ describe("API content list view model", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/content/CASE-2026-001/submit-review", { method: "POST" });
     expect(result.item.status).toBe("review");
     expect(result.task.status).toBe("open");
+  });
+
+  it("schedules content cases through the CRM API workflow", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        item: { id: "CASE-2026-001", status: "scheduled", scheduledFor: "2026-05-24" },
+        task: { id: "TASK-CONTENT-PUBLISH-CASE-2026-001", status: "open" }
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await scheduleContentCase("CASE-2026-001", "2026-05-24", "linkedin_de");
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/content/CASE-2026-001/schedule", {
+      body: JSON.stringify({ scheduledFor: "2026-05-24", channel: "linkedin_de" }),
+      headers: { "Content-Type": "application/json" },
+      method: "POST"
+    });
+    expect(result.item.status).toBe("scheduled");
+    expect(result.task.id).toBe("TASK-CONTENT-PUBLISH-CASE-2026-001");
   });
 });

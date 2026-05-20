@@ -10,6 +10,7 @@ import {
   completeTask,
   importCrmJson,
   loadCrmViewModelForLead,
+  sendKp,
   updateLead,
   type CreateLeadInput,
   type CrmViewModel,
@@ -34,6 +35,7 @@ import {
   createContentExportPath,
   loadContentListViewModel,
   publishContentCase,
+  scheduleContentCase,
   submitContentCaseForReview,
   type ContentListQuery,
   type ContentListViewModel
@@ -41,6 +43,7 @@ import {
 import { createDocumentExportPath, loadDocumentListViewModel, type DocumentListQuery, type DocumentListViewModel } from "./data/api-documents";
 import {
   coldTouchActions,
+  assignProjectTeamMember,
   convertColdTarget,
   loadEntityWorkspaceViewModel,
   logColdTargetTouch,
@@ -754,6 +757,25 @@ export function App() {
     }
   }
 
+  async function handleAssignProjectLead(projectId: string) {
+    setTargetConversionState("saving");
+    setTargetConversionMessage("");
+
+    try {
+      const result = await assignProjectTeamMember(projectId, {
+        personName: "Katya Reyzbikh",
+        role: "main_architect",
+        email: "katya@example.com"
+      });
+      await refreshEntityWorkspace("projects");
+      setTargetConversionState("saved");
+      setTargetConversionMessage(`${result.item.role} assigned to ${result.project.id}`);
+    } catch (error) {
+      setTargetConversionState("error");
+      setTargetConversionMessage(error instanceof Error ? error.message : "Could not assign project role");
+    }
+  }
+
   function updateLeadForm(field: keyof CreateLeadInput, value: string | boolean | number | undefined) {
     setLeadForm((current) => ({ ...current, [field]: value }));
   }
@@ -895,6 +917,23 @@ export function App() {
     }
   }
 
+  async function handleScheduleContentCase(contentCaseId: string) {
+    setContentSaveState("saving");
+    setContentSaveMessage("");
+
+    try {
+      const scheduledFor = new Date(Date.now() + 4 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const result = await scheduleContentCase(contentCaseId, scheduledFor, "linkedin_de");
+      await refreshContentList();
+      await refreshTaskQueue();
+      setContentSaveState("saved");
+      setContentSaveMessage(`${result.item.id} scheduled for ${scheduledFor}`);
+    } catch (error) {
+      setContentSaveState("error");
+      setContentSaveMessage(error instanceof Error ? error.message : "Could not schedule content case");
+    }
+  }
+
   async function handleCreateLead(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormStatus("saving");
@@ -946,6 +985,22 @@ export function App() {
     } catch (error) {
       setStatusSaveState("error");
       setStatusMessage(error instanceof Error ? error.message : "Could not generate KP draft");
+    }
+  }
+
+  async function handleSendKp() {
+    setStatusSaveState("saving");
+    setStatusMessage("");
+
+    try {
+      const result = await sendKp(viewModel.selectedLead.id, "whatsapp");
+      await refreshCrmViewModel();
+      setActiveDetailTab("Tasks");
+      setStatusSaveState("saved");
+      setStatusMessage(`${result.lead.id} marked KP sent`);
+    } catch (error) {
+      setStatusSaveState("error");
+      setStatusMessage(error instanceof Error ? error.message : "Could not mark KP sent");
     }
   }
 
@@ -1505,6 +1560,9 @@ export function App() {
                             <button disabled={targetConversionState === "saving"} onClick={() => handleSaveProjectWorkspaceLinks(row.id)} type="button">
                               {targetConversionState === "saving" ? "Saving..." : "Save Links"}
                             </button>
+                            <button disabled={targetConversionState === "saving"} onClick={() => handleAssignProjectLead(row.id)} type="button">
+                              {targetConversionState === "saving" ? "Assigning..." : "Assign Lead"}
+                            </button>
                           </td>
                         ) : entityWorkspaceName === "cold-targets" ? (
                           <td className="row-actions">
@@ -1922,6 +1980,13 @@ export function App() {
                             type="button"
                           >
                             {contentSaveState === "saving" ? "Submitting..." : "Submit Review"}
+                          </button>
+                          <button
+                            disabled={contentSaveState === "saving" || contentCase.status === "scheduled" || contentCase.status === "published"}
+                            onClick={() => handleScheduleContentCase(contentCase.id)}
+                            type="button"
+                          >
+                            {contentSaveState === "saving" ? "Scheduling..." : "Schedule"}
                           </button>
                           <button
                             disabled={contentSaveState === "saving" || contentCase.status === "published"}
@@ -2455,6 +2520,9 @@ export function App() {
                   </button>
                   <button disabled={statusSaveState === "saving"} onClick={handleGenerateKpDraft} type="button">
                     {statusSaveState === "saving" ? "Drafting..." : "Generate KP Draft"}
+                  </button>
+                  <button disabled={statusSaveState === "saving" || viewModel.selectedLead.statusValue === "kp_sent"} onClick={handleSendKp} type="button">
+                    {statusSaveState === "saving" ? "Sending..." : "Mark KP Sent"}
                   </button>
                   {statusMessage ? <span className={`form-message ${statusSaveState}`}>{statusMessage}</span> : null}
                 </div>

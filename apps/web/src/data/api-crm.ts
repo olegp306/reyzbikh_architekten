@@ -104,6 +104,18 @@ export type GenerateKpDraftResult = {
   };
 };
 
+export type SendKpResult = {
+  lead: {
+    id: string;
+    status: string;
+    followupDate?: string;
+  };
+  document?: {
+    id: string;
+    documentStatus: string;
+  };
+};
+
 export type ApproveActionPlanInput = {
   dueDate?: string;
 };
@@ -580,6 +592,20 @@ export async function generateKpDraft(id: string): Promise<GenerateKpDraftResult
   }
 
   return response.json() as Promise<GenerateKpDraftResult>;
+}
+
+export async function sendKp(id: string, channel = "system"): Promise<SendKpResult> {
+  const response = await fetch(`/api/leads/${id}/send-kp`, {
+    body: JSON.stringify({ channel }),
+    headers: { "Content-Type": "application/json" },
+    method: "POST"
+  });
+
+  if (!response.ok) {
+    throw await createApiError(response);
+  }
+
+  return response.json() as Promise<SendKpResult>;
 }
 
 export async function createActionPlanFromPrompt(leadId: string, prompt: string): Promise<ActionPlanPromptResult> {

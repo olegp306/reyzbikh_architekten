@@ -176,6 +176,43 @@ describe("CRM API", () => {
     vi.useRealTimers();
   });
 
+  it("schedules a reviewed content case and creates a publication task", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-20T17:00:00.000Z"));
+    const isolatedApp = createApp();
+
+    await request(isolatedApp).post("/api/content/CASE-2026-001/submit-review").send();
+    const response = await request(isolatedApp).post("/api/content/CASE-2026-001/schedule").send({
+      scheduledFor: "2026-05-24",
+      channel: "linkedin_de"
+    });
+    const tasks = await request(isolatedApp).get("/api/tasks?caseId=CASE-2026-001&limit=100");
+
+    expect(response.status).toBe(200);
+    expect(response.body.item).toMatchObject({
+      id: "CASE-2026-001",
+      status: "scheduled",
+      scheduledFor: "2026-05-24",
+      scheduledChannel: "linkedin_de"
+    });
+    expect(response.body.task).toMatchObject({
+      id: "TASK-CONTENT-PUBLISH-CASE-2026-001",
+      taskType: "publish",
+      dueDate: "2026-05-24",
+      sourceWorkflow: "L04"
+    });
+    expect(tasks.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "TASK-CONTENT-PUBLISH-CASE-2026-001",
+          status: "open"
+        })
+      ])
+    );
+
+    vi.useRealTimers();
+  });
+
   it("lists projects with workspace checklist progress", async () => {
     const isolatedApp = createApp();
 
@@ -1053,6 +1090,37 @@ describe("CRM API", () => {
     vi.useRealTimers();
   });
 
+  it("marks a generated KP draft as sent through the lead workflow action", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-20T11:00:00.000Z"));
+    const isolatedApp = createApp();
+
+    await request(isolatedApp).post("/api/leads/L-2026-016/generate-kp").send();
+    const response = await request(isolatedApp).post("/api/leads/L-2026-016/send-kp").send({ channel: "whatsapp" });
+    const related = await request(isolatedApp).get("/api/leads/L-2026-016/related");
+
+    expect(response.status).toBe(200);
+    expect(response.body.lead).toMatchObject({
+      id: "L-2026-016",
+      status: "kp_sent",
+      followupDate: "2026-05-27"
+    });
+    expect(response.body.document).toMatchObject({
+      documentStatus: "sent",
+      leadId: "L-2026-016"
+    });
+    expect(related.body.tasks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "TASK-FOLLOW-UP-L-2026-016-2026-05-27",
+          sourceWorkflow: "L01"
+        })
+      ])
+    );
+
+    vi.useRealTimers();
+  });
+
   it("creates a follow-up task and activity when a lead KP is marked sent", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-05-20T10:00:00.000Z"));
@@ -1291,6 +1359,51 @@ describe("CRM API", () => {
         })
       ])
     );
+  });
+
+  it("assigns a project team role and records the onboarding activity", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-20T12:00:00.000Z"));
+    const isolatedApp = createApp();
+
+    await request(isolatedApp).patch("/api/leads/L-2026-016").send({ status: "won" });
+    const response = await request(isolatedApp).post("/api/projects/P-L-2026-016/team-members").send({
+      personName: "Katya Reyzbikh",
+      role: "main_architect",
+      email: "katya@example.com"
+    });
+    const team = await request(isolatedApp).get("/api/project-team-members?projectId=P-L-2026-016&limit=100");
+    const activities = await request(isolatedApp).get("/api/activities?projectId=P-L-2026-016&limit=100");
+
+    expect(response.status).toBe(201);
+    expect(response.body.item).toMatchObject({
+      id: "PT-P-L-2026-016-main_architect",
+      projectId: "P-L-2026-016",
+      personName: "Katya Reyzbikh",
+      role: "main_architect",
+      activeFrom: "2026-05-20"
+    });
+    expect(response.body.project).toMatchObject({
+      id: "P-L-2026-016",
+      currentPhase: "client_onboarding"
+    });
+    expect(team.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "PT-P-L-2026-016-main_architect"
+        })
+      ])
+    );
+    expect(activities.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          subject: "Project role assigned",
+          sourceWorkflow: "L03"
+        })
+      ])
+    );
+
+    vi.useRealTimers();
   });
 
   it("does not duplicate projects when a lead is already won", async () => {
