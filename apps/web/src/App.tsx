@@ -24,7 +24,7 @@ import {
   type LeadSort
 } from "./data/lead-filters";
 import { createLeadDetailTabCounts, filterLeadDetailEvents, leadDetailTabs, type LeadDetailTab } from "./data/lead-detail-tabs";
-import { loadTaskQueueViewModel, type TaskQueueQuery, type TaskQueueViewModel } from "./data/api-tasks";
+import { createTaskExportPath, loadTaskQueueViewModel, type TaskQueueQuery, type TaskQueueViewModel } from "./data/api-tasks";
 import { dashboardMetrics, leadRows, selectedLead, selectedLeadEvents } from "./data/sample-crm";
 import { createLeadLoadingLabel, createRequestSequencer, leadSearchDebounceMs, loadingLeadRowsLabel } from "./data/request-state";
 import { syncStateLabel, type SyncState } from "./data/sync-state";
@@ -307,6 +307,10 @@ export function App() {
       createLeadListQuery(debouncedLeadSearch, activeFilter, activeSort, { limit: leadPageSize, offset: leadOffset })
     );
     window.location.assign(exportUrl);
+  }
+
+  function handleExportTasks() {
+    window.location.assign(createTaskExportPath(createTaskQueueQuery()));
   }
 
   async function handleCreateLead(event: FormEvent<HTMLFormElement>) {
@@ -623,6 +627,9 @@ export function App() {
                       type="button"
                     >
                       Reset
+                    </button>
+                    <button onClick={handleExportTasks} type="button">
+                      Export Tasks
                     </button>
                     <span className={`sync-state ${taskQueueState}`}>{syncStateLabel(taskQueueState)}</span>
                   </div>
