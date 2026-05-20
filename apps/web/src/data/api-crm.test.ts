@@ -502,6 +502,13 @@ describe("API CRM view model", () => {
                 title: "Angebot LP1-4 Fam. Mueller",
                 documentStatus: "sent"
               }
+            ],
+            projects: [
+              {
+                id: "P-L-2026-014",
+                projectName: "Fam. Mueller project",
+                status: "draft"
+              }
             ]
           };
         }
@@ -540,6 +547,10 @@ describe("API CRM view model", () => {
       {
         title: "Document: Angebot LP1-4 Fam. Mueller",
         description: "Status: sent"
+      },
+      {
+        title: "Project: Fam. Mueller project",
+        description: "Status: draft"
       }
     ]);
   });

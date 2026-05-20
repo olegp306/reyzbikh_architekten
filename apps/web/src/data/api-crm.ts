@@ -73,10 +73,17 @@ type ApiDocument = {
   documentStatus: string;
 };
 
+type ApiProject = {
+  id: string;
+  projectName: string;
+  status: string;
+};
+
 type ApiLeadRelatedResponse = {
   activities: ApiActivity[];
   tasks: ApiTask[];
   documents: ApiDocument[];
+  projects?: ApiProject[];
 };
 
 export type ApiCrmPayload = {
@@ -207,6 +214,10 @@ function createSelectedLeadEvents(related: ApiLeadRelatedResponse | undefined): 
     ...(related?.documents?.map((document) => ({
       title: `Document: ${document.title}`,
       description: `Status: ${document.documentStatus}`
+    })) ?? []),
+    ...(related?.projects?.map((project) => ({
+      title: `Project: ${project.projectName}`,
+      description: `Status: ${project.status}`
     })) ?? [])
   ];
 
