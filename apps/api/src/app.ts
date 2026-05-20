@@ -184,8 +184,10 @@ function convertColdTarget(store: CrmStore, target: CrmRecord) {
   const clientId = `C-${target.id}`;
   const leadId = `L-${target.id}`;
   const today = new Date().toISOString().slice(0, 10);
+  const existingClient = store.get("clients", clientId);
+  const existingLead = store.get("leads", leadId);
   const client =
-    store.get("clients", clientId) ??
+    existingClient ??
     store.create("clients", {
       id: clientId,
       createdDate: today,
@@ -199,7 +201,7 @@ function convertColdTarget(store: CrmStore, target: CrmRecord) {
       notes: target.notesResearch
     });
   const lead =
-    store.get("leads", leadId) ??
+    existingLead ??
     store.create("leads", {
       id: leadId,
       clientId,
@@ -215,7 +217,7 @@ function convertColdTarget(store: CrmStore, target: CrmRecord) {
     });
   const updatedTarget = store.update("cold-targets", target.id, { ...target, outcome: "responded_interested" });
 
-  return { client, lead, target: updatedTarget };
+  return { client, lead, target: updatedTarget, created: !existingClient || !existingLead };
 }
 
 function registerResourceRoutes(app: express.Express, store: CrmStore, definition: CrmResourceDefinition) {
@@ -247,7 +249,8 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
         return sendHttpError(response, createHttpError(404, "not_found", `cold-targets record ${request.params.id} was not found`));
       }
 
-      return response.status(201).json(convertColdTarget(store, target));
+      const converted = convertColdTarget(store, target);
+      return response.status(converted.created ? 201 : 200).json(converted);
     });
   }
 

@@ -305,6 +305,21 @@ describe("CRM API", () => {
     });
   });
 
+  it("reuses an existing client and lead when converting the same cold target again", async () => {
+    const isolatedApp = createApp();
+
+    await request(isolatedApp).post("/api/cold-targets/T-2026-001/convert").send();
+    const repeated = await request(isolatedApp).post("/api/cold-targets/T-2026-001/convert").send();
+    const clients = await request(isolatedApp).get("/api/clients?limit=100");
+    const leads = await request(isolatedApp).get("/api/leads?limit=100");
+
+    expect(repeated.status).toBe(200);
+    expect(repeated.body.client).toMatchObject({ id: "C-T-2026-001" });
+    expect(repeated.body.lead).toMatchObject({ id: "L-T-2026-001" });
+    expect(clients.body.items.filter((client: { id: string }) => client.id === "C-T-2026-001")).toHaveLength(1);
+    expect(leads.body.items.filter((lead: { id: string }) => lead.id === "L-T-2026-001")).toHaveLength(1);
+  });
+
   it("returns 404 for missing records", async () => {
     const response = await request(app).get("/api/projects/P-2026-404");
 
