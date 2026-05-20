@@ -850,7 +850,8 @@ tr.selected {
   line-height: 1.45;
 }
 
-.action-plan-form {
+.action-plan-form,
+.research-form {
   display: grid;
   gap: 10px;
   margin-top: 14px;
@@ -860,18 +861,32 @@ tr.selected {
   background: #fff;
 }
 
-.action-plan-form label {
+.action-plan-form label,
+.research-form label {
   display: grid;
   gap: 3px;
 }
 
+.research-input-grid {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 10px;
+}
+
+.research-form label span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+.research-form input,
+.research-form textarea,
 .action-plan-form textarea {
   width: 100%;
-  min-height: 96px;
   border: 1px solid var(--line);
   border-radius: 16px;
   padding: 11px 12px;
-  resize: vertical;
   background: #fbfaf8;
   color: var(--ink);
   font: inherit;
@@ -879,6 +894,22 @@ tr.selected {
   line-height: 1.45;
 }
 
+.research-form input {
+  min-height: 42px;
+}
+
+.research-form textarea {
+  min-height: 82px;
+  resize: vertical;
+}
+
+.action-plan-form textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.research-form input:focus,
+.research-form textarea:focus,
 .action-plan-form textarea:focus {
   border-color: rgba(255, 56, 92, 0.45);
   box-shadow: 0 0 0 3px rgba(255, 56, 92, 0.09);
@@ -1042,6 +1073,10 @@ tr.selected {
     display: grid;
     grid-template-columns: 1fr;
     align-items: stretch;
+  }
+
+  .research-input-grid {
+    grid-template-columns: 1fr;
   }
 
   .kpis {

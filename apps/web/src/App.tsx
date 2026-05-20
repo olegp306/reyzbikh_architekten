@@ -4,6 +4,7 @@ import {
   createLead,
   createActionPlanFromPrompt,
   createLeadExportPath,
+  createResearchNoteFromBrief,
   completeTask,
   importCrmJson,
   loadCrmViewModelForLead,
@@ -242,6 +243,11 @@ export function App() {
   const [actionPlanPrompt, setActionPlanPrompt] = useState("");
   const [actionPlanState, setActionPlanState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [actionPlanMessage, setActionPlanMessage] = useState("");
+  const [researchSource, setResearchSource] = useState("linkedin");
+  const [researchSourceUrl, setResearchSourceUrl] = useState("");
+  const [researchBrief, setResearchBrief] = useState("");
+  const [researchState, setResearchState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [researchMessage, setResearchMessage] = useState("");
   const [planApprovalState, setPlanApprovalState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [planApprovalMessage, setPlanApprovalMessage] = useState("");
   const [taskActionState, setTaskActionState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -602,6 +608,8 @@ export function App() {
     setTaskActionMessage("");
     setPlanApprovalState("idle");
     setPlanApprovalMessage("");
+    setResearchState("idle");
+    setResearchMessage("");
   }
 
   function handleSearchChange(value: string) {
@@ -712,6 +720,37 @@ export function App() {
     } catch (error) {
       setActionPlanState("error");
       setActionPlanMessage(error instanceof Error ? error.message : "Could not create action plan");
+    }
+  }
+
+  async function handleCreateResearchNote(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const brief = researchBrief.trim();
+
+    if (!brief) {
+      setResearchState("error");
+      setResearchMessage("Add a research brief first");
+      return;
+    }
+
+    setResearchState("saving");
+    setResearchMessage("");
+
+    try {
+      const note = await createResearchNoteFromBrief(viewModel.selectedLead.id, {
+        source: researchSource.trim() || "manual",
+        sourceUrl: researchSourceUrl.trim() || undefined,
+        brief
+      });
+      setResearchBrief("");
+      setResearchSourceUrl("");
+      await refreshCrmViewModel();
+      setActiveDetailTab("Research");
+      setResearchState("saved");
+      setResearchMessage(`${note.id} saved as research draft`);
+    } catch (error) {
+      setResearchState("error");
+      setResearchMessage(error instanceof Error ? error.message : "Could not create research note");
     }
   }
 
@@ -1826,6 +1865,57 @@ export function App() {
                   </div>
                   <div className="prompt-preview">{viewModel.selectedLead.intelligence.sourcePrompt}</div>
                 </div>
+                <form className="research-form" onSubmit={handleCreateResearchNote}>
+                  <div className="lead-intelligence-head">
+                    <div>
+                      <span className="label">Assisted research</span>
+                      <strong>Research Lead</strong>
+                    </div>
+                    <span className="status active">Review-first</span>
+                  </div>
+                  <div className="research-input-grid">
+                    <label>
+                      <span>Source</span>
+                      <input
+                        onChange={(event) => {
+                          setResearchSource(event.target.value);
+                          setResearchState("idle");
+                          setResearchMessage("");
+                        }}
+                        value={researchSource}
+                      />
+                    </label>
+                    <label>
+                      <span>Public URL</span>
+                      <input
+                        onChange={(event) => {
+                          setResearchSourceUrl(event.target.value);
+                          setResearchState("idle");
+                          setResearchMessage("");
+                        }}
+                        placeholder="https://..."
+                        value={researchSourceUrl}
+                      />
+                    </label>
+                  </div>
+                  <textarea
+                    aria-label="Research brief"
+                    onChange={(event) => {
+                      setResearchBrief(event.target.value);
+                      setResearchState("idle");
+                      setResearchMessage("");
+                    }}
+                    placeholder="Describe what to inspect and what kind of personalization hook you need."
+                    rows={3}
+                    value={researchBrief}
+                  />
+                  <div className="action-plan-actions">
+                    {researchMessage ? <span className={`form-message ${researchState}`}>{researchMessage}</span> : <span />}
+                    <button disabled={researchState === "saving" || !researchBrief.trim()} type="submit">
+                      {researchState === "saving" ? "Creating..." : "Create Research"}
+                    </button>
+                  </div>
+                </form>
                 <form className="action-plan-form" onSubmit={handleCreateActionPlan}>
                   <label htmlFor="action-plan-prompt">
                     <span className="label">Custom approach</span>

@@ -6,6 +6,7 @@ import {
   createCrmViewModelFromApi,
   createLead,
   createLeadExportPath,
+  createResearchNoteFromBrief,
   importCrmJson,
   loadCrmViewModelForLead,
   updateLead
@@ -459,6 +460,41 @@ describe("API CRM view model", () => {
     expect(result).toMatchObject({
       item: { id: "AP-2026-001", status: "approved" },
       task: { id: "TASK-ACTION-PLAN-AP-2026-001", status: "open" }
+    });
+  });
+
+  it("creates research notes from lead briefs through the CRM API", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        item: {
+          id: "RN-L-2026-014-20260520190000",
+          source: "linkedin",
+          signal: "Research request: Check timber post",
+          suggestedHook: "Use this context carefully and mention it only after human review.",
+          status: "draft"
+        }
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await createResearchNoteFromBrief("L-2026-014", {
+      source: "linkedin",
+      sourceUrl: "https://linkedin.example/fam-mueller/post-42",
+      brief: "Check timber post"
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/leads/L-2026-014/research-notes/from-brief",
+      expect.objectContaining({
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{\"source\":\"linkedin\",\"sourceUrl\":\"https://linkedin.example/fam-mueller/post-42\",\"brief\":\"Check timber post\"}"
+      })
+    );
+    expect(result).toMatchObject({
+      id: "RN-L-2026-014-20260520190000",
+      status: "draft"
     });
   });
 

@@ -94,6 +94,14 @@ export type ApproveActionPlanResult = {
   };
 };
 
+export type CreateResearchNoteInput = {
+  source?: string;
+  sourceUrl?: string;
+  brief: string;
+};
+
+export type CreateResearchNoteResult = ApiResearchNote;
+
 type ApiDashboardResponse = {
   metrics: ApiMetric[];
 };
@@ -516,6 +524,21 @@ export async function approveActionPlan(id: string, input: ApproveActionPlanInpu
   }
 
   return response.json() as Promise<ApproveActionPlanResult>;
+}
+
+export async function createResearchNoteFromBrief(leadId: string, input: CreateResearchNoteInput): Promise<CreateResearchNoteResult> {
+  const response = await fetch(`/api/leads/${leadId}/research-notes/from-brief`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input)
+  });
+
+  if (!response.ok) {
+    throw await createApiError(response);
+  }
+
+  const body = (await response.json()) as { item: ApiResearchNote };
+  return body.item;
 }
 
 export async function importCrmJson(input: ImportCrmPayload, dryRun: boolean): Promise<ImportCrmResult> {
