@@ -54,6 +54,10 @@ function createActionPlanId(leadId: string, date: Date): string {
   return `AP-${leadId}-${createTimestampId(date)}`;
 }
 
+function createResearchNoteId(leadId: string, date: Date): string {
+  return `RN-${leadId}-${createTimestampId(date)}`;
+}
+
 function createDefaultActionPlanParserClient(): OpenAiActionPlanParserClient {
   const apiKey = process.env.OPENAI_API_KEY;
 
@@ -73,6 +77,36 @@ function createDefaultActionPlanParserClient(): OpenAiActionPlanParserClient {
         draftMessage: input.prompt
       };
     }
+  };
+}
+
+function createAssistedResearchNote(lead: CrmRecord, input: Record<string, unknown>, now: Date): CrmRecord | HttpError {
+  const brief = typeof input.brief === "string" ? input.brief.trim() : "";
+
+  if (!brief) {
+    return createHttpError(400, "invalid_body", "brief must be a non-empty string");
+  }
+
+  if (typeof lead.clientId !== "string") {
+    return createHttpError(422, "missing_relationship", `lead ${lead.id} does not have a clientId`);
+  }
+
+  const source = typeof input.source === "string" && input.source.trim() ? input.source.trim() : "manual";
+  const sourceUrl = typeof input.sourceUrl === "string" && input.sourceUrl.trim() ? input.sourceUrl.trim() : undefined;
+
+  return {
+    id: createResearchNoteId(String(lead.id), now),
+    createdAt: now.toISOString(),
+    leadId: String(lead.id),
+    clientId: lead.clientId,
+    source,
+    sourceUrl,
+    signal: `Research request: ${brief}`,
+    summary: sourceUrl
+      ? `Review the provided public URL and extract only reliable context before using it in outreach.`
+      : "Use existing CRM context and operator notes; no external browsing was performed.",
+    suggestedHook: "Use this context carefully and mention it only after human review.",
+    status: "draft"
   };
 }
 
@@ -786,6 +820,41 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
         const message = error instanceof Error ? error.message : "Action plan generation failed";
         return sendHttpError(response, createHttpError(502, "action_plan_generation_failed", message));
       }
+    });
+
+    app.post(`/api/${definition.path}/:id/research-notes/from-brief`, (request, response) => {
+      const input = requestBodyToObject(request.body);
+
+      if (isHttpError(input)) {
+        return sendHttpError(response, input);
+      }
+
+      const lead = store.get("leads", request.params.id);
+
+      if (!lead) {
+        return sendHttpError(response, createHttpError(404, "not_found", `leads record ${request.params.id} was not found`));
+      }
+
+      const note = createAssistedResearchNote(lead, input, options.now());
+
+      if (isHttpError(note)) {
+        return sendHttpError(response, note);
+      }
+
+      const researchDefinition = crmResources.find((resource) => resource.name === "research-notes");
+      const validationError = researchDefinition ? validateResourceInput(researchDefinition, store, note) : undefined;
+
+      if (validationError) {
+        return sendHttpError(response, validationError);
+      }
+
+      const item = store.create("research-notes", note);
+
+      if (isHttpError(item)) {
+        return sendHttpError(response, item);
+      }
+
+      return response.status(201).json({ item });
     });
   }
 

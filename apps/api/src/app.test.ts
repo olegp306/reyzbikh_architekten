@@ -219,6 +219,43 @@ describe("CRM API", () => {
     );
   });
 
+  it("creates an assisted research note for a lead", async () => {
+    const isolatedApp = createApp({
+      now: () => new Date("2026-05-20T19:00:00.000Z")
+    });
+
+    const response = await request(isolatedApp)
+      .post("/api/leads/L-2026-014/research-notes/from-brief")
+      .send({
+        source: "linkedin",
+        sourceUrl: "https://linkedin.example/fam-mueller/post-42",
+        brief: "Check the timber construction post and find a useful personalization hook."
+      });
+
+    expect(response.status).toBe(201);
+    expect(response.body.item).toMatchObject({
+      id: "RN-L-2026-014-20260520190000",
+      createdAt: "2026-05-20T19:00:00.000Z",
+      leadId: "L-2026-014",
+      clientId: "C-2026-009",
+      source: "linkedin",
+      sourceUrl: "https://linkedin.example/fam-mueller/post-42",
+      signal: "Research request: Check the timber construction post and find a useful personalization hook.",
+      suggestedHook: "Use this context carefully and mention it only after human review.",
+      status: "draft"
+    });
+
+    const related = await request(isolatedApp).get("/api/leads/L-2026-014/related");
+    expect(related.body.researchNotes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "RN-L-2026-014-20260520190000",
+          source: "linkedin"
+        })
+      ])
+    );
+  });
+
   it("lists AI action plans for review-first custom approaches", async () => {
     const response = await request(app).get("/api/action-plans");
 
