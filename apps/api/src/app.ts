@@ -417,6 +417,50 @@ function convertColdTarget(store: CrmStore, target: CrmRecord) {
   return { client, lead, target: updatedTarget, created };
 }
 
+function completeTask(store: CrmStore, task: CrmRecord, input: CrmRecord) {
+  const now = new Date();
+  const completedAt = now.toISOString();
+  const summary = typeof input.summary === "string" && input.summary.trim() ? input.summary.trim() : `Completed task ${task.id}.`;
+  const outcome = typeof input.outcome === "string" && input.outcome.trim() ? input.outcome.trim() : undefined;
+  const completedTask = store.update("tasks", task.id, {
+    ...task,
+    status: "done",
+    completedAt,
+    outcome,
+    completionSummary: summary
+  });
+  const lead =
+    typeof task.leadId === "string" && outcome
+      ? store.update("leads", task.leadId, {
+          id: task.leadId,
+          outcome,
+          status: outcome === "contract" ? "won" : outcome === "declined" || outcome === "not_fit" ? "lost" : outcome
+        })
+      : undefined;
+
+  if (typeof task.leadId === "string") {
+    store.create("activities", {
+      id: `ACT-TASK-COMPLETE-${task.id}`,
+      createdAt: completedAt,
+      activityDate: completedAt.slice(0, 10),
+      relatedEntityType: "task",
+      relatedEntityId: task.id,
+      clientId: task.clientId,
+      leadId: task.leadId,
+      projectId: task.projectId,
+      targetId: task.targetId,
+      activityType: task.taskType === "follow_up" ? "followup" : "system_note",
+      direction: "system",
+      channel: "system",
+      subject: task.taskType === "follow_up" ? "Follow-up completed" : "Task completed",
+      summary,
+      owner: task.owner ?? "Katya"
+    });
+  }
+
+  return { task: completedTask, lead };
+}
+
 function registerResourceRoutes(app: express.Express, store: CrmStore, definition: CrmResourceDefinition) {
   app.get(`/api/${definition.path}`, (request, response) => {
     const items = definition.name === "leads" ? applyLeadListQuery(withClientNames(store), request.query) : store.list(definition.name);
@@ -456,6 +500,25 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
 
       const converted = convertColdTarget(store, target);
       return response.status(converted.created ? 201 : 200).json(converted);
+    });
+  }
+
+  if (definition.name === "tasks") {
+    app.post(`/api/${definition.path}/:id/complete`, (request, response) => {
+      const input = requestBodyToRecord(request.body);
+
+      if (isHttpError(input)) {
+        return sendHttpError(response, input);
+      }
+
+      const task = store.get("tasks", request.params.id);
+
+      if (!task) {
+        return sendHttpError(response, createHttpError(404, "not_found", `tasks record ${request.params.id} was not found`));
+      }
+
+      const result = completeTask(store, task, input);
+      return response.json(result);
     });
   }
 

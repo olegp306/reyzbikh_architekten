@@ -405,6 +405,41 @@ describe("CRM API", () => {
     expect(related.body.activities.filter((activity: { id: string }) => activity.id.startsWith("ACT-KP-SENT-"))).toHaveLength(0);
   });
 
+  it("completes follow-up tasks and records the lead outcome", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-05-20T10:00:00.000Z"));
+    const isolatedApp = createApp();
+
+    const completed = await request(isolatedApp)
+      .post("/api/tasks/TASK-2026-001/complete")
+      .send({ outcome: "thinking", summary: "Client needs the weekend to decide." });
+    const lead = await request(isolatedApp).get("/api/leads/L-2026-014");
+    const related = await request(isolatedApp).get("/api/leads/L-2026-014/related");
+
+    expect(completed.status).toBe(200);
+    expect(completed.body.task).toMatchObject({
+      id: "TASK-2026-001",
+      status: "done",
+      completedAt: "2026-05-20T10:00:00.000Z"
+    });
+    expect(lead.body.item).toMatchObject({
+      id: "L-2026-014",
+      outcome: "thinking",
+      status: "thinking"
+    });
+    expect(related.body.activities).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "ACT-TASK-COMPLETE-TASK-2026-001",
+          activityType: "followup",
+          leadId: "L-2026-014",
+          subject: "Follow-up completed",
+          summary: "Client needs the weekend to decide."
+        })
+      ])
+    );
+  });
+
   it("creates a draft project when a lead is marked won", async () => {
     const isolatedApp = createApp();
 
