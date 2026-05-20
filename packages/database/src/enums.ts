@@ -178,3 +178,15 @@ export type ColdOutcome = (typeof coldOutcomes)[number];
 
 export const priorities = ["low", "medium", "high", "urgent"] as const;
 export type Priority = (typeof priorities)[number];
+
+export const feedbackSources = ["in_app", "telegram", "email", "support"] as const;
+export type FeedbackSource = (typeof feedbackSources)[number];
+
+export const feedbackRequestTypes = ["feature", "bug", "ux_pain", "question", "automation_idea"] as const;
+export type FeedbackRequestType = (typeof feedbackRequestTypes)[number];
+
+export const feedbackPriorities = ["low", "medium", "high", "urgent"] as const;
+export type FeedbackPriority = (typeof feedbackPriorities)[number];
+
+export const feedbackStatuses = ["new", "triaged", "planned", "implemented", "declined"] as const;
+export type FeedbackStatus = (typeof feedbackStatuses)[number];

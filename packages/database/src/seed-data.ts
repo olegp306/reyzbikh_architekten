@@ -7,6 +7,10 @@ import type {
   ContentType,
   DocumentStatus,
   DocumentType,
+  FeedbackPriority,
+  FeedbackRequestType,
+  FeedbackSource,
+  FeedbackStatus,
   Language,
   LeadOutcome,
   LeadStatus,
@@ -195,6 +199,24 @@ export type SamplePriceRow = {
   totalNetEur: number;
   vat19Eur: number;
   totalGrossEur: number;
+};
+
+export type SampleFeedbackItem = {
+  id: string;
+  createdAt: string;
+  source: FeedbackSource;
+  userName: string;
+  userContact?: string;
+  appSection: string;
+  entityType?: string;
+  entityId?: string;
+  rawText: string;
+  summary: string;
+  requestType: FeedbackRequestType;
+  priority: FeedbackPriority;
+  status: FeedbackStatus;
+  lastUserActions: string;
+  relatedFeedbackIds: string;
 };
 
 export const sampleClients: SampleClient[] = [
@@ -467,5 +489,40 @@ export const sampleContentCases: SampleContentCase[] = [
     missingMaterials: "Plan screenshot",
     status: "idea",
     owner: "Katya"
+  }
+];
+
+export const sampleFeedbackItems: SampleFeedbackItem[] = [
+  {
+    id: "FB-2026-001",
+    createdAt: "2026-05-20T10:30:00.000Z",
+    source: "in_app",
+    userName: "Katya",
+    userContact: "katya@example.com",
+    appSection: "Leads",
+    entityType: "lead",
+    entityId: "L-2026-014",
+    rawText: "It would be useful to see the client's language near the lead status before writing a reply.",
+    summary: "Show client language prominently on the lead detail card.",
+    requestType: "ux_pain",
+    priority: "high",
+    status: "new",
+    lastUserActions: "Opened Leads, selected L-2026-014, reviewed detail panel.",
+    relatedFeedbackIds: ""
+  },
+  {
+    id: "FB-2026-002",
+    createdAt: "2026-05-20T11:15:00.000Z",
+    source: "support",
+    userName: "Oleg",
+    userContact: "telegram:@olegp306",
+    appSection: "Playbooks",
+    rawText: "I want to describe a custom client approach by voice and let CRM turn it into tasks and draft messages.",
+    summary: "Create prompt-to-playbook drafts for client-specific strategy workflows.",
+    requestType: "automation_idea",
+    priority: "medium",
+    status: "triaged",
+    lastUserActions: "Discussed strategy prompt and workflow studio concept.",
+    relatedFeedbackIds: "FB-2026-001"
   }
 ];

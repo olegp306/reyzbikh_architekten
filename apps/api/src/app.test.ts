@@ -113,6 +113,75 @@ describe("CRM API", () => {
     expect(response.body.meta).toEqual({ total: 1, limit: 1, offset: 0 });
   });
 
+  it("lists feedback intake items", async () => {
+    const response = await request(app).get("/api/feedback-items");
+
+    expect(response.status).toBe(200);
+    expect(response.body.items[0]).toMatchObject({
+      id: "FB-2026-001",
+      source: "in_app",
+      appSection: "Leads",
+      requestType: "ux_pain",
+      status: "new"
+    });
+  });
+
+  it("creates feedback intake items", async () => {
+    const isolatedApp = createApp();
+
+    const response = await request(isolatedApp)
+      .post("/api/feedback-items")
+      .send({
+        id: "FB-2026-900",
+        createdAt: "2026-05-20T12:00:00.000Z",
+        source: "in_app",
+        userName: "Katya",
+        userContact: "katya@example.com",
+        appSection: "Price Table",
+        entityType: "price-row",
+        entityId: "PRICE-2026-010",
+        rawText: "It would be useful to export a selected price row into a KP draft.",
+        summary: "Allow selected price rows to become KP draft inputs.",
+        requestType: "feature",
+        priority: "medium",
+        status: "new",
+        lastUserActions: "Opened Price Table and filtered BGF 146.",
+        relatedFeedbackIds: ""
+      });
+
+    expect(response.status).toBe(201);
+    expect(response.body.item).toMatchObject({
+      id: "FB-2026-900",
+      appSection: "Price Table",
+      requestType: "feature"
+    });
+  });
+
+  it("validates feedback request types", async () => {
+    const response = await request(app)
+      .post("/api/feedback-items")
+      .send({
+        id: "FB-2026-901",
+        createdAt: "2026-05-20T12:00:00.000Z",
+        source: "in_app",
+        userName: "Katya",
+        appSection: "Leads",
+        rawText: "Please make this magical.",
+        summary: "Invalid request type test.",
+        requestType: "magic",
+        priority: "medium",
+        status: "new",
+        lastUserActions: "Opened Leads.",
+        relatedFeedbackIds: ""
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toMatchObject({
+      code: "invalid_enum",
+      message: expect.stringContaining("requestType must be one of")
+    });
+  });
+
   it("returns related lead activities, tasks, and documents", async () => {
     const response = await request(app).get("/api/leads/L-2026-014/related");
 

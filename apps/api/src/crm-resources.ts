@@ -5,6 +5,10 @@ import {
   activityTypes,
   contentStatuses,
   documentStatuses,
+  feedbackPriorities,
+  feedbackRequestTypes,
+  feedbackSources,
+  feedbackStatuses,
   languages,
   leadOutcomes,
   leadStatuses,
@@ -145,6 +149,17 @@ export const crmResources: CrmResourceDefinition[] = [
       { field: "leadId", resource: "leads" },
       { field: "projectId", resource: "projects" }
     ]
+  },
+  {
+    name: "feedback-items",
+    path: "feedback-items",
+    enumRules: [
+      { field: "source", values: feedbackSources },
+      { field: "requestType", values: feedbackRequestTypes },
+      { field: "priority", values: feedbackPriorities },
+      { field: "status", values: feedbackStatuses }
+    ],
+    relationshipRules: []
   }
 ];
 
