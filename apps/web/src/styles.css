@@ -1371,6 +1371,43 @@ tr.selected {
   line-height: 1.35;
 }
 
+.content-create-form {
+  display: grid;
+  grid-template-columns: minmax(280px, 2fr) minmax(140px, 0.8fr) minmax(180px, 1fr) minmax(120px, 0.7fr);
+  gap: 12px;
+  align-items: end;
+}
+
+.content-create-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 760;
+}
+
+.content-create-form input,
+.content-create-form select,
+.content-create-form textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.content-create-form textarea {
+  resize: vertical;
+}
+
+.content-create-form .form-actions {
+  grid-column: 1 / -1;
+  margin-top: 0;
+}
+
 @media (max-width: 1100px) {
   .app {
     grid-template-columns: 1fr;
@@ -1404,6 +1441,10 @@ tr.selected {
   .status-editor {
     grid-template-columns: 1fr;
     align-items: stretch;
+  }
+
+  .content-create-form {
+    grid-template-columns: 1fr 1fr;
   }
 
   .action-plan-actions {
@@ -1533,6 +1574,10 @@ tr.selected {
   }
 
   .intelligence-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .content-create-form {
     grid-template-columns: 1fr;
   }
 }

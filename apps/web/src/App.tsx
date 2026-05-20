@@ -28,7 +28,7 @@ import {
   type LeadSort
 } from "./data/lead-filters";
 import { createLeadDetailTabCounts, filterLeadDetailEvents, leadDetailTabs, type LeadDetailTab } from "./data/lead-detail-tabs";
-import { createContentExportPath, loadContentListViewModel, type ContentListQuery, type ContentListViewModel } from "./data/api-content";
+import { createContentCase, createContentExportPath, loadContentListViewModel, type ContentListQuery, type ContentListViewModel } from "./data/api-content";
 import { createDocumentExportPath, loadDocumentListViewModel, type DocumentListQuery, type DocumentListViewModel } from "./data/api-documents";
 import {
   convertColdTarget,
@@ -250,6 +250,14 @@ export function App() {
   const [contentStatusFilter, setContentStatusFilter] = useState("");
   const [contentTypeFilter, setContentTypeFilter] = useState("");
   const [contentOwnerFilter, setContentOwnerFilter] = useState("");
+  const [contentDraft, setContentDraft] = useState({
+    coreIdea: "",
+    contentType: "case_study",
+    recommendedChannels: "linkedin_de",
+    owner: "Katya"
+  });
+  const [contentSaveState, setContentSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [contentSaveMessage, setContentSaveMessage] = useState("");
   const [priceTable, setPriceTable] = useState<PriceTableViewModel>(fallbackPriceTable);
   const [priceTableState, setPriceTableState] = useState<SyncState>("loading");
   const [priceTableYear, setPriceTableYear] = useState("2026");
@@ -408,6 +416,19 @@ export function App() {
       })
       .catch(() => {
         setEntityWorkspaceState("error");
+      });
+  }
+
+  function refreshContentList() {
+    setContentListState("loading");
+
+    return loadContentListViewModel(createContentListQuery())
+      .then((nextContentList) => {
+        setContentList(nextContentList);
+        setContentListState("loaded");
+      })
+      .catch(() => {
+        setContentListState("error");
       });
   }
 
@@ -762,6 +783,12 @@ export function App() {
     setPlaybookPromptMessage("");
   }
 
+  function updateContentDraft(field: keyof typeof contentDraft, value: string) {
+    setContentDraft((current) => ({ ...current, [field]: value }));
+    setContentSaveState("idle");
+    setContentSaveMessage("");
+  }
+
   function resetLeadTableView() {
     setLeadSearch("");
     setActiveFilter("All");
@@ -787,6 +814,23 @@ export function App() {
 
   function handleExportContent() {
     window.location.assign(createContentExportPath(createContentListQuery()));
+  }
+
+  async function handleCreateContentCase(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setContentSaveState("saving");
+    setContentSaveMessage("");
+
+    try {
+      const result = await createContentCase(contentDraft);
+      await refreshContentList();
+      setContentDraft((current) => ({ ...current, coreIdea: "" }));
+      setContentSaveState("saved");
+      setContentSaveMessage(`${result.item.id} created`);
+    } catch (error) {
+      setContentSaveState("error");
+      setContentSaveMessage(error instanceof Error ? error.message : "Could not create content case");
+    }
   }
 
   async function handleCreateLead(event: FormEvent<HTMLFormElement>) {
@@ -1655,6 +1699,54 @@ export function App() {
                   <div className="hint">Needs editorial pass</div>
                 </div>
               </div>
+
+              <section className="panel content-create-panel">
+                <div className="panel-head">
+                  <div>
+                    <h2>Create content case</h2>
+                    <span className="table-summary">L04 factory intake: idea, channel, owner, review status</span>
+                  </div>
+                </div>
+                <form className="content-create-form" onSubmit={handleCreateContentCase}>
+                  <label className="content-idea-field">
+                    Core idea
+                    <textarea
+                      aria-label="Content core idea"
+                      onChange={(event) => updateContentDraft("coreIdea", event.target.value)}
+                      placeholder="Paste a project observation, client question, transcript note, or publication idea..."
+                      rows={3}
+                      value={contentDraft.coreIdea}
+                    />
+                  </label>
+                  <label>
+                    Type
+                    <select value={contentDraft.contentType} onChange={(event) => updateContentDraft("contentType", event.target.value)}>
+                      <option value="case_study">Case study</option>
+                      <option value="technical_solution">Technical solution</option>
+                      <option value="client_story">Client story</option>
+                      <option value="professional_thought">Professional thought</option>
+                    </select>
+                  </label>
+                  <label>
+                    Channels
+                    <input
+                      value={contentDraft.recommendedChannels}
+                      onChange={(event) => updateContentDraft("recommendedChannels", event.target.value)}
+                      placeholder="linkedin_de,telegram_ru"
+                    />
+                  </label>
+                  <label>
+                    Owner
+                    <input value={contentDraft.owner} onChange={(event) => updateContentDraft("owner", event.target.value)} />
+                  </label>
+                  <div className="form-actions">
+                    {contentSaveMessage ? <span className={`form-message ${contentSaveState}`}>{contentSaveMessage}</span> : null}
+                    <button className="primary" disabled={contentSaveState === "saving" || !contentDraft.coreIdea.trim()} type="submit">
+                      {contentSaveState === "saving" ? "Creating..." : "Create Case"}
+                    </button>
+                  </div>
+                </form>
+              </section>
 
               <section className="panel content-list-panel">
                 <div className="panel-head">

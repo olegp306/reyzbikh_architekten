@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createContentExportPath, createContentListViewModelFromApi, loadContentListViewModel } from "./api-content";
+import { createContentCase, createContentExportPath, createContentListViewModelFromApi, loadContentListViewModel } from "./api-content";
 
 const originalFetch = globalThis.fetch;
 
@@ -77,5 +77,28 @@ describe("API content list view model", () => {
 
   it("builds a base content export URL without filters", () => {
     expect(createContentExportPath()).toBe("/api/content/export.csv");
+  });
+
+  it("creates content cases through the CRM API workflow", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 201,
+      json: async () => ({ item: { id: "CASE-20260520221000", status: "idea" } })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await createContentCase({
+      coreIdea: "Turn a site observation into a LinkedIn case post.",
+      contentType: "case_study",
+      recommendedChannels: "linkedin_de",
+      owner: "Katya"
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/content", {
+      body: expect.stringContaining("Turn a site observation"),
+      headers: { "Content-Type": "application/json" },
+      method: "POST"
+    });
+    expect(result.item.id).toBe("CASE-20260520221000");
   });
 });

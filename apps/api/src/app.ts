@@ -604,13 +604,15 @@ function createLeadWonProjectWorkflowRecords(store: CrmStore, lead: CrmRecord): 
   const existingProject = store.list("projects").find((project) => project.leadId === lead.id);
   const projectId =
     typeof lead.projectId === "string" && lead.projectId ? lead.projectId : existingProject?.id ?? `P-${lead.id}`;
+  const now = new Date();
+  const projectName = `${clientName} project`;
 
   if (!existingProject && !store.has("projects", projectId)) {
     store.create("projects", {
       id: projectId,
       clientId: lead.clientId,
       leadId: lead.id,
-      projectName: `${clientName} project`,
+      projectName,
       projectAddress: lead.projectAddress ?? "-",
       bgfM2: lead.bgfM2 ?? 0,
       wohnflaecheM2: lead.wohnflaecheM2 ?? 0,
@@ -621,12 +623,30 @@ function createLeadWonProjectWorkflowRecords(store: CrmStore, lead: CrmRecord): 
       hasBefreiung: false,
       totalNetEur: 0,
       totalGrossEur: 0,
-      contractDate: new Date().toISOString().slice(0, 10),
+      contractDate: now.toISOString().slice(0, 10),
       milestone1Status: "not_due",
       milestone2Status: "not_due",
       milestone3Status: "not_due",
       currentPhase: "negotiation",
       status: "draft"
+    });
+
+    store.create("tasks", {
+      id: `TASK-PROJECT-SETUP-${projectId}`,
+      createdAt: now.toISOString(),
+      dueDate: datePlusDays(now, 1),
+      owner: "Katya",
+      relatedEntityType: "project",
+      relatedEntityId: projectId,
+      clientId: lead.clientId,
+      leadId: lead.id,
+      projectId,
+      taskType: "create_project_workspace",
+      priority: "high",
+      title: `Set up project workspace: ${projectName}`,
+      description: "Add Drive, Telegram, WhatsApp, Hubstaff, analysis links, and assign project roles.",
+      sourceWorkflow: "L03",
+      status: "open"
     });
   }
 
@@ -744,7 +764,7 @@ function logColdTargetTouch(store: CrmStore, target: CrmRecord, input: CrmRecord
     relatedEntityType: "cold-target",
     relatedEntityId: targetId,
     targetId,
-    activityType: "cold_outreach",
+    activityType: channel === "linkedin" ? "linkedin" : channel === "call" ? "call" : "email",
     direction: "outbound",
     channel,
     subject: `Cold outreach touch ${nextTouch}`,
@@ -760,7 +780,7 @@ function logColdTargetTouch(store: CrmStore, target: CrmRecord, input: CrmRecord
     relatedEntityType: "cold-target",
     relatedEntityId: targetId,
     targetId,
-    taskType: "cold_touch",
+    taskType: "cadence_touch",
     priority: target.priority ?? "medium",
     title: `Next cold touch: ${companyName}`,
     description: `Review response and prepare touch ${nextTouch + 1} for ${companyName}.`,

@@ -1136,6 +1136,17 @@ describe("CRM API", () => {
         })
       ])
     );
+    expect(related.body.tasks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "TASK-PROJECT-SETUP-P-L-2026-016",
+          projectId: "P-L-2026-016",
+          taskType: "create_project_workspace",
+          sourceWorkflow: "L03",
+          title: "Set up project workspace: Fam. Ivanov project"
+        })
+      ])
+    );
   });
 
   it("does not duplicate projects when a lead is already won", async () => {

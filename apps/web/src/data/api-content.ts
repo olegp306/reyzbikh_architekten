@@ -4,6 +4,16 @@ export type ContentListQuery = {
   owner?: string;
 };
 
+export type CreateContentCaseInput = {
+  coreIdea: string;
+  contentType: string;
+  recommendedChannels: string;
+  owner: string;
+  projectId?: string;
+  leadId?: string;
+  languageSource?: string;
+};
+
 type ApiContentCase = {
   id: string;
   caseDate?: string;
@@ -21,6 +31,10 @@ type ApiContentListResponse = {
     limit: number;
     offset: number;
   };
+};
+
+type CreateContentCaseResponse = {
+  item: ApiContentCase;
 };
 
 export type ContentListRow = {
@@ -102,4 +116,33 @@ export async function loadContentListViewModel(query?: ContentListQuery): Promis
   }
 
   return createContentListViewModelFromApi((await response.json()) as ApiContentListResponse);
+}
+
+export async function createContentCase(input: CreateContentCaseInput): Promise<CreateContentCaseResponse> {
+  const now = new Date();
+  const timestamp = now.toISOString().replace(/\D/g, "").slice(0, 14);
+  const response = await fetch("/api/content", {
+    body: JSON.stringify({
+      id: `CASE-${timestamp}`,
+      createdAt: now.toISOString(),
+      caseDate: now.toISOString().slice(0, 10),
+      sourceType: input.projectId ? "project_observation" : input.leadId ? "lead_observation" : "manual_note",
+      projectId: input.projectId || undefined,
+      leadId: input.leadId || undefined,
+      contentType: input.contentType,
+      coreIdea: input.coreIdea,
+      languageSource: input.languageSource ?? "EN",
+      recommendedChannels: input.recommendedChannels,
+      status: "idea",
+      owner: input.owner
+    }),
+    headers: { "Content-Type": "application/json" },
+    method: "POST"
+  });
+
+  if (!response.ok) {
+    throw new Error(`CRM API request failed: ${response.status} ${response.statusText}`);
+  }
+
+  return response.json() as Promise<CreateContentCaseResponse>;
 }
