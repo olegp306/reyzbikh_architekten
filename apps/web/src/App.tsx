@@ -29,6 +29,7 @@ const fallbackViewModel: CrmViewModel = {
   selectedLead: {
     ...selectedLead,
     id: "L-2026-014",
+    statusTone: "sent",
     statusValue: "kp_sent"
   },
   selectedLeadEvents
@@ -373,7 +374,7 @@ export function App() {
                     <h2>{viewModel.selectedLead.title}</h2>
                     <p>{viewModel.selectedLead.subtitle}</p>
                   </div>
-                  <span className="status sent">{viewModel.selectedLead.status}</span>
+                  <span className={`status ${viewModel.selectedLead.statusTone}`}>{viewModel.selectedLead.status}</span>
                 </div>
                 <div className="status-editor">
                   <label>

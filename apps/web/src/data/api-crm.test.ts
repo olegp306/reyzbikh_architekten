@@ -94,6 +94,33 @@ describe("API CRM view model", () => {
     expect(viewModel.selectedLead.fields.find((field) => field.label === "Missing data")?.value).toBe("Cadastral number");
   });
 
+  it("carries the selected lead status tone for the detail badge", () => {
+    const viewModel = createCrmViewModelFromApi(
+      {
+        dashboard: { metrics: [] },
+        leads: {
+          items: [
+            {
+              id: "L-2026-016",
+              clientName: "Fam. Ivanov",
+              createdDate: "2026-05-20",
+              temperature: "warm",
+              requestType: "efh_bauvoranfrage",
+              urgency: "medium",
+              isStandard: false,
+              status: "needs_info",
+              outcome: "unknown"
+            }
+          ]
+        }
+      },
+      "L-2026-016"
+    );
+
+    expect(viewModel.selectedLead.status).toBe("Needs info");
+    expect(viewModel.selectedLead.statusTone).toBe("active");
+  });
+
   it("selects the requested lead id when building the view model", () => {
     const viewModel = createCrmViewModelFromApi(
       {

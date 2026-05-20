@@ -50,6 +50,7 @@ export type CrmViewModel = {
     title: string;
     subtitle: string;
     status: string;
+    statusTone: LeadRow["statusTone"];
     statusValue: string;
     fields: LeadField[];
   };
@@ -138,6 +139,7 @@ function createSelectedLead(lead: ApiLead | undefined) {
     title: `${current.id} · ${current.clientName ?? "Unknown client"}`,
     subtitle: `${formatRequestType(current.requestType)} · ${current.isStandard ? "standard" : "manual review"}`,
     status: status.status,
+    statusTone: status.statusTone,
     statusValue: current.status,
     fields
   };
