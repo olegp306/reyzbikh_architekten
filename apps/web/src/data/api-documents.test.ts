@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createDocumentListViewModelFromApi, loadDocumentListViewModel } from "./api-documents";
+import { createDocumentExportPath, createDocumentListViewModelFromApi, loadDocumentListViewModel } from "./api-documents";
 
 const originalFetch = globalThis.fetch;
 
@@ -69,5 +69,19 @@ describe("API document list view model", () => {
     await loadDocumentListViewModel({ documentStatus: "sent", documentType: "honorarangebot", leadId: "L-2026-014" });
 
     expect(fetchMock).toHaveBeenCalledWith("/api/documents?documentStatus=sent&documentType=honorarangebot&leadId=L-2026-014");
+  });
+
+  it("builds document export URLs from active filters", () => {
+    expect(
+      createDocumentExportPath({
+        documentStatus: "sent",
+        documentType: "honorarangebot",
+        leadId: "L-2026-014"
+      })
+    ).toBe("/api/documents/export.csv?documentStatus=sent&documentType=honorarangebot&leadId=L-2026-014");
+  });
+
+  it("builds a base document export URL without filters", () => {
+    expect(createDocumentExportPath()).toBe("/api/documents/export.csv");
   });
 });

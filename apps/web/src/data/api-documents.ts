@@ -60,7 +60,7 @@ function relatedEntityLabel(document: ApiDocument): string {
   return document.leadId ?? document.projectId ?? "unlinked";
 }
 
-function createDocumentPath(query: DocumentListQuery = {}): string {
+function createDocumentPath(basePath: string, query: DocumentListQuery = {}): string {
   const params = new URLSearchParams();
 
   if (query.documentStatus) {
@@ -76,7 +76,11 @@ function createDocumentPath(query: DocumentListQuery = {}): string {
   }
 
   const queryString = params.toString();
-  return queryString ? `/api/documents?${queryString}` : "/api/documents";
+  return queryString ? `${basePath}?${queryString}` : basePath;
+}
+
+export function createDocumentExportPath(query: DocumentListQuery = {}): string {
+  return createDocumentPath("/api/documents/export.csv", query);
 }
 
 export function createDocumentListViewModelFromApi(response: ApiDocumentListResponse): DocumentListViewModel {
@@ -99,7 +103,7 @@ export function createDocumentListViewModelFromApi(response: ApiDocumentListResp
 }
 
 export async function loadDocumentListViewModel(query?: DocumentListQuery): Promise<DocumentListViewModel> {
-  const response = await fetch(createDocumentPath(query));
+  const response = await fetch(createDocumentPath("/api/documents", query));
 
   if (!response.ok) {
     throw new Error(`CRM API request failed: ${response.status} ${response.statusText}`);
