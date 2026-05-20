@@ -1,26 +1,104 @@
 import cors from "cors";
 import express from "express";
-import {
-  sampleClients,
-  sampleColdTargets,
-  sampleContentCases,
-  sampleDocuments,
-  sampleLeads,
-  sampleProjects,
-  sampleTasks
-} from "@reyzbikh/database";
+import { crmResources, validateResourceInput, type CrmResourceDefinition } from "./crm-resources";
+import { createCrmStore, type CrmRecord, type CrmStore } from "./crm-store";
+import { createHttpError, sendHttpError, type HttpError } from "./http-errors";
 
-function withClientNames() {
-  const clientsById = new Map(sampleClients.map((client) => [client.id, client]));
+function isHttpError(result: CrmRecord | HttpError): result is HttpError {
+  return "code" in result && "message" in result && typeof result.status === "number";
+}
 
-  return sampleLeads.map((lead) => ({
+function requestBodyToRecord(body: unknown): CrmRecord | HttpError {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return createHttpError(400, "invalid_body", "request body must be a JSON object");
+  }
+
+  return body as CrmRecord;
+}
+
+function withClientNames(store: CrmStore) {
+  const clientsById = new Map(store.list("clients").map((client) => [client.id, client]));
+
+  return store.list("leads").map((lead) => ({
     ...lead,
-    clientName: clientsById.get(lead.clientId)?.name ?? "Unknown client"
+    clientName: typeof lead.clientId === "string" ? clientsById.get(lead.clientId)?.name ?? "Unknown client" : "Unknown client"
   }));
+}
+
+function registerResourceRoutes(app: express.Express, store: CrmStore, definition: CrmResourceDefinition) {
+  app.get(`/api/${definition.path}`, (_request, response) => {
+    const items = definition.name === "leads" ? withClientNames(store) : store.list(definition.name);
+    response.json({ items });
+  });
+
+  app.get(`/api/${definition.path}/:id`, (request, response) => {
+    const item = store.get(definition.name, request.params.id);
+
+    if (!item) {
+      return sendHttpError(response, createHttpError(404, "not_found", `${definition.name} record ${request.params.id} was not found`));
+    }
+
+    return response.json({ item });
+  });
+
+  app.post(`/api/${definition.path}`, (request, response) => {
+    const input = requestBodyToRecord(request.body);
+
+    if (isHttpError(input)) {
+      return sendHttpError(response, input);
+    }
+
+    const validationError = validateResourceInput(definition, store, input);
+
+    if (validationError) {
+      return sendHttpError(response, validationError);
+    }
+
+    const item = store.create(definition.name, input);
+
+    if (isHttpError(item)) {
+      return sendHttpError(response, item);
+    }
+
+    return response.status(201).json({ item });
+  });
+
+  app.patch(`/api/${definition.path}/:id`, (request, response) => {
+    const input = requestBodyToRecord(request.body);
+
+    if (isHttpError(input)) {
+      return sendHttpError(response, input);
+    }
+
+    const validationError = validateResourceInput(definition, store, input);
+
+    if (validationError) {
+      return sendHttpError(response, validationError);
+    }
+
+    const item = store.update(definition.name, request.params.id, input);
+
+    if (isHttpError(item)) {
+      return sendHttpError(response, item);
+    }
+
+    return response.json({ item });
+  });
+
+  app.delete(`/api/${definition.path}/:id`, (request, response) => {
+    const error = store.delete(definition.name, request.params.id);
+
+    if (error) {
+      return sendHttpError(response, error);
+    }
+
+    return response.status(204).send();
+  });
 }
 
 export function createApp() {
   const app = express();
+  const store = createCrmStore();
 
   app.use(cors());
   app.use(express.json());
@@ -30,24 +108,25 @@ export function createApp() {
   });
 
   app.get("/api/dashboard", (_request, response) => {
+    const leads = store.list("leads");
+    const tasks = store.list("tasks");
+    const projects = store.list("projects");
+    const coldTargets = store.list("cold-targets");
+
     response.json({
       metrics: [
-        { label: "Hot leads", value: sampleLeads.filter((lead) => lead.temperature === "hot").length, hint: "Need attention" },
-        { label: "Follow-up today", value: sampleTasks.filter((task) => task.taskType === "follow_up").length, hint: "Open reminders" },
-        { label: "Projects active", value: sampleProjects.filter((project) => project.status === "active").length, hint: "Operational projects" },
-        { label: "Cold cadence", value: sampleColdTargets.length, hint: "Bautraeger targets" },
-        { label: "Open tasks", value: sampleTasks.filter((task) => task.status !== "done").length, hint: "Across workflows" }
+        { label: "Hot leads", value: leads.filter((lead) => lead.temperature === "hot").length, hint: "Need attention" },
+        { label: "Follow-up today", value: tasks.filter((task) => task.taskType === "follow_up").length, hint: "Open reminders" },
+        { label: "Projects active", value: projects.filter((project) => project.status === "active").length, hint: "Operational projects" },
+        { label: "Cold cadence", value: coldTargets.length, hint: "Bautraeger targets" },
+        { label: "Open tasks", value: tasks.filter((task) => task.status !== "done").length, hint: "Across workflows" }
       ]
     });
   });
 
-  app.get("/api/clients", (_request, response) => response.json({ items: sampleClients }));
-  app.get("/api/leads", (_request, response) => response.json({ items: withClientNames() }));
-  app.get("/api/projects", (_request, response) => response.json({ items: sampleProjects }));
-  app.get("/api/cold-targets", (_request, response) => response.json({ items: sampleColdTargets }));
-  app.get("/api/tasks", (_request, response) => response.json({ items: sampleTasks }));
-  app.get("/api/documents", (_request, response) => response.json({ items: sampleDocuments }));
-  app.get("/api/content", (_request, response) => response.json({ items: sampleContentCases }));
+  for (const resource of crmResources) {
+    registerResourceRoutes(app, store, resource);
+  }
 
   return app;
 }

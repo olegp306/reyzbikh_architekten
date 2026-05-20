@@ -21,4 +21,105 @@ describe("CRM API", () => {
       clientName: "Fam. Mueller"
     });
   });
+
+  it("creates and reads a client", async () => {
+    const created = await request(app)
+      .post("/api/clients")
+      .send({
+        id: "C-2026-099",
+        createdDate: "2026-05-20",
+        name: "Neue Bauherrschaft",
+        clientType: "private",
+        language: "DE",
+        source: "manual"
+      });
+
+    expect(created.status).toBe(201);
+    expect(created.body.item).toMatchObject({
+      id: "C-2026-099",
+      name: "Neue Bauherrschaft"
+    });
+
+    const fetched = await request(app).get("/api/clients/C-2026-099");
+
+    expect(fetched.status).toBe(200);
+    expect(fetched.body.item).toMatchObject({
+      id: "C-2026-099",
+      name: "Neue Bauherrschaft"
+    });
+  });
+
+  it("rejects duplicate resource ids", async () => {
+    const response = await request(app)
+      .post("/api/clients")
+      .send({
+        id: "C-2026-009",
+        createdDate: "2026-05-20",
+        name: "Duplicate",
+        clientType: "private",
+        language: "DE",
+        source: "manual"
+      });
+
+    expect(response.status).toBe(409);
+    expect(response.body.error).toEqual({
+      code: "duplicate_id",
+      message: "clients record C-2026-009 already exists"
+    });
+  });
+
+  it("validates lead status updates", async () => {
+    const response = await request(app)
+      .patch("/api/leads/L-2026-014")
+      .send({ status: "sent_to_mars" });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toEqual({
+      code: "invalid_enum",
+      message:
+        "status must be one of: new, needs_info, kp_manual, kp_draft_created, kp_review, kp_sent, followup_due, thinking, contract_requested, won, lost, archived"
+    });
+  });
+
+  it("validates lead client relationships", async () => {
+    const response = await request(app)
+      .post("/api/leads")
+      .send({
+        id: "L-2026-099",
+        clientId: "C-2026-404",
+        createdDate: "2026-05-20",
+        temperature: "warm",
+        requestType: "efh_standard",
+        urgency: "medium",
+        isStandard: true,
+        status: "new",
+        outcome: "unknown"
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error).toEqual({
+      code: "invalid_relationship",
+      message: "clientId must reference an existing clients record"
+    });
+  });
+
+  it("returns 404 for missing records", async () => {
+    const response = await request(app).get("/api/projects/P-2026-404");
+
+    expect(response.status).toBe(404);
+    expect(response.body.error).toEqual({
+      code: "not_found",
+      message: "projects record P-2026-404 was not found"
+    });
+  });
+
+  it("deletes a task", async () => {
+    const deleted = await request(app).delete("/api/tasks/TASK-2026-001");
+
+    expect(deleted.status).toBe(204);
+
+    const fetched = await request(app).get("/api/tasks/TASK-2026-001");
+
+    expect(fetched.status).toBe(404);
+  });
 });

@@ -1,0 +1,150 @@
+import {
+  clientTypes,
+  coldOutcomes,
+  contentStatuses,
+  documentStatuses,
+  languages,
+  leadOutcomes,
+  leadStatuses,
+  leadTemperatures,
+  priorities,
+  projectPhases,
+  projectStatuses,
+  requestTypes,
+  taskStatuses,
+  taskTypes
+} from "@reyzbikh/database";
+import { createHttpError, type HttpError } from "./http-errors";
+import type { CrmRecord, CrmStore, ResourceName } from "./crm-store";
+
+type EnumRule = {
+  field: string;
+  values: readonly string[];
+};
+
+type RelationshipRule = {
+  field: string;
+  resource: ResourceName;
+};
+
+export type CrmResourceDefinition = {
+  name: ResourceName;
+  path: string;
+  enumRules: EnumRule[];
+  relationshipRules: RelationshipRule[];
+};
+
+export const crmResources: CrmResourceDefinition[] = [
+  {
+    name: "clients",
+    path: "clients",
+    enumRules: [
+      { field: "clientType", values: clientTypes },
+      { field: "language", values: languages }
+    ],
+    relationshipRules: []
+  },
+  {
+    name: "leads",
+    path: "leads",
+    enumRules: [
+      { field: "temperature", values: leadTemperatures },
+      { field: "requestType", values: requestTypes },
+      { field: "urgency", values: priorities },
+      { field: "status", values: leadStatuses },
+      { field: "outcome", values: leadOutcomes }
+    ],
+    relationshipRules: [
+      { field: "clientId", resource: "clients" },
+      { field: "projectId", resource: "projects" }
+    ]
+  },
+  {
+    name: "projects",
+    path: "projects",
+    enumRules: [
+      { field: "projectType", values: requestTypes },
+      { field: "currentPhase", values: projectPhases },
+      { field: "status", values: projectStatuses }
+    ],
+    relationshipRules: [
+      { field: "clientId", resource: "clients" },
+      { field: "leadId", resource: "leads" }
+    ]
+  },
+  {
+    name: "cold-targets",
+    path: "cold-targets",
+    enumRules: [
+      { field: "priority", values: priorities },
+      { field: "outcome", values: coldOutcomes }
+    ],
+    relationshipRules: []
+  },
+  {
+    name: "tasks",
+    path: "tasks",
+    enumRules: [
+      { field: "taskType", values: taskTypes },
+      { field: "priority", values: priorities },
+      { field: "status", values: taskStatuses }
+    ],
+    relationshipRules: [
+      { field: "clientId", resource: "clients" },
+      { field: "leadId", resource: "leads" },
+      { field: "projectId", resource: "projects" },
+      { field: "targetId", resource: "cold-targets" },
+      { field: "caseId", resource: "content" }
+    ]
+  },
+  {
+    name: "documents",
+    path: "documents",
+    enumRules: [
+      { field: "documentStatus", values: documentStatuses },
+      { field: "language", values: languages }
+    ],
+    relationshipRules: [
+      { field: "clientId", resource: "clients" },
+      { field: "leadId", resource: "leads" },
+      { field: "projectId", resource: "projects" }
+    ]
+  },
+  {
+    name: "content",
+    path: "content",
+    enumRules: [
+      { field: "languageSource", values: languages },
+      { field: "status", values: contentStatuses }
+    ],
+    relationshipRules: [
+      { field: "clientId", resource: "clients" },
+      { field: "leadId", resource: "leads" },
+      { field: "projectId", resource: "projects" }
+    ]
+  }
+];
+
+export function validateResourceInput(
+  definition: CrmResourceDefinition,
+  store: CrmStore,
+  input: CrmRecord
+): HttpError | undefined {
+  for (const rule of definition.enumRules) {
+    const value = input[rule.field];
+
+    if (value !== undefined && !rule.values.includes(String(value))) {
+      return createHttpError(400, "invalid_enum", `${rule.field} must be one of: ${rule.values.join(", ")}`);
+    }
+  }
+
+  for (const rule of definition.relationshipRules) {
+    const value = input[rule.field];
+
+    if (typeof value === "string" && value.length > 0 && !store.has(rule.resource, value)) {
+      return createHttpError(400, "invalid_relationship", `${rule.field} must reference an existing ${rule.resource} record`);
+    }
+  }
+
+  return undefined;
+}
