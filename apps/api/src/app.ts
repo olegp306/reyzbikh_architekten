@@ -180,6 +180,44 @@ function createLeadWonProjectWorkflowRecords(store: CrmStore, lead: CrmRecord): 
   };
 }
 
+function convertColdTarget(store: CrmStore, target: CrmRecord) {
+  const clientId = `C-${target.id}`;
+  const leadId = `L-${target.id}`;
+  const today = new Date().toISOString().slice(0, 10);
+  const client =
+    store.get("clients", clientId) ??
+    store.create("clients", {
+      id: clientId,
+      createdDate: today,
+      name: target.companyName,
+      clientType: "bautraeger",
+      language: "DE",
+      email: target.email,
+      phone: target.phone,
+      address: target.address,
+      source: "cold_outreach",
+      notes: target.notesResearch
+    });
+  const lead =
+    store.get("leads", leadId) ??
+    store.create("leads", {
+      id: leadId,
+      clientId,
+      createdDate: today,
+      temperature: "warm",
+      requestType: "bautraeger_mfh",
+      urgency: target.priority ?? "medium",
+      isStandard: false,
+      status: "new",
+      outcome: "unknown",
+      rawInput: `Converted from cold target ${target.id}`,
+      missingData: "Scope, exact site, phasing, project complexity"
+    });
+  const updatedTarget = store.update("cold-targets", target.id, { ...target, outcome: "responded_interested" });
+
+  return { client, lead, target: updatedTarget };
+}
+
 function registerResourceRoutes(app: express.Express, store: CrmStore, definition: CrmResourceDefinition) {
   app.get(`/api/${definition.path}`, (request, response) => {
     const items = definition.name === "leads" ? applyLeadListQuery(withClientNames(store), request.query) : store.list(definition.name);
@@ -198,6 +236,18 @@ function registerResourceRoutes(app: express.Express, store: CrmStore, definitio
         documents: recordsByLeadId(store, "documents", request.params.id),
         projects: recordsByLeadId(store, "projects", request.params.id)
       });
+    });
+  }
+
+  if (definition.name === "cold-targets") {
+    app.post(`/api/${definition.path}/:id/convert`, (request, response) => {
+      const target = store.get("cold-targets", request.params.id);
+
+      if (!target) {
+        return sendHttpError(response, createHttpError(404, "not_found", `cold-targets record ${request.params.id} was not found`));
+      }
+
+      return response.status(201).json(convertColdTarget(store, target));
     });
   }
 

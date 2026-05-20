@@ -279,6 +279,32 @@ describe("CRM API", () => {
     expect(related.body.projects.map((project: { id: string }) => project.id)).toEqual(["P-2026-004"]);
   });
 
+  it("converts an interested cold target into a client and lead", async () => {
+    const isolatedApp = createApp();
+
+    const response = await request(isolatedApp).post("/api/cold-targets/T-2026-001/convert").send();
+
+    expect(response.status).toBe(201);
+    expect(response.body.client).toMatchObject({
+      id: "C-T-2026-001",
+      name: "Projektbau Chiemgau GmbH",
+      clientType: "bautraeger",
+      source: "cold_outreach"
+    });
+    expect(response.body.lead).toMatchObject({
+      id: "L-T-2026-001",
+      clientId: "C-T-2026-001",
+      requestType: "bautraeger_mfh",
+      status: "new"
+    });
+
+    const target = await request(isolatedApp).get("/api/cold-targets/T-2026-001");
+    expect(target.body.item).toMatchObject({
+      id: "T-2026-001",
+      outcome: "responded_interested"
+    });
+  });
+
   it("returns 404 for missing records", async () => {
     const response = await request(app).get("/api/projects/P-2026-404");
 
