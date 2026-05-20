@@ -16,6 +16,14 @@ type VisibleLeadRowsOptions = {
 
 type LeadListPagination = Pick<LeadListQuery, "limit" | "offset">;
 
+type LeadPagination = {
+  canNext: boolean;
+  canPrevious: boolean;
+  label: string;
+  nextOffset: number;
+  previousOffset: number;
+};
+
 const filterStatus: Record<Exclude<LeadFilter, "All">, LeadRow["status"]> = {
   New: "New",
   "KP sent": "KP sent",
@@ -63,6 +71,22 @@ export function createLeadListQuery(
     sort: leadSortToApiSort(sort),
     ...(pagination.limit !== undefined ? { limit: pagination.limit } : {}),
     ...(pagination.offset !== undefined ? { offset: pagination.offset } : {})
+  };
+}
+
+export function createLeadPagination(total: number, limit: number, offset: number): LeadPagination {
+  const pageSize = Math.max(1, limit);
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const currentPage = Math.min(pageCount, Math.floor(offset / pageSize) + 1);
+  const previousOffset = Math.max(0, offset - pageSize);
+  const nextOffset = Math.min((pageCount - 1) * pageSize, offset + pageSize);
+
+  return {
+    canNext: currentPage < pageCount,
+    canPrevious: offset > 0,
+    label: `Page ${currentPage} of ${pageCount}`,
+    nextOffset,
+    previousOffset
   };
 }
 

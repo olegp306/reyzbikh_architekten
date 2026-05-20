@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { createLead, loadCrmViewModelForLead, updateLead, type CreateLeadInput, type CrmViewModel } from "./data/api-crm";
 import {
   createLeadListQuery,
+  createLeadPagination,
   createLeadTableSummary,
   createVisibleLeadRows,
   leadFilterOptions,
@@ -67,6 +68,7 @@ export function App() {
   const [activeFilter, setActiveFilter] = useState<LeadFilter>("All");
   const [leadSearch, setLeadSearch] = useState("");
   const [activeSort, setActiveSort] = useState<LeadSort>("Newest");
+  const [leadOffset, setLeadOffset] = useState(0);
   const visibleLeadRows = createVisibleLeadRows(viewModel.leadRows, viewModel.selectedLead.id, {
     applyLocalControls: syncState === "error",
     filter: activeFilter,
@@ -74,11 +76,12 @@ export function App() {
     sort: activeSort
   });
   const leadTableSummary = createLeadTableSummary(viewModel.leadTotal, visibleLeadRows.length);
+  const leadPagination = createLeadPagination(viewModel.leadTotal, viewModel.leadLimit, viewModel.leadOffset);
 
   function refreshCrmViewModel() {
     setSyncState("loading");
 
-    return loadCrmViewModelForLead(selectedLeadId, createLeadListQuery(leadSearch, activeFilter, activeSort, { limit: leadPageSize, offset: 0 }))
+    return loadCrmViewModelForLead(selectedLeadId, createLeadListQuery(leadSearch, activeFilter, activeSort, { limit: leadPageSize, offset: leadOffset }))
       .then((nextViewModel) => {
         setViewModel(nextViewModel);
         setStatusDraft(nextViewModel.selectedLead.statusValue);
@@ -94,7 +97,7 @@ export function App() {
 
     setSyncState("loading");
 
-    loadCrmViewModelForLead(selectedLeadId, createLeadListQuery(leadSearch, activeFilter, activeSort, { limit: leadPageSize, offset: 0 }))
+    loadCrmViewModelForLead(selectedLeadId, createLeadListQuery(leadSearch, activeFilter, activeSort, { limit: leadPageSize, offset: leadOffset }))
       .then((nextViewModel) => {
         if (active) {
           setViewModel(nextViewModel);
@@ -111,7 +114,7 @@ export function App() {
     return () => {
       active = false;
     };
-  }, [selectedLeadId, leadSearch, activeFilter, activeSort]);
+  }, [selectedLeadId, leadSearch, activeFilter, activeSort, leadOffset]);
 
   function updateLeadForm(field: keyof CreateLeadInput, value: string | boolean | number | undefined) {
     setLeadForm((current) => ({ ...current, [field]: value }));
@@ -121,6 +124,21 @@ export function App() {
     setStatusDraft(value);
     setStatusSaveState("idle");
     setStatusMessage("");
+  }
+
+  function handleSearchChange(value: string) {
+    setLeadSearch(value);
+    setLeadOffset(0);
+  }
+
+  function handleFilterChange(filter: LeadFilter) {
+    setActiveFilter(filter);
+    setLeadOffset(0);
+  }
+
+  function handleSortChange(sort: LeadSort) {
+    setActiveSort(sort);
+    setLeadOffset(0);
   }
 
   async function handleCreateLead(event: FormEvent<HTMLFormElement>) {
@@ -304,14 +322,14 @@ export function App() {
                   <input
                     aria-label="Search leads"
                     className="lead-search"
-                    onChange={(event) => setLeadSearch(event.target.value)}
+                    onChange={(event) => handleSearchChange(event.target.value)}
                     placeholder="Search ID, client, request"
                     value={leadSearch}
                   />
                   <select
                     aria-label="Sort leads"
                     className="lead-sort"
-                    onChange={(event) => setActiveSort(event.target.value as LeadSort)}
+                    onChange={(event) => handleSortChange(event.target.value as LeadSort)}
                     value={activeSort}
                   >
                     {leadSortOptions.map((sort) => (
@@ -325,7 +343,7 @@ export function App() {
                       <button
                         className={filter === activeFilter ? "pill active" : "pill"}
                         key={filter}
-                        onClick={() => setActiveFilter(filter)}
+                        onClick={() => handleFilterChange(filter)}
                         type="button"
                       >
                         {filter}
@@ -333,6 +351,15 @@ export function App() {
                     ))}
                   </div>
                 </div>
+              </div>
+              <div className="pagination">
+                <button disabled={!leadPagination.canPrevious || syncState === "loading"} onClick={() => setLeadOffset(leadPagination.previousOffset)} type="button">
+                  Prev
+                </button>
+                <span>{leadPagination.label}</span>
+                <button disabled={!leadPagination.canNext || syncState === "loading"} onClick={() => setLeadOffset(leadPagination.nextOffset)} type="button">
+                  Next
+                </button>
               </div>
               <table>
                 <thead>

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { LeadRow } from "./sample-crm";
 import {
   createLeadListQuery,
+  createLeadPagination,
   createLeadTableSummary,
   createVisibleLeadRows,
   filterLeadRows,
@@ -154,6 +155,26 @@ describe("lead filters", () => {
       sort: "newest",
       limit: 25,
       offset: 50
+    });
+  });
+
+  it("describes the current lead page", () => {
+    expect(createLeadPagination(52, 25, 25)).toEqual({
+      canNext: true,
+      canPrevious: true,
+      label: "Page 2 of 3",
+      nextOffset: 50,
+      previousOffset: 0
+    });
+  });
+
+  it("disables lead pagination at the result edges", () => {
+    expect(createLeadPagination(3, 25, 0)).toEqual({
+      canNext: false,
+      canPrevious: false,
+      label: "Page 1 of 1",
+      nextOffset: 0,
+      previousOffset: 0
     });
   });
 

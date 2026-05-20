@@ -360,6 +360,21 @@ button.primary {
   flex-wrap: wrap;
 }
 
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 12px 14px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pagination button {
+  min-width: 62px;
+}
+
 .pill {
   min-height: 30px;
   border: 1px solid var(--line);
