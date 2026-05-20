@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   completeTask,
+  approveActionPlan,
   createActionPlanFromPrompt,
   createCrmViewModelFromApi,
   createLead,
@@ -429,6 +430,38 @@ describe("API CRM view model", () => {
     });
   });
 
+  it("approves action plans through the CRM API", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        item: {
+          id: "AP-2026-001",
+          status: "approved"
+        },
+        task: {
+          id: "TASK-ACTION-PLAN-AP-2026-001",
+          status: "open"
+        }
+      })
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await approveActionPlan("AP-2026-001", { dueDate: "2026-05-21" });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/action-plans/AP-2026-001/approve",
+      expect.objectContaining({
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{\"dueDate\":\"2026-05-21\"}"
+      })
+    );
+    expect(result).toMatchObject({
+      item: { id: "AP-2026-001", status: "approved" },
+      task: { id: "TASK-ACTION-PLAN-AP-2026-001", status: "open" }
+    });
+  });
+
   it("loads the CRM view model with lead list query parameters", async () => {
     const fetchMock = vi.fn(async (path: string) => ({
       ok: true,
@@ -659,6 +692,8 @@ describe("API CRM view model", () => {
       },
       {
         type: "plan",
+        id: "AP-2026-001",
+        status: "draft",
         title: "Plan: Personalized follow-up for Fam. Mueller without auto-sending.",
         description: "Review on 2026-05-23; research check every 10 days. Draft: Guten Tag Familie Mueller..."
       }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
+  approveActionPlan,
   createLead,
   createActionPlanFromPrompt,
   createLeadExportPath,
@@ -241,6 +242,8 @@ export function App() {
   const [actionPlanPrompt, setActionPlanPrompt] = useState("");
   const [actionPlanState, setActionPlanState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [actionPlanMessage, setActionPlanMessage] = useState("");
+  const [planApprovalState, setPlanApprovalState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [planApprovalMessage, setPlanApprovalMessage] = useState("");
   const [taskActionState, setTaskActionState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [taskActionMessage, setTaskActionMessage] = useState("");
   const [activeDetailTab, setActiveDetailTab] = useState<LeadDetailTab>("Activities");
@@ -597,6 +600,8 @@ export function App() {
     setActiveDetailTab(tab);
     setTaskActionState("idle");
     setTaskActionMessage("");
+    setPlanApprovalState("idle");
+    setPlanApprovalMessage("");
   }
 
   function handleSearchChange(value: string) {
@@ -707,6 +712,23 @@ export function App() {
     } catch (error) {
       setActionPlanState("error");
       setActionPlanMessage(error instanceof Error ? error.message : "Could not create action plan");
+    }
+  }
+
+  async function handleApproveActionPlan(planId: string) {
+    setPlanApprovalState("saving");
+    setPlanApprovalMessage("");
+
+    try {
+      const result = await approveActionPlan(planId);
+      await refreshCrmViewModel();
+      await refreshTaskQueue();
+      setActiveDetailTab("Plans");
+      setPlanApprovalState("saved");
+      setPlanApprovalMessage(`${result.task.id} created for review`);
+    } catch (error) {
+      setPlanApprovalState("error");
+      setPlanApprovalMessage(error instanceof Error ? error.message : "Could not approve plan");
     }
   }
 
@@ -1848,12 +1870,18 @@ export function App() {
                             Complete
                           </button>
                         ) : null}
+                        {event.type === "plan" && event.id && event.status === "draft" ? (
+                          <button disabled={planApprovalState === "saving"} onClick={() => handleApproveActionPlan(event.id ?? "")} type="button">
+                            Approve
+                          </button>
+                        ) : null}
                       </div>
                       <span>{event.description}</span>
                     </div>
                   ))}
                   {visibleDetailEvents.length === 0 ? <div className="event empty-event">No {activeDetailTab.toLowerCase()} yet.</div> : null}
                   {taskActionMessage ? <span className={`form-message ${taskActionState}`}>{taskActionMessage}</span> : null}
+                  {planApprovalMessage ? <span className={`form-message ${planApprovalState}`}>{planApprovalMessage}</span> : null}
                 </div>
               </section>
             </aside>

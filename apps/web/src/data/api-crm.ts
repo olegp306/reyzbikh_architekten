@@ -79,6 +79,21 @@ export type CompleteTaskResult = {
   };
 };
 
+export type ApproveActionPlanInput = {
+  dueDate?: string;
+};
+
+export type ApproveActionPlanResult = {
+  item: {
+    id: string;
+    status: string;
+  };
+  task: {
+    id: string;
+    status: string;
+  };
+};
+
 type ApiDashboardResponse = {
   metrics: ApiMetric[];
 };
@@ -321,6 +336,8 @@ function createSelectedLeadEvents(related: ApiLeadRelatedResponse | undefined): 
     })) ?? []),
     ...(related?.actionPlans?.map((plan) => ({
       type: "plan" as const,
+      id: plan.id,
+      status: plan.status,
       title: `Plan: ${plan.objective}`,
       description: `${plan.schedule}. Draft: ${plan.draftMessage}`
     })) ?? [])
@@ -485,6 +502,20 @@ export async function createActionPlanFromPrompt(leadId: string, prompt: string)
 
   const body = (await response.json()) as { item: ApiActionPlan };
   return body.item;
+}
+
+export async function approveActionPlan(id: string, input: ApproveActionPlanInput = {}): Promise<ApproveActionPlanResult> {
+  const response = await fetch(`/api/action-plans/${id}/approve`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input)
+  });
+
+  if (!response.ok) {
+    throw await createApiError(response);
+  }
+
+  return response.json() as Promise<ApproveActionPlanResult>;
 }
 
 export async function importCrmJson(input: ImportCrmPayload, dryRun: boolean): Promise<ImportCrmResult> {
