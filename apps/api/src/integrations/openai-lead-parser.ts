@@ -45,6 +45,19 @@ export type LeadDraft = {
     status: "new";
     outcome: "unknown";
     rawInput: string;
+    preferredLanguage: ParsedLeadInput["language"];
+    detectedLanguage: ParsedLeadInput["language"];
+    replyLanguage: ParsedLeadInput["language"];
+    leadIntelligence: {
+      summary: string;
+      clientProfile: string;
+      requestUnderstanding: string;
+      knownFacts: string;
+      missingInformation: string;
+      risksOrFlags: string;
+      suggestedNextReply: string;
+      internalPromptNotes: string;
+    };
     missingData: string;
   };
   intelligence: {
@@ -91,6 +104,26 @@ export async function createLeadDraftFromTelegramText(message: TelegramLeadMessa
       status: "new",
       outcome: "unknown",
       rawInput: message.text,
+      preferredLanguage: parsed.language,
+      detectedLanguage: parsed.language,
+      replyLanguage: parsed.language,
+      leadIntelligence: {
+        summary: parsed.summary,
+        clientProfile: `${parsed.clientName} from Telegram intake.`,
+        requestUnderstanding: `${parsed.requestType} request captured from Telegram.`,
+        knownFacts: [
+          parsed.bgfM2 ? `BGF ${parsed.bgfM2} m2` : undefined,
+          parsed.projectAddress ? `Location ${parsed.projectAddress}` : undefined,
+          `Urgency ${parsed.urgency}`,
+          `Temperature ${parsed.temperature}`
+        ]
+          .filter(Boolean)
+          .join("; "),
+        missingInformation: parsed.missingData.join(", ") || "-",
+        risksOrFlags: "Telegram intake draft; verify extraction before any client-facing response.",
+        suggestedNextReply: parsed.suggestedReply,
+        internalPromptNotes: `Source: Telegram. Keep ${parsed.language} reply review-first before sending.`
+      },
       missingData: parsed.missingData.join(", ")
     },
     intelligence: {

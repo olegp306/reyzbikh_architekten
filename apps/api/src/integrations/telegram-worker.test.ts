@@ -13,6 +13,10 @@ describe("Telegram worker", () => {
         return { ok: true, json: async () => ({ item: JSON.parse(String(init?.body)) }) };
       }
 
+      if (url === "http://127.0.0.1:4100/api/activities") {
+        return { ok: true, json: async () => ({ item: JSON.parse(String(init?.body)) }) };
+      }
+
       if (url.includes("/sendMessage")) {
         return { ok: true, json: async () => ({ ok: true }) };
       }
@@ -68,7 +72,14 @@ describe("Telegram worker", () => {
       "http://127.0.0.1:4100/api/leads",
       expect.objectContaining({
         method: "POST",
-        body: expect.stringContaining("\"rawInput\":\"Need EFH offer\"")
+        body: expect.stringContaining("\"leadIntelligence\"")
+      })
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://127.0.0.1:4100/api/activities",
+      expect.objectContaining({
+        method: "POST",
+        body: expect.stringContaining("\"subject\":\"Telegram lead intake\"")
       })
     );
     expect(fetchMock).toHaveBeenCalledWith(

@@ -21,7 +21,7 @@ export type TelegramWorkerResult = {
   lastUpdateId?: number;
 };
 
-async function postCrmRecord(baseUrl: string, resource: "clients" | "leads", body: unknown, fetchImpl: typeof fetch): Promise<void> {
+async function postCrmRecord(baseUrl: string, resource: "clients" | "leads" | "activities", body: unknown, fetchImpl: typeof fetch): Promise<void> {
   const response = await fetchImpl(`${baseUrl}/api/${resource}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -37,6 +37,26 @@ async function persistLeadDraft(draft: LeadDraft, config: TelegramWorkerConfig):
   const fetchImpl = config.fetchImpl ?? fetch;
   await postCrmRecord(config.crmApiBaseUrl, "clients", draft.client, fetchImpl);
   await postCrmRecord(config.crmApiBaseUrl, "leads", draft.lead, fetchImpl);
+  await postCrmRecord(
+    config.crmApiBaseUrl,
+    "activities",
+    {
+      id: `ACT-${draft.lead.id}`,
+      createdAt: `${draft.lead.createdDate}T00:00:00.000Z`,
+      activityDate: draft.lead.createdDate,
+      relatedEntityType: "lead",
+      relatedEntityId: draft.lead.id,
+      clientId: draft.client.id,
+      leadId: draft.lead.id,
+      activityType: "system_note",
+      direction: "inbound",
+      channel: "telegram",
+      subject: "Telegram lead intake",
+      summary: `Captured Telegram message as ${draft.lead.id}. Suggested reply remains review-first.`,
+      owner: "Assistant"
+    },
+    fetchImpl
+  );
 }
 
 export async function processTelegramUpdates(updates: TelegramUpdate[], config: TelegramWorkerConfig): Promise<TelegramWorkerResult> {

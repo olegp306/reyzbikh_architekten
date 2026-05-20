@@ -47,6 +47,16 @@ describe("OpenAI lead parser", () => {
         status: "new",
         outcome: "unknown",
         rawInput: "Hallo, wir planen ein EFH in Rosenheim, ca. 160 qm BGF. Was kostet LP1-4?",
+        preferredLanguage: "DE",
+        detectedLanguage: "DE",
+        replyLanguage: "DE",
+        leadIntelligence: {
+          summary: "Private EFH inquiry near Rosenheim with approximate 160 m2 BGF.",
+          requestUnderstanding: "efh_standard request captured from Telegram.",
+          missingInformation: "cadastral number, desired start date",
+          suggestedNextReply: "Ask for cadastral number and desired start date before KP.",
+          internalPromptNotes: "Source: Telegram. Keep DE reply review-first before sending."
+        },
         missingData: "cadastral number, desired start date"
       },
       intelligence: {
